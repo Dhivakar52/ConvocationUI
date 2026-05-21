@@ -1,0 +1,124 @@
+@import "tailwindcss";
+@theme {
+  --color-custom-gray: #c7c7c7;
+  --color-dark-blue: #00458f;
+  --color-silver-bg: #f4f4fa;
+  --color-terms-gray: #535353;
+  --color-icon-bg: #fff2d2;
+  --color-light-blue: #f4f9ff;
+  --color-custom-red: #bb271a;
+  --color-text-gray: #888888;
+  --color-table-hover:#eff6ff;
+  --table-header-color:#E1EFFF;
+}
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background-color: rgb(255, 255, 255);
+  font-family: "DM Sans", sans-serif;
+}
+body::-webkit-scrollbar {
+  scrollbar-width: none;
+}
+.bg-image {
+  background-image: url("./assets/images/banner.png");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  height: 100dvh;
+  position: relative;
+  width: 45%;
+}
+.bg-image-stepper {
+  background-image: url("./assets/images/banner.png");
+  background-position: left;
+  background-repeat: no-repeat;
+  background-size: cover;
+  position: relative;
+  width: 20%;
+}
+.font-dm-sans {
+  font-family: "DM Sans", sans-serif;
+}
+.letter-spacing-0\.02em {
+  letter-spacing: 0.02em;
+}
+.word-spacing-0\.04em {
+  word-spacing: 0.04em;
+}
+.btn-click:active {
+  transform: scale(0.98);
+  opacity: 0.8;
+}
+.scroll-none::-webkit-scrollbar {
+  width: 5px;
+  height: 10px;
+}
+.scroll-none::-webkit-scrollbar-track {
+  background-color: #ffffff;
+  border-radius: 10px;
+}
+
+.scroll-none::-webkit-scrollbar-thumb {
+  background: #00458f;
+  border-radius: 10px;
+}
+.custom-box-shadow {
+  box-shadow:
+    rgba(60, 64, 67, 0.3) 0px 1px 2px 0px,
+    rgba(60, 64, 67, 0.15) 0px 1px 3px 1px;
+}
+.scroll-visible::-webkit-scrollbar {
+  display: none;
+}
+
+/* loader */
+
+/* HTML: <div class="loader"></div> */
+.loader {
+  width: 40px;
+  aspect-ratio: 2;
+  --_g: no-repeat radial-gradient(circle closest-side, #000 90%, #0000);
+  background:
+    var(--_g) 0% 50%,
+    var(--_g) 50% 50%,
+    var(--_g) 100% 50%;
+  background-size: calc(100% / 3) 30%;
+  animation: l3 1s infinite linear;
+}
+@keyframes l3 {
+  20% {
+    background-position:
+      0% 0%,
+      50% 50%,
+      100% 50%;
+  }
+  40% {
+    background-position:
+      0% 100%,
+      50% 0%,
+      100% 50%;
+  }
+  60% {
+    background-position:
+      0% 50%,
+      50% 100%,
+      100% 0%;
+  }
+  80% {
+    background-position:
+      0% 50%,
+      50% 50%,
+      100% 100%;
+  }
+}
+
+.ant-table-tbody > tr:hover > td {
+  background-color: var(--color-table-hover) !important;
+  transition: background-color 0.3s ease;
+}
+.custom-table .ant-table-thead > tr > th {
+  background-color: var(--table-header-color) !important;
+}

@@ -1,0 +1,177 @@
+import ButtonField from "../field/ButtonField";
+import { Styles } from "../../utils/styles";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+import type { RootState } from "../../redux/store";
+
+// import { v1 as uuidv1 } from "uuid";
+import { ApiClient } from "../../utils/api";
+import { useEffect, useState } from "react";
+import { resetUser, setImage } from "../../redux/userSlice";
+
+const SuccessView = () => {
+  const navigate = useNavigate();
+  const [imageUrl, setImageUrl] = useState<string>("");
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const [loading, _setLoading] = useState<boolean>(false);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const [_, setPhotoStatus] = useState<number>(0);
+  const { authSlice } = useSelector((state: RootState) => state);
+  const client = new ApiClient();
+  const dispatch = useDispatch();
+  const [searchParams] = useSearchParams();
+
+  // Parse query parameters from window.location.search
+
+  const session_state = searchParams.get("session_state");
+  const iss = searchParams.get("iss");
+  const code = searchParams.get("code");
+  const state = searchParams.get("state");
+  const error = searchParams.get("error");
+
+  console.log(
+    session_state,
+    "----",
+    iss,
+    "---",
+    code,
+    "---",
+    state,
+    "-----",
+    error,
+  );
+
+  const onPageInit = async () => {
+    if (!code) return;
+    const baseRedirectUrl = "https://neccampus.srmtech.com/stepper/success";
+    const payload = {
+      code: code,
+      redirectURL: baseRedirectUrl,
+      // eslint-disable-next-line no-constant-binary-expression
+      studentId: Number(authSlice?.student_id) ?? 0,
+    };
+
+    let payload_enroll = {
+      student_id: authSlice?.student_id ?? "",
+      enrol_status_id: 1,
+      status_remarks: "test",
+      status_response: "test",
+      submitted_by: authSlice?.student_id ?? "",
+    };
+    try {
+      const response = await client.postMethod(
+        "exchangecode",
+        payload,
+        authSlice.token,
+      );
+      console.log(response, "exchangecode-----");
+
+      if (response) {
+        // Clean the base64 string by removing all whitespace and line breaks
+        const cleanBase64 = response?.photoBase64?.replace(/\s/g, "");
+        setImageUrl(`data:image/jpeg;base64,${cleanBase64}`);
+        // eslint-disable-next-line no-constant-binary-expression
+        setPhotoStatus(Number(response?.photoSavedStatus) ?? 0);
+        dispatch(setImage(`data:image/jpeg;base64,${cleanBase64}`));
+        if (Number(response?.photoSavedStatus) === 1) {
+          payload_enroll = { ...payload_enroll, enrol_status_id: 2 };
+          const res = await client.postMethod(
+            "enrollmentstatus",
+            payload_enroll,
+            authSlice.token,
+          );
+          console.log(res, "enrollmentstatus----- 2");
+        } else {
+          const res = await client.postMethod(
+            "enrollmentstatus",
+            payload_enroll,
+            authSlice.token,
+          );
+          console.log(res, "enrollmentstatus----- 1");
+        }
+      }
+    } catch (error) {
+      console.log(error);
+    }
+  };
+
+  // const reCall = () => {
+  //   const baseRedirectUrl = "https://neccampus.srmtech.com/#/stepper/success";
+  //   const encodedRedirectUrl = encodeURIComponent(baseRedirectUrl);
+  //   let RDUrl = `https://idv-authserver.dev-quantum.necdp.com/realms/c771c314-6795-4e4b-b667-b25609b10352/protocol/openid-connect/auth?client_id=srmtnt&redirect_uri=${encodedRedirectUrl}&response_type=code&scope=openid%20profile%20id_verification&state=${uuidv4()}&nonce=${uuidv1()}&login_hint=${authSlice?.student_id}`;
+  //   window.location.href = RDUrl;
+  // };
+
+  useEffect(() => {
+    if (code) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      onPageInit();
+    }
+  }, [code]);
+
+  useEffect(() => {
+    if (error == "consent_rejected") {
+      dispatch(resetUser());
+      navigate("/");
+    }
+  }, [error]);
+
+  // const navigateLogic = async () => {
+  //   setLoading(true);
+  //   const client = new ApiClient();
+  //   const response = await client.getMethod(
+  //     `studentdetailwithcredential?studentID=${authSlice.student_id?.toString()}`,
+  //     authSlice.token,
+  //   );
+  //   response?.data?.at(0);
+  //   if (response?.data?.at(0)?.mdoc_credential === null) {
+  //     setLoading(false);
+  //     return;
+  //   } else if (response?.data?.at(0)?.mdoc_credential?.length > 0) {
+  //     setLoading(false);
+  //     navigate("/student/dashboard");
+  //   }
+  // };
+
+  // useEffect(() => {
+  //   navigateLogic();
+  // }, []);
+
+  if (loading)
+    return (
+      <div className="p-5 flex justify-left items-center">
+        Loading
+        <div className="loader"></div>
+      </div>
+    );
+
+  return (
+    <div className=" flex flex-col h-auto overflow-auto scroll-none bg-white mt-8 rounded-2xl px-7 py-5 font-thin gap-2">
+      <section className="flex flex-col justify-center items-center gap-5 my-5">
+        {/* <SuccessIcon /> */}
+        <img
+          src={imageUrl}
+          style={{ height: "100px", width: "100px", borderRadius: "50%" }}
+        />
+        {/* heading */}
+        <section className="w-full flex flex-col md:gap-1 gap-2 items-center md:my-1 my-2">
+          <h1 className="font-dm-sans md:text-[20px] text-[22px]">
+            Successfully!
+          </h1>
+          <p className="font-dm-sans md:text-[15px] text-[16px] text-terms-gray">
+            Photo captured successfully
+          </p>
+        </section>
+        {/* button section */}
+        <ButtonField
+          containerStyle="mt-3"
+          className={Styles.btn}
+          title={"Initiate Credentials"}
+          onClick={() => navigate("/stepper/qr")}
+        />
+      </section>
+    </div>
+  );
+};
+
+export default SuccessView;

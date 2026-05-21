@@ -1,0 +1,156 @@
+import { Popover } from "antd";
+import React from "react";
+import { useDispatch, useSelector } from "react-redux";
+import type { RootState } from "../../redux/store";
+import { resetUser } from "../../redux/userSlice";
+import { LogoutIcon } from "../../assets/icons";
+import { useNavigate } from "react-router-dom";
+type T_PROFILE = {
+  userName?: string;
+  email?: string;
+  photo?: string;
+};
+
+const ProfileHeaderView: React.FC<T_PROFILE> = ({ userName, email, photo }) => {
+  const {
+    student_id,
+    department_name,
+    first_name,
+    prof_photo_path,
+    inst_name,
+    userType,
+  } = useSelector((state: RootState) => state?.authSlice);
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const text_avatar_view = (name?: string) => {
+    const firstLetter = name && name[0]?.toUpperCase();
+
+    return (
+      <span className="h-9 w-9 flex justify-center items-center bg-amber-400 rounded-[50%]">
+        {firstLetter}
+      </span>
+    );
+  };
+  const avatar_view = (photo?: string) => {
+    return (
+      <img
+        src={`data:image/jpeg;base64,${userType === "faculty" ? prof_photo_path : photo}`}
+        alt="Profile"
+        className="h-9 w-9 flex justify-center items-center bg-amber-400 rounded-[50%]"
+      />
+    );
+  };
+  function StudentCard() {
+    const student = {
+      name: userName ?? first_name,
+      rollNo: student_id ?? "-",
+      department: department_name ?? "-",
+      year: "III Year",
+      section: "A",
+      mobile: "+91 9876543210",
+      email: email ?? "-",
+      mentor: inst_name ?? "-",
+      attendance: "92%",
+      cgpa: "8.7",
+    };
+
+    return (
+      <div className="w-[320px] rounded-xl border border-gray-200 bg-white shadow-sm p-3 text-[12px] text-gray-700">
+        <div className="flex items-center gap-3">
+          <div className="h-14 w-14 rounded-lg bg-gray-200 flex items-center justify-center text-lg font-semibold text-white">
+            {photo || prof_photo_path ? (
+              <img
+                src={`data:image/jpeg;base64,${userType === "faculty" ? prof_photo_path : photo}`}
+                className="rounded-lg"
+                alt="no-image"
+              />
+            ) : (
+              text_avatar_view(userName ?? first_name ?? email)
+            )}{" "}
+          </div>
+
+          <div className="flex-1 min-w-0">
+            <h2 className="text-[12px] font-semibold text-gray-900 truncate">
+              {student.name}
+            </h2>
+            <p className="truncate text-gray-500">{student.department}</p>
+            <p className="text-gray-500">
+              {student.year} • Sec {student.section}
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2">
+          <div>
+            <p className="text-gray-400">Roll No</p>
+            <p className="font-medium text-gray-800">{student.rollNo}</p>
+          </div>
+
+          {/* <div>
+            <p className="text-gray-400">CGPA</p>
+            <p className="font-medium text-gray-800">{student.cgpa}</p>
+          </div> */}
+
+          {/* <div>
+            <p className="text-gray-400">Attendance</p>
+            <p className="font-medium text-gray-800">{student.attendance}</p>
+          </div> */}
+
+          <div>
+            <p className="text-gray-400">Institute</p>
+            <p className="font-medium text-gray-800">{student.mentor}</p>
+          </div>
+        </div>
+
+        <div className="mt-3 border-t border-gray-100 pt-2 space-y-1">
+          <div className="flex gap-2">
+            <span className="text-gray-400 min-w-[46px]">Mobile</span>
+            <span className="truncate text-gray-700">{student.mobile}</span>
+          </div>
+
+          <div className="flex gap-2">
+            <span className="text-gray-400 min-w-[46px]">Email</span>
+            <span className="truncate text-gray-700">{student.email}</span>
+          </div>
+        </div>
+        <section
+          className="group flex items-center justify-center gap-2 
+  px-2 py-1 rounded-xl cursor-pointer
+  bg-red-50 border border-red-200
+  text-red-700 hover:bg-red-100 hover:text-black
+  transition-all duration-200 shadow-sm hover:shadow-md
+  w-fit ml-auto"
+          onClick={() => {
+            dispatch(resetUser());
+            navigate("/");
+          }}
+        >
+          <LogoutIcon
+            height={"12px"}
+            className="transition-transform duration-200 group-hover:scale-110"
+          />
+
+          <p className="font-dm-sans text-[12px] font-medium leading-none">
+            Logout
+          </p>
+        </section>
+      </div>
+    );
+  }
+
+  return (
+    <Popover placement="bottomLeft" content={StudentCard} trigger="click">
+      <div className="flex justify-center items-center gap-3 cursor-pointer">
+        {photo || prof_photo_path
+          ? avatar_view(photo ? photo : prof_photo_path)
+          : text_avatar_view(userName ?? first_name ?? email)}{" "}
+        <section>
+          <h4 className="text-gray-600 text-[13px]">{userName}</h4>
+          <p className="text-gray-400 text-[12px]">{email}</p>
+        </section>
+      </div>
+    </Popover>
+  );
+};
+
+export default ProfileHeaderView;

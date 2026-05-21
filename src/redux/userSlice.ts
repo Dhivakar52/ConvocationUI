@@ -1,0 +1,58 @@
+import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
+import type { I_STUDENT, INITIAL_STATE } from "../constants/reduxTypes";
+import type { StudentData } from "../constants/commonTypes";
+
+const initialState: INITIAL_STATE = {
+  _id: "",
+  email: "",
+  token: "",
+  refreshtoken: "",
+  role: 3,
+  userid: 0,
+  username: "",
+  userType: "",
+  userDetail: [],
+  enrol_status_id: 0,
+  student_id: "",
+  photo: "",
+  Qr: "",
+  student_Detail: undefined,
+  department_name: "",
+};
+
+const authSlice = createSlice({
+  name: "authSlice",
+  initialState,
+  reducers: {
+    resetUser: () => initialState,
+    setUser: (state, action: PayloadAction<INITIAL_STATE>) => {
+      return { ...state, ...action.payload };
+    },
+    setUserDetails: (state, action: PayloadAction<I_STUDENT>) => {
+      return { ...state, userDetail: action.payload };
+    },
+    setEnrolmentStatus: (state, action: PayloadAction<number>) => {
+      return { ...state, enrol_status_id: action.payload };
+    },
+    setImage: (state, action: PayloadAction<string>) => {
+      return { ...state, photo: action.payload };
+    },
+    setQr: (state, action: PayloadAction<string>) => {
+      return { ...state, Qr: action.payload };
+    },
+    setStudentInfo: (state, action: PayloadAction<StudentData>) => {
+      return { ...state, student_Detail: action.payload };
+    },
+  },
+});
+
+export const {
+  resetUser,
+  setUser,
+  setUserDetails,
+  setEnrolmentStatus,
+  setImage,
+  setQr,
+  setStudentInfo,
+} = authSlice.actions;
+export default authSlice.reducer;
