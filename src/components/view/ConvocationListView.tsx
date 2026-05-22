@@ -2,9 +2,8 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useEffect, useState } from "react";
-import { Divider, Table, type MenuProps, type TableProps } from "antd";
+import { Divider, Table, type TableProps } from "antd";
 import DropdownField from "../field/DropdownField";
-import moment from "moment";
 import TableWithHeaderView from "./TableWithHeaderView";
 import total from "../../assets/image_icons/total.png";
 import present from "../../assets/image_icons/present.png";
@@ -15,7 +14,7 @@ import type {
   DataType,
 } from "../../constants/commonTypes";
 import { BurgerIcon } from "../../assets/icons";
-import { ClearOutlined, CloseOutlined } from "@ant-design/icons";
+import { CloseOutlined } from "@ant-design/icons";
 import { ApiClient } from "../../utils/api";
 import { useSelector } from "react-redux";
 import type { RootState } from "../../redux/store";
@@ -31,8 +30,7 @@ const ConvocationListView: React.FC<ConvocationListProps> = ({
 
   //dropdown
   const [selectedDepartment, setSelectedDepartment] = useState("");
-  const [selectSession, setSelectSession] = useState("");
-  const [selectStatus, setSelectStatus] = useState("");
+  const [selectStatus, _setSelectStatus] = useState("");
   const [selectedRow, setSelectedRow] = useState<DataType>();
 
   const [departmentItems, setDepartmentItems] = useState<
@@ -51,12 +49,12 @@ const ConvocationListView: React.FC<ConvocationListProps> = ({
 
   const client = new ApiClient();
   const onSelectClick = (value: string) => {
-    if (value?.toLowerCase() === "paid") {
+    if (value?.toLowerCase() === "attended") {
       setIsPaid("yes");
-    } else if (value?.toLowerCase() === "unpaid") {
+    } else if (value?.toLowerCase() === "unattended") {
       setIsPaid("no");
     } else {
-      setIsPaid("");
+      setIsPaid("clear");
     }
   };
   const columns: TableProps<DataType>["columns"] = [
@@ -144,38 +142,11 @@ const ConvocationListView: React.FC<ConvocationListProps> = ({
     );
   }
 
-  const status_items: MenuProps["items"] = [
-    {
-      key: "1",
-      label: "yes",
-    },
-    {
-      key: "2",
-      label: "no",
-    },
-  ];
-  const items: MenuProps["items"] = [
-    {
-      key: "1",
-      label: "yes",
-    },
-    {
-      key: "2",
-      label: "no",
-    },
-  ];
   const onDepartmentClick = (e: any) => {
     const filter: any = departmentItems?.find((itm) => itm?.key === e?.key);
     setSelectedDepartment(filter?.label);
   };
-  const onSessionClick = (e: any) => {
-    const filter: any = items?.find((itm) => itm?.key === e?.key);
-    setSelectSession(filter?.label);
-  };
-  const onStatusClick = (e: any) => {
-    const filter: any = status_items?.find((itm) => itm?.key === e?.key);
-    setSelectStatus(filter?.label);
-  };
+
   const openDrawer = (text: DataType) => {
     setSelectedRow(text);
     setIsDrawerOpen(true);
@@ -187,6 +158,7 @@ const ConvocationListView: React.FC<ConvocationListProps> = ({
         `studentconvocation?p_user_id=15`,
         token,
       );
+      console.log(response);
       setConvocationData(response);
     } catch (error) {
       console.log(error);
@@ -196,17 +168,18 @@ const ConvocationListView: React.FC<ConvocationListProps> = ({
   };
   const getDegree = async () => {
     try {
-      const response = await client.getMethod("program", token);
+      const response = await client.getMethod("campus", token);
+      console.log(response);
       const desired = response?.map((mu: any) => ({
-        key: mu?.prog_id?.toString(),
-        label: mu?.program,
+        key: mu?.campus_id?.toString(),
+        label: mu?.campus_name,
       }));
+      desired?.unshift({ key: "0", label: "All" });
       setDepartmentItems(desired);
     } catch (error) {
       console.log(error);
     }
   };
-  console.log(selectedDepartment);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     getConvocationData();
@@ -216,22 +189,19 @@ const ConvocationListView: React.FC<ConvocationListProps> = ({
   useEffect(() => {
     const manipulateData = convocationData?.data
       ?.filter((itm: any) => {
-        const matchesPaid = isPaid
-          ? itm?.paid?.toLowerCase().includes(isPaid.toLowerCase())
+        const findOne = departmentItems?.find(
+          (itm) =>
+            itm?.label?.toLowerCase() === selectedDepartment?.toLowerCase(),
+        );
+        if (Number(findOne?.key) === 0) {
+          return true;
+        }
+        const filterdObject = findOne
+          ? itm?.campus_id?.toString().includes(findOne?.key?.toString())
           : true;
-
-        const matchesSearch = search
-          ? itm?.student_id
-              ?.toString()
-              ?.toLowerCase()
-              ?.includes(search.toLowerCase())
-          : true;
-        const nameSearch = search
-          ? itm?.student_name?.toLowerCase()?.includes(search?.toLowerCase())
-          : true;
-        return matchesPaid && (matchesSearch || nameSearch);
+        return filterdObject;
       })
-      .map((conv: any) => ({
+      ?.map((conv: any) => ({
         key: conv?.student_id?.toString() ?? "-",
         name: conv?.student_name ?? "-",
         department: conv?.degree ?? "-",
@@ -250,19 +220,22 @@ const ConvocationListView: React.FC<ConvocationListProps> = ({
         ),
       }))
       ?.filter((itm: any) => {
-        const filterAte = selectStatus
-          ? itm?.Attended?.toLowerCase()?.includes(selectStatus.toLowerCase())
-          : true;
+        if (isPaid?.toLowerCase() === "clear" || !isPaid) {
+          return true;
+        }
+        return itm?.Attended?.toLowerCase() === isPaid?.toLowerCase();
+      })
+      ?.filter((itm: any) => {
+        if (!search?.length) return true;
 
-        const filterDep = selectedDepartment
-          ? selectedDepartment
-              ?.toLowerCase()
-              ?.includes(itm?.department.toLowerCase())
-          : true;
+        const searchTerm = search?.trim()?.toLowerCase();
 
-        return filterAte && filterDep;
+        const fName = itm?.name?.trim()?.toLowerCase()?.includes(searchTerm);
+
+        const fID = itm?.id?.toString()?.toLowerCase()?.includes(searchTerm);
+
+        return fName || fID;
       });
-    console.log(manipulateData);
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setData(manipulateData);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -274,11 +247,13 @@ const ConvocationListView: React.FC<ConvocationListProps> = ({
         <section className="w-full flex flex-wrap mb-4 justify-between items-center">
           <div>
             <h6 className="text-lg font-bold text-gray-800 ">
-              Convocation Admin Dashboard
+              Convocation List
             </h6>
             {
-              <p className="text-gray-600 text-sm">
-                Academic Year {moment().format("YYYY/MM")}
+              <p className="text-gray-600 text-sm flex gap-2">
+                <span>Venue : {convocationData?.venue_name ?? "-:-"}</span>
+                <span>{","}</span>
+                <span>Date : {convocationData?.convocation_date ?? "-:-"}</span>
               </p>
             }
           </div>
@@ -286,30 +261,14 @@ const ConvocationListView: React.FC<ConvocationListProps> = ({
           <section className="flex justify-between items-center gap-2">
             <DropdownField
               items={departmentItems}
-              containerStyle="h-[30px] w-[150px] border border-[#d9d9d9] bg-mauve-50 rounded-md  px-3 flex items-center justify-between cursor-pointer bg- transition-all"
-              textStyle="text-xs text-gray-700 truncate"
+              containerStyle="h-[30px]  border border-[#d9d9d9] bg-mauve-50 rounded-md  px-3 flex items-center justify-between cursor-pointer bg- transition-all"
+              textStyle="text-xs text-gray-700 truncate mr-2"
               value={selectedDepartment}
               onClick={onDepartmentClick}
-              placeholder="Select Department"
+              placeholder="Select Campus"
             />
-            <DropdownField
-              items={[]}
-              containerStyle="h-[30px] w-[150px] border border-[#d9d9d9] bg-mauve-50 rounded-md  px-3 flex items-center justify-between cursor-pointer bg- transition-all"
-              textStyle="text-xs text-gray-700 truncate"
-              value={selectSession}
-              onClick={onSessionClick}
-              placeholder="Session"
-              disabled={true}
-            />
-            <DropdownField
-              items={status_items}
-              containerStyle="h-[30px] w-[150px] border border-[#d9d9d9] bg-mauve-50 rounded-md  px-3 flex items-center justify-between cursor-pointer bg- transition-all"
-              textStyle="text-xs text-gray-700 truncate"
-              value={selectStatus}
-              onClick={onStatusClick}
-              placeholder="Status"
-            />
-            {(selectedDepartment?.length > 0 || selectStatus?.length > 0) && (
+
+            {/* {(selectedDepartment?.length > 0 || selectStatus?.length > 0) && (
               <span
                 onClick={() => {
                   setSelectedDepartment("");
@@ -319,7 +278,7 @@ const ConvocationListView: React.FC<ConvocationListProps> = ({
               >
                 clear <ClearOutlined />
               </span>
-            )}
+            )} */}
           </section>
         </section>
 
@@ -362,6 +321,7 @@ const ConvocationListView: React.FC<ConvocationListProps> = ({
         </div>
 
         <TableWithHeaderView
+          title="Student List"
           loading={loading}
           columns={columns}
           data={data}
@@ -397,7 +357,7 @@ const ConvocationListView: React.FC<ConvocationListProps> = ({
           }
           content={
             <>
-              <div className="grid grid-cols-[1fr_1fr_1fr_1fr] gap-4">
+              <div className="grid grid-cols-[1fr_1fr_1fr] gap-4">
                 <span>
                   <label className="text-xs text-gray-500">Student ID</label>
                   <p className="text-sm text-gray-900">
@@ -415,10 +375,6 @@ const ConvocationListView: React.FC<ConvocationListProps> = ({
                   <p className="text-sm text-gray-900">
                     {selectedRow?.data?.degree}
                   </p>
-                </span>
-                <span>
-                  <label className="text-xs text-gray-500">Session</label>
-                  <p className="text-sm text-gray-900">{"Morning"}</p>
                 </span>
 
                 <span>
@@ -443,15 +399,15 @@ const ConvocationListView: React.FC<ConvocationListProps> = ({
                     {selectedRow?.data?.seat_no}
                   </p>
                 </span>
-                <span>
-                  <label className="text-xs text-gray-500">Gate Assigned</label>
-                  <p className="text-sm text-gray-900">{"Gate 1"}</p>
-                </span>
               </div>
               <Divider
                 size="large"
                 styles={{ rail: { border: "1px solid #DADADA" } }}
               />
+              <h2 className="mb-2  text-md font-semibold text-blue-800">
+                Face Verification
+              </h2>
+              <p className="text-[12px] my-2">Check-in-History</p>
               <Table
                 pagination={false}
                 styles={{

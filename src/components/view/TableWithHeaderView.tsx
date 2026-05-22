@@ -5,11 +5,11 @@ import InputField from "../field/InputField";
 import SearchIcon from "../../assets/icons/SearchIcon";
 import { Styles } from "../../utils/styles";
 import PopoverField from "../field/PopoverField";
-import type { DataType } from "../../constants/commonTypes";
+import type { ConvoLog, DataType } from "../../constants/commonTypes";
 
 const TableWithHeaderView: React.FC<{
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  data: TableProps<DataType>["dataSource"];
+  data: TableProps<DataType | ConvoLog>["dataSource"];
   columns: TableProps<DataType>["columns"];
   search?: string;
   setSearch?: React.Dispatch<React.SetStateAction<string>>;
@@ -17,6 +17,7 @@ const TableWithHeaderView: React.FC<{
   setPopoverOpen?: React.Dispatch<React.SetStateAction<boolean>>;
   onSelectClick?: (value: string) => void;
   loading?: boolean;
+  title?: string;
 }> = ({
   data,
   columns,
@@ -26,20 +27,22 @@ const TableWithHeaderView: React.FC<{
   setPopoverOpen,
   onSelectClick,
   loading,
+  title,
 }) => {
   return (
     <Table<DataType>
       loading={loading}
       columns={columns}
-      dataSource={data}
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      dataSource={data as TableProps<any>["dataSource"]}
       pagination={{
-        pageSizeOptions: ["7", "10", "20"],
+        pageSizeOptions: ["5", "10", "20"],
         showSizeChanger: true,
       }}
       title={() => (
         <section className="flex items-center justify-between">
           <span className="text-[17px] text-gray-600 font-semibold">
-            Student List
+            {title}
           </span>{" "}
           <div className="flex items-center justify-center gap-2">
             <InputField
@@ -62,10 +65,10 @@ const TableWithHeaderView: React.FC<{
               setPopoverOpen={setPopoverOpen}
               content={
                 <>
-                  {["Paid", "UnPaid", "clear"].map((p) => (
+                  {["Attended", "Unattended", "Clear"].map((p) => (
                     <p
                       onClick={() => onSelectClick && onSelectClick(p)}
-                      className="hover:bg-blue-900 hover:text-white py-2 rounded-md pl-2 cursor-pointer"
+                      className="hover:bg-blue-900 hover:text-white py-2 rounded-md p-2 cursor-pointer"
                     >
                       {p}
                     </p>

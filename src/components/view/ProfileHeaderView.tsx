@@ -26,7 +26,7 @@ const ProfileHeaderView: React.FC<T_PROFILE> = ({ userName, email, photo }) => {
     const firstLetter = name && name[0]?.toUpperCase();
 
     return (
-      <span className="h-9 w-9 flex justify-center items-center bg-amber-400 rounded-[50%]">
+      <span className="h-9 w-9 flex text-white font-semibold justify-center items-center bg-amber-400 rounded-[50%]">
         {firstLetter}
       </span>
     );
@@ -53,14 +53,14 @@ const ProfileHeaderView: React.FC<T_PROFILE> = ({ userName, email, photo }) => {
       attendance: "92%",
       cgpa: "8.7",
     };
-
+    const imageUrl = userType === "faculty" ? prof_photo_path : photo;
     return (
       <div className="w-[320px] rounded-xl border border-gray-200 bg-white shadow-sm p-3 text-[12px] text-gray-700">
         <div className="flex items-center gap-3">
           <div className="h-14 w-14 rounded-lg bg-gray-200 flex items-center justify-center text-lg font-semibold text-white">
-            {photo || prof_photo_path ? (
+            {imageUrl && imageUrl?.length > 60 ? (
               <img
-                src={`data:image/jpeg;base64,${userType === "faculty" ? prof_photo_path : photo}`}
+                src={`data:image/jpeg;base64,${imageUrl}`}
                 className="rounded-lg"
                 alt="no-image"
               />
@@ -137,12 +137,12 @@ const ProfileHeaderView: React.FC<T_PROFILE> = ({ userName, email, photo }) => {
       </div>
     );
   }
-
+  const imageUrl = userType === "faculty" ? prof_photo_path : photo;
   return (
     <Popover placement="bottomLeft" content={StudentCard} trigger="click">
       <div className="flex justify-center items-center gap-3 cursor-pointer">
-        {photo || prof_photo_path
-          ? avatar_view(photo ? photo : prof_photo_path)
+        {imageUrl && imageUrl?.length > 60
+          ? avatar_view(imageUrl)
           : text_avatar_view(userName ?? first_name ?? email)}{" "}
         <section>
           <h4 className="text-gray-600 text-[13px]">{userName}</h4>

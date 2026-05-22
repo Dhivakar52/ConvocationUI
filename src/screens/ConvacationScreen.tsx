@@ -6,7 +6,7 @@ import ConvocationListView from "../components/view/ConvocationListView";
 
 const ConvacationScreen: React.FC = () => {
   return (
-    <div className="min-h-screen bg-gray-100 p-8 mb-10">
+    <div className="min-h-screen bg-gray-100 mb-10">
       <div className="max-w-7xl mx-auto">
         <ConvocationListView className="mb-8" />
       </div>

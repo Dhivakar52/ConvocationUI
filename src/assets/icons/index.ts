@@ -48,3 +48,4 @@ export * from "./ReloadIcon";
 export * from "./TimeTableIcon";
 export * from "./PeopleIcon";
 export * from "./SearchIcon";
+export * from "./PadIcon";

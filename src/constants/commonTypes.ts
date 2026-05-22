@@ -1,3 +1,5 @@
+import type { JSX } from "react";
+
 interface VideoPreviewProps {
   stream?: MediaStream | null;
   buttonStyle?: string;
@@ -148,7 +150,15 @@ interface DataType {
   program: string;
   data: ConvocationStudent;
 }
-
+interface ConvoLog {
+  key: string;
+  name: string;
+  net_id: string;
+  edge: string;
+  verified_at: string;
+  status: string;
+  action: JSX.Element;
+}
 // Types and Interfaces
 interface GraduateStudent {
   id: string;
@@ -187,6 +197,42 @@ interface ConvocationListProps {
   error?: string | null;
   className?: string;
 }
+
+interface PayloadItem {
+  input_json: {
+    edgeId: string;
+    activityId: string | null;
+    datasetName: string;
+    personReferenceId: string;
+  };
+  output_json: {
+    message: string;
+    authorized: boolean;
+    statusCode: number;
+  };
+}
+
+interface DataItem {
+  no_of_record: number;
+  activity_id: null;
+  activity: string;
+  net_id: string;
+  person: string;
+  person_name: string;
+  edge_name: string;
+  verified: string;
+  verified_time: string;
+  status_code: string;
+  reason: string;
+  payload: PayloadItem[];
+}
+
+interface ApiResponse {
+  page_no: number;
+  record_count: number;
+  total_records: number;
+  data: DataItem[];
+}
 export type {
   VideoPreviewProps,
   IPERMISSIONS,
@@ -198,5 +244,7 @@ export type {
   ConvocationListProps,
   ConvocationStats,
   GraduateStudent,
+  ApiResponse,
+  ConvoLog,
 };
 export { Tags, USER_TYPE };

@@ -14,6 +14,7 @@ import { COLOR } from "../utils/colors";
 import {
   AttendanceIcon2,
   ConvocationIcon,
+  PadIcon,
   UnionIcon,
   UserIcon,
   WalletIcon,
@@ -33,6 +34,7 @@ import FacultyAttendanceScreen from "../faculty_screens/FacultyAttendanceScreen"
 import DataStructureScreen from "../faculty_screens/DataStructureScreen";
 import { TableOutlined } from "@ant-design/icons";
 import WeeklyAttendance from "../faculty_screens/WeeklyAttendance";
+import AdminConvocationLog from "../admin_screens/AdminConvocationLog";
 
 // Lazy load screens
 const LoginScreen = lazy(() => import("../screens/LoginScreen"));
@@ -140,29 +142,6 @@ const RootRouter: React.FC = () => {
       title: "Student Info",
       path: "/admin/dashboard/studentInfo",
     },
-    // {
-    //   icon: (isActive) => (
-    //     <>
-    //       <CardInfoIcon
-    //         color={isActive ? COLOR.white : COLOR.black}
-    //         height={20}
-    //       />
-    //     </>
-    //   ),
-    //   onClick: () => {},
-    //   title: "Credentials",
-    //   path: "/admin/dashboard/credentials",
-    // },
-    // {
-    //   icon: (isActive) => (
-    //     <>
-    //       <LinkIcon color={isActive ? COLOR.white : COLOR.black} height={20} />
-    //     </>
-    //   ),
-    //   onClick: () => {},
-    //   title: "Token Regeneration",
-    //   path: "/admin/dashboard/tokenRegeneration",
-    // },
     {
       icon: (isActive) => (
         <>
@@ -175,6 +154,16 @@ const RootRouter: React.FC = () => {
       onClick: () => {},
       title: "Convocation",
       path: "/admin/dashboard/convocation",
+    },
+    {
+      icon: (isActive) => (
+        <>
+          <PadIcon color={isActive ? COLOR.white : COLOR.black} height={20} />
+        </>
+      ),
+      onClick: () => {},
+      title: "Convocation Logs",
+      path: "/admin/dashboard/convocation-log",
     },
   ];
 
@@ -289,6 +278,7 @@ const RootRouter: React.FC = () => {
                 element={<AdminTokenRegistration />}
               />
               <Route path="convocation" element={<ConvacationScreen />} />
+              <Route path="convocation-log" element={<AdminConvocationLog />} />
             </Route>
 
             {/* faculty dashboard */}

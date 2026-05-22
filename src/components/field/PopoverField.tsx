@@ -25,9 +25,10 @@ const PopoverField: React.FC<{
       }
       title="Filter"
       trigger="click"
+      placement="bottomLeft"
       open={popOverOpen}
       onOpenChange={handleOpenChange}
-      styles={{ container: { width: "100px" } }}
+      styles={{ container: { width: "150px" } }}
     >
       <Filter className="text-gray-500" size={24} />
     </Popover>
