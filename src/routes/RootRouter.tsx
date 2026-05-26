@@ -13,7 +13,6 @@ import type { T_SIDENAV } from "../constants/commonTypes";
 import { COLOR } from "../utils/colors";
 import {
   AttendanceIcon2,
-  ConvocationIcon,
   PadIcon,
   UnionIcon,
   UserIcon,
@@ -35,6 +34,7 @@ import DataStructureScreen from "../faculty_screens/DataStructureScreen";
 import { TableOutlined } from "@ant-design/icons";
 import WeeklyAttendance from "../faculty_screens/WeeklyAttendance";
 import AdminConvocationLog from "../admin_screens/AdminConvocationLog";
+import { PiStudent } from "react-icons/pi";
 
 // Lazy load screens
 const LoginScreen = lazy(() => import("../screens/LoginScreen"));
@@ -124,9 +124,9 @@ const RootRouter: React.FC = () => {
   const side_nav_data_for_admin: T_SIDENAV[] = [
     {
       icon: (isActive) => (
-        <>
+        <span>
           <UserIcon color={isActive ? COLOR.white : COLOR.black} height={20} />
-        </>
+        </span>
       ),
       onClick: () => {},
       title: "Admin",
@@ -145,10 +145,7 @@ const RootRouter: React.FC = () => {
     {
       icon: (isActive) => (
         <>
-          <ConvocationIcon
-            color={isActive ? COLOR.white : COLOR.black}
-            height={20}
-          />
+          <PiStudent color={isActive ? COLOR.white : COLOR.black} size={22} />
         </>
       ),
       onClick: () => {},
@@ -158,7 +155,7 @@ const RootRouter: React.FC = () => {
     {
       icon: (isActive) => (
         <>
-          <PadIcon color={isActive ? COLOR.white : COLOR.black} height={20} />
+          <PadIcon color={isActive ? COLOR.white : COLOR.black} height={19} />
         </>
       ),
       onClick: () => {},

@@ -6,10 +6,11 @@ import SearchIcon from "../../assets/icons/SearchIcon";
 import { Styles } from "../../utils/styles";
 import PopoverField from "../field/PopoverField";
 import type { ConvoLog, DataType } from "../../constants/commonTypes";
+import type { ManipulatedStudentData } from "../../admin_screens/AdminStudentInfo";
 
 const TableWithHeaderView: React.FC<{
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  data: TableProps<DataType | ConvoLog>["dataSource"];
+  data: TableProps<DataType | ConvoLog | ManipulatedStudentData>["dataSource"];
   columns: TableProps<DataType>["columns"];
   search?: string;
   setSearch?: React.Dispatch<React.SetStateAction<string>>;
@@ -18,6 +19,8 @@ const TableWithHeaderView: React.FC<{
   onSelectClick?: (value: string) => void;
   loading?: boolean;
   title?: string;
+  FilterOptions?: string[];
+  popoverDisplay?: boolean;
 }> = ({
   data,
   columns,
@@ -28,6 +31,8 @@ const TableWithHeaderView: React.FC<{
   onSelectClick,
   loading,
   title,
+  FilterOptions,
+  popoverDisplay = true,
 }) => {
   return (
     <Table<DataType>
@@ -60,22 +65,24 @@ const TableWithHeaderView: React.FC<{
                 </>
               }
             />
-            <PopoverField
-              popOverOpen={popOverOpen}
-              setPopoverOpen={setPopoverOpen}
-              content={
-                <>
-                  {["Attended", "Unattended", "Clear"].map((p) => (
-                    <p
-                      onClick={() => onSelectClick && onSelectClick(p)}
-                      className="hover:bg-blue-900 hover:text-white py-2 rounded-md p-2 cursor-pointer"
-                    >
-                      {p}
-                    </p>
-                  ))}
-                </>
-              }
-            />
+            {popoverDisplay && (
+              <PopoverField
+                popOverOpen={popOverOpen}
+                setPopoverOpen={setPopoverOpen}
+                content={
+                  <>
+                    {FilterOptions?.map((p) => (
+                      <p
+                        onClick={() => onSelectClick && onSelectClick(p)}
+                        className="hover:bg-blue-900 hover:text-white py-2 rounded-md p-2 cursor-pointer"
+                      >
+                        {p}
+                      </p>
+                    ))}
+                  </>
+                }
+              />
+            )}
           </div>
         </section>
       )}

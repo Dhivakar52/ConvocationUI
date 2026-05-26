@@ -67,6 +67,10 @@ const ConvocationListView: React.FC<ConvocationListProps> = ({
       title: "Name",
       dataIndex: "name",
       render: (text) => <span className="text-sm">{text}</span>,
+      sorter: {
+        compare: (a, b) => a.name.localeCompare(b.name),
+        multiple: 1,
+      },
     },
 
     {
@@ -85,7 +89,7 @@ const ConvocationListView: React.FC<ConvocationListProps> = ({
       render: (text) => <span className="text-sm">{text}</span>,
     },
     {
-      title: "Gust Count",
+      title: "Guest Count",
       dataIndex: "guest_count",
       render: (text) => <span className="text-sm">{text}</span>,
     },
@@ -330,6 +334,7 @@ const ConvocationListView: React.FC<ConvocationListProps> = ({
           popOverOpen={popOverOpen}
           setPopoverOpen={setPopoverOpen}
           onSelectClick={onSelectClick}
+          FilterOptions={["Attended", "Unattended", "Clear"]}
         />
       </div>
       {/* Student Details Modal */}

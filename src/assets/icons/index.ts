@@ -49,3 +49,5 @@ export * from "./TimeTableIcon";
 export * from "./PeopleIcon";
 export * from "./SearchIcon";
 export * from "./PadIcon";
+export * from "./VerifiedIcon";
+export * from "./FailedIcon";

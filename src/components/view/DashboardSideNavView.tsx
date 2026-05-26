@@ -17,10 +17,9 @@ const DashboardSideNavView: React.FC<{
               key={i}
               end
               className={({ isActive }) => {
-                const baseClass =
-                  "flex justify-left items-center gap-4 px-4 py-2 my-2";
+                const baseClass = `flex ${!isSideBarOpen ? "justify-center" : "justify-start gap-4 pl-2"} items-center  py-2 my-2`;
                 if (isActive) {
-                  return "flex justify-left items-center gap-4 px-4 py-2 my-2 bg-dark-blue rounded-md";
+                  return `flex ${!isSideBarOpen ? "justify-center" : "justify-start pl-2 gap-4"} items-center   py-2 my-2 bg-dark-blue rounded-md`;
                 }
                 return baseClass;
               }}

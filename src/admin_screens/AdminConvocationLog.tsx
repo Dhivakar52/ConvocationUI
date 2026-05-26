@@ -22,6 +22,8 @@ import DropdownField from "../components/field/DropdownField";
 import { BurgerIcon } from "../assets/icons";
 import TableWithHeaderView from "../components/view/TableWithHeaderView";
 import SideDrawer from "../components/models/SIdeDrawer";
+import VerifiedIcon from "../assets/icons/VerifiedIcon";
+import FailedIcon from "../assets/icons/FailedIcon";
 
 // Main Component
 const AdminConvocationLog: React.FC<ConvocationListProps> = ({
@@ -52,12 +54,25 @@ const AdminConvocationLog: React.FC<ConvocationListProps> = ({
 
   const client = new ApiClient();
   const onSelectClick = (value: string) => {
-    if (value?.toLowerCase() === "paid") {
-      setIsPaid("yes");
-    } else if (value?.toLowerCase() === "unpaid") {
-      setIsPaid("no");
-    } else {
-      setIsPaid("");
+    const val = value?.toLowerCase();
+    setIsPaid(val);
+  };
+
+  const colorGenerator = (status: string) => {
+    switch (status?.toLowerCase()) {
+      case "success":
+        return "bg-green-200 px-2 py-0.5 rounded-md text-xs text-green-800";
+      case "failed":
+        return "bg-red-200 px-2 py-0.5 rounded-md text-xs text-red-800";
+    }
+  };
+
+  const reasonColorGenerator = (status: string) => {
+    switch (status?.toLowerCase()) {
+      case "success":
+        return "px-2 py-0.5 rounded-md text-xs text-green-800";
+      case "failed":
+        return "px-2 py-0.5 rounded-md text-xs text-red-800";
     }
   };
   const columns: TableProps<DataType>["columns"] = [
@@ -95,7 +110,16 @@ const AdminConvocationLog: React.FC<ConvocationListProps> = ({
     {
       title: "Status",
       dataIndex: "status",
-      render: (text) => <span className="text-sm">{text}</span>,
+      render: (text) => <span className={colorGenerator(text)}>{text}</span>,
+    },
+    {
+      title: "Reason",
+      dataIndex: "reason",
+      render: (text, sec) => (
+        <span className={reasonColorGenerator(sec?.status as string)}>
+          {text}
+        </span>
+      ),
     },
     {
       title: "Action",
@@ -172,24 +196,19 @@ const AdminConvocationLog: React.FC<ConvocationListProps> = ({
     getConvocationData();
     getDegree();
   }, []);
-  console.log(convocationData);
   useEffect(() => {
     const manipulateData = convocationData?.data
       ?.filter((itm: any) => {
-        const matchesPaid = isPaid
-          ? itm?.paid?.toLowerCase().includes(isPaid.toLowerCase())
-          : true;
-
         const matchesSearch = search
-          ? itm?.student_id
+          ? itm?.net_id
               ?.toString()
               ?.toLowerCase()
               ?.includes(search.toLowerCase())
           : true;
         const nameSearch = search
-          ? itm?.student_name?.toLowerCase()?.includes(search?.toLowerCase())
+          ? itm?.person_name?.toLowerCase()?.includes(search?.toLowerCase())
           : true;
-        return matchesPaid && (matchesSearch || nameSearch);
+        return matchesSearch || nameSearch;
       })
       .map((conv: any) => ({
         key: conv?.student_id?.toString() ?? "-",
@@ -197,9 +216,11 @@ const AdminConvocationLog: React.FC<ConvocationListProps> = ({
         // department: conv?.degree ?? "-",
         // log_id: conv?.student_id ?? "-",
         net_id: conv?.net_id ?? "-",
-        edge: conv?.edge_name ?? "-",
+        edge: conv?.edge_name?.trim()?.length > 0 ? conv?.edge_name : "-:-",
         verified_at: conv?.verified_time ?? "-:-",
         status: conv?.verified,
+        reason: conv?.reason,
+        data: conv,
         action: (
           <span className="cursor-pointer">
             <BurgerIcon />
@@ -218,12 +239,18 @@ const AdminConvocationLog: React.FC<ConvocationListProps> = ({
           : true;
 
         return filterAte && filterDep;
+      })
+      .filter((itm) => {
+        if (isPaid?.toLocaleLowerCase() === "clear") {
+          return true;
+        }
+        return itm?.status?.toLowerCase()?.includes(isPaid);
       });
-    console.log(manipulateData);
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setData(manipulateData ?? []);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [convocationData, isPaid, search, selectStatus, selectedDepartment]);
+
   return (
     <>
       <div className={`p-4 ${className}`}>
@@ -241,7 +268,7 @@ const AdminConvocationLog: React.FC<ConvocationListProps> = ({
           </div>
 
           <section className="flex justify-between items-center gap-2">
-            <DropdownField
+            {/* <DropdownField
               items={departmentItems}
               containerStyle="h-[30px] w-[150px] border border-[#d9d9d9] bg-mauve-50 rounded-md  px-3 flex items-center justify-between cursor-pointer bg- transition-all"
               textStyle="text-xs text-gray-700 truncate"
@@ -276,7 +303,7 @@ const AdminConvocationLog: React.FC<ConvocationListProps> = ({
               >
                 clear <ClearOutlined />
               </span>
-            )}
+            )} */}
           </section>
         </section>
 
@@ -296,7 +323,9 @@ const AdminConvocationLog: React.FC<ConvocationListProps> = ({
             </section>
           </div>
           <div className="bg-white p-2 rounded-lg shadow flex justify-center gap-4 items-center">
-            <img src={total} className="h-11 w-11 rounded-md p-1 bg-green-50" />
+            <p className="bg-green-100 p-2 rounded-md">
+              <VerifiedIcon height={22} />
+            </p>
             <section>
               <p className="text-green-600 text-xl font-bold text-center">
                 {convocationData?.record_count ?? "0"}
@@ -305,15 +334,14 @@ const AdminConvocationLog: React.FC<ConvocationListProps> = ({
             </section>
           </div>
           <div className="bg-white p-2 rounded-lg shadow  flex justify-center gap-4 items-center">
-            <img
-              src={late}
-              className="h-11 w-11 rounded-md p-1 bg-orange-100"
-            />
+            <p className="bg-red-100 p-2 rounded-md">
+              <FailedIcon height={22} />
+            </p>
             <section>
-              <p className="text-yellow-600 text-xl font-bold text-center">
+              <p className="text-red-600 text-xl font-bold text-center">
                 {convocationData?.page_no ?? "0"}
               </p>
-              <p className="text-gray-500 text-sm">Failed</p>
+              <p className="text-red-500 text-sm">Failed</p>
             </section>
           </div>
         </div>
@@ -328,6 +356,7 @@ const AdminConvocationLog: React.FC<ConvocationListProps> = ({
           popOverOpen={popOverOpen}
           setPopoverOpen={setPopoverOpen}
           onSelectClick={onSelectClick}
+          FilterOptions={["success", "failed", "clear"]}
         />
       </div>
       {/* Student Details Modal */}
@@ -339,7 +368,7 @@ const AdminConvocationLog: React.FC<ConvocationListProps> = ({
           header={
             <>
               <div className="w-full flex justify-between items-center">
-                <h6 className="font-semibold">Student Details</h6>
+                <h6 className="font-semibold">Payload Details</h6>
                 <span
                   className="cursor-pointer"
                   onClick={() => setIsDrawerOpen(false)}
@@ -355,100 +384,54 @@ const AdminConvocationLog: React.FC<ConvocationListProps> = ({
           }
           content={
             <>
-              <div className="grid grid-cols-[1fr_1fr_1fr_1fr] gap-4">
-                <span>
-                  <label className="text-xs text-gray-500">Student ID</label>
-                  <p className="text-sm text-gray-900">
-                    {selectedRow?.data?.student_id}
-                  </p>
+              <section
+                className={`${selectedRow?.status === "suceess" ? "text-green-300 bg-green-100 p-1" : "text-red-400 bg-red-100 p-1"} flex items-center gap-2 rounded-md pl-2 text-[14px] mb-3 capitalize`}
+              >
+                {selectedRow?.status === "suceess" ? (
+                  <VerifiedIcon height={20} />
+                ) : (
+                  <FailedIcon height={20} />
+                )}
+                <p className="mb-0.5">{selectedRow?.reason}</p>
+              </section>
+              <h6 className="font-semibold mb-2">Request Info</h6>
+              <div className="flex-col bg-blue-50 py-2 px-3 rounded-lg">
+                <span className="w-full flex justify-between border-b-1 border-gray-300 py-2">
+                  <label>Request ID</label>
+                  <p>{selectedRow?.data?.edge_id ?? "--"}</p>
                 </span>
-                <span>
-                  <label className="text-xs text-gray-500">Name</label>
-                  <p className="text-sm text-gray-900">
-                    {selectedRow?.data?.student_name}
-                  </p>
+                <span className="w-full flex justify-between border-b-1 border-gray-300 py-2">
+                  <label>Student ID</label>
+                  <p>{selectedRow?.net_id ?? "--"}</p>
                 </span>
-                <span>
-                  <label className="text-xs text-gray-500">Department</label>
-                  <p className="text-sm text-gray-900">
-                    {selectedRow?.data?.degree}
-                  </p>
-                </span>
-                <span>
-                  <label className="text-xs text-gray-500">Session</label>
-                  <p className="text-sm text-gray-900">{"Morning"}</p>
+                <span className="w-full flex justify-between border-b-1 border-gray-300 py-2">
+                  <label>Name</label>
+                  <p>{selectedRow?.name ?? "--"}</p>
                 </span>
 
-                <span>
-                  <label className="text-xs text-gray-500">
-                    Registration Status
-                  </label>
-                  <p className="text-sm text-gray-900 capitalize">
-                    {selectedRow?.data?.registered}
+                <span className="w-full flex justify-between py-2">
+                  <label>Status</label>
+                  <p className={colorGenerator(selectedRow?.status as string)}>
+                    {selectedRow?.status ?? "--"}
                   </p>
-                </span>
-                <span>
-                  <label className="text-xs text-gray-500">Fees Status</label>
-                  <p className="text-sm text-gray-900">
-                    {selectedRow?.data?.paid?.toLowerCase() === "yes"
-                      ? "Paid"
-                      : "UnPaid"}
-                  </p>
-                </span>
-                <span>
-                  <label className="text-xs text-gray-500">Seat Number</label>
-                  <p className="text-sm text-gray-900">
-                    {selectedRow?.data?.seat_no}
-                  </p>
-                </span>
-                <span>
-                  <label className="text-xs text-gray-500">Gate Assigned</label>
-                  <p className="text-sm text-gray-900">{"Gate 1"}</p>
                 </span>
               </div>
-              <Divider
-                size="large"
-                styles={{ rail: { border: "1px solid #DADADA" } }}
-              />
-              <Table
-                pagination={false}
-                styles={{
-                  header: {
-                    cell: {
-                      border: "1px solid #DADADA",
-                      backgroundColor: "#fff",
-                      padding: "8px",
-                    },
-                  },
-                  body: {
-                    cell: {
-                      border: "1px solid #DADADA",
-                      backgroundColor: "#fff",
-                      padding: "8px",
-                      fontSize: "14px",
-                    },
-                  },
-                }}
-                columns={[
-                  {
-                    title: "Time",
-                    dataIndex: "time",
-                    render: (text) => <span className="text-sm">{text}</span>,
-                  },
-                  {
-                    title: "Gate",
-                    dataIndex: "gate",
-                    render: (text) => <span className="text-sm">{text}</span>,
-                  },
-                ]}
-                dataSource={selectedRow?.data?.attendance_logs?.map(
-                  (at, i) => ({
-                    key: i + 1,
-                    time: at?.time,
-                    gate: at?.edge_name,
-                  }),
-                )}
-              />
+
+              <h6 className="font-semibold mt-3 mb-2">Request Info</h6>
+              <div className="flex-col bg-blue-50 py-2 px-3 rounded-lg">
+                <span className="w-full flex justify-between border-b-1 border-gray-300 py-2">
+                  <label>Method</label>
+                  <p>QR + Face Recognition</p>
+                </span>
+                <span className="w-full flex justify-between border-b-1 border-gray-300 py-2">
+                  <label>Device ID</label>
+                  <p>DEV-001-GATE-A</p>
+                </span>
+                <span className="w-full flex justify-between  py-2">
+                  <label>IP Address</label>
+                  <p>192.168.1.45</p>
+                </span>
+              </div>
             </>
           }
         />

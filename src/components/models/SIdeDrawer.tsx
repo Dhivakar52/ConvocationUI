@@ -2,11 +2,12 @@ import React, { useState } from "react";
 import { Drawer } from "antd";
 import type { DrawerProps } from "antd";
 import type { DataType } from "../../constants/commonTypes";
+import type { ManipulatedStudentData } from "../../admin_screens/AdminStudentInfo";
 
 const SideDrawer: React.FC<{
   open: boolean;
   setOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  selectedData: DataType;
+  selectedData: DataType | ManipulatedStudentData;
   header: React.ReactNode;
   content: React.ReactNode;
 }> = ({ open, setOpen, selectedData, header, content }) => {

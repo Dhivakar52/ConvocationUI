@@ -119,6 +119,7 @@ type ConvocationStudent = {
   student_id: number;
   student_name: string;
   campus_name: string;
+  edge_id: string;
   institution: string;
   degree: string;
   program: string;
@@ -149,6 +150,9 @@ interface DataType {
   bay_no: string;
   program: string;
   data: ConvocationStudent;
+  status?: string;
+  reason?: string;
+  net_id?: string;
 }
 interface ConvoLog {
   key: string;
@@ -233,6 +237,7 @@ interface ApiResponse {
   total_records: number;
   data: DataItem[];
 }
+
 export type {
   VideoPreviewProps,
   IPERMISSIONS,
