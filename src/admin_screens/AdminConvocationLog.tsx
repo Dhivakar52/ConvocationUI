@@ -2,13 +2,11 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useEffect, useState } from "react";
-import { Divider, Table, type MenuProps, type TableProps } from "antd";
+import { Divider, type TableProps } from "antd";
 import moment from "moment";
-import total from "../assets/image_icons/total.png";
 import present from "../assets/image_icons/present.png";
-import late from "../assets/image_icons/late.png";
 
-import { ClearOutlined, CloseOutlined } from "@ant-design/icons";
+import { CloseOutlined } from "@ant-design/icons";
 import { useSelector } from "react-redux";
 import type {
   ApiResponse,
@@ -18,7 +16,6 @@ import type {
 } from "../constants/commonTypes";
 import type { RootState } from "../redux/store";
 import { ApiClient } from "../utils/api";
-import DropdownField from "../components/field/DropdownField";
 import { BurgerIcon } from "../assets/icons";
 import TableWithHeaderView from "../components/view/TableWithHeaderView";
 import SideDrawer from "../components/models/SIdeDrawer";
@@ -33,17 +30,17 @@ const AdminConvocationLog: React.FC<ConvocationListProps> = ({
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
 
   //dropdown
-  const [selectedDepartment, setSelectedDepartment] = useState("");
-  const [selectSession, setSelectSession] = useState("");
-  const [selectStatus, setSelectStatus] = useState("");
+  // const [selectedDepartment, setSelectedDepartment] = useState("");
+  // const [_selectSession, setSelectSession] = useState("");
+  // const [selectStatus, setSelectStatus] = useState("");
   const [selectedRow, setSelectedRow] = useState<DataType>();
 
-  const [departmentItems, setDepartmentItems] = useState<
-    {
-      key: string;
-      label: string;
-    }[]
-  >();
+  // const [departmentItems, setDepartmentItems] = useState<
+  //   {
+  //     key: string;
+  //     label: string;
+  //   }[]
+  // >();
 
   const [popOverOpen, setPopoverOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -132,38 +129,38 @@ const AdminConvocationLog: React.FC<ConvocationListProps> = ({
     },
   ];
 
-  const status_items: MenuProps["items"] = [
-    {
-      key: "1",
-      label: "yes",
-    },
-    {
-      key: "2",
-      label: "no",
-    },
-  ];
-  const items: MenuProps["items"] = [
-    {
-      key: "1",
-      label: "yes",
-    },
-    {
-      key: "2",
-      label: "no",
-    },
-  ];
-  const onDepartmentClick = (e: any) => {
-    const filter: any = departmentItems?.find((itm) => itm?.key === e?.key);
-    setSelectedDepartment(filter?.label);
-  };
-  const onSessionClick = (e: any) => {
-    const filter: any = items?.find((itm) => itm?.key === e?.key);
-    setSelectSession(filter?.label);
-  };
-  const onStatusClick = (e: any) => {
-    const filter: any = status_items?.find((itm) => itm?.key === e?.key);
-    setSelectStatus(filter?.label);
-  };
+  // const status_items: MenuProps["items"] = [
+  //   {
+  //     key: "1",
+  //     label: "yes",
+  //   },
+  //   {
+  //     key: "2",
+  //     label: "no",
+  //   },
+  // ];
+  // const items: MenuProps["items"] = [
+  //   {
+  //     key: "1",
+  //     label: "yes",
+  //   },
+  //   {
+  //     key: "2",
+  //     label: "no",
+  //   },
+  // ];
+  // const onDepartmentClick = (e: any) => {
+  //   const filter: any = departmentItems?.find((itm) => itm?.key === e?.key);
+  //   setSelectedDepartment(filter?.label);
+  // };
+  // const onSessionClick = (e: any) => {
+  //   const filter: any = items?.find((itm) => itm?.key === e?.key);
+  //   setSelectSession(filter?.label);
+  // };
+  // const onStatusClick = (e: any) => {
+  //   const filter: any = status_items?.find((itm) => itm?.key === e?.key);
+  //   setSelectStatus(filter?.label);
+  // };
   const openDrawer = (text: DataType) => {
     setSelectedRow(text);
     setIsDrawerOpen(true);
@@ -179,22 +176,21 @@ const AdminConvocationLog: React.FC<ConvocationListProps> = ({
       setLoading(false);
     }
   };
-  const getDegree = async () => {
-    try {
-      const response = await client.getMethod("program", token);
-      const desired = response?.map((mu: any) => ({
-        key: mu?.prog_id?.toString(),
-        label: mu?.program,
-      }));
-      setDepartmentItems(desired);
-    } catch (error) {
-      console.log(error);
-    }
-  };
+  // const getDegree = async () => {
+  //   try {
+  //     const response = await client.getMethod("program", token);
+  //     const desired = response?.map((mu: any) => ({
+  //       key: mu?.prog_id?.toString(),
+  //       label: mu?.program,
+  //     }));
+  //     // setDepartmentItems(desired);
+  //   } catch (error) {
+  //     console.log(error);
+  //   }
+  // };
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     getConvocationData();
-    getDegree();
   }, []);
   useEffect(() => {
     const manipulateData = convocationData?.data
@@ -227,19 +223,19 @@ const AdminConvocationLog: React.FC<ConvocationListProps> = ({
           </span>
         ),
       }))
-      ?.filter((itm: any) => {
-        const filterAte = selectStatus
-          ? itm?.Attended?.toLowerCase()?.includes(selectStatus.toLowerCase())
-          : true;
+      // ?.filter((itm: any) => {
+      //   const filterAte = selectStatus
+      //     ? itm?.Attended?.toLowerCase()?.includes(selectStatus.toLowerCase())
+      //     : true;
 
-        const filterDep = selectedDepartment
-          ? selectedDepartment
-              ?.toLowerCase()
-              ?.includes(itm?.department.toLowerCase())
-          : true;
+      //   const filterDep = selectedDepartment
+      //     ? selectedDepartment
+      //         ?.toLowerCase()
+      //         ?.includes(itm?.department.toLowerCase())
+      //     : true;
 
-        return filterAte && filterDep;
-      })
+      //   return filterAte && filterDep;
+      // })
       .filter((itm) => {
         if (isPaid?.toLocaleLowerCase() === "clear") {
           return true;
@@ -249,7 +245,7 @@ const AdminConvocationLog: React.FC<ConvocationListProps> = ({
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setData(manipulateData ?? []);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [convocationData, isPaid, search, selectStatus, selectedDepartment]);
+  }, [convocationData, isPaid, search]);
 
   return (
     <>

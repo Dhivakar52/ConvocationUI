@@ -58,7 +58,7 @@ const EnrollmentLineChart: React.FC = () => {
     <Chart
       chartType="LineChart"
       width="100%"
-      style={{ height: "100%" }}
+      style={{ height: "50dvh" }}
       data={data}
       options={options}
       loader={<div>Loading chart...</div>}

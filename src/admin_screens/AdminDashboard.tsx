@@ -2,7 +2,7 @@ import EnrollmentLineChart from "../components/view/EnrollmentLineChart";
 
 const AdminDashboard = () => {
   return (
-    <div className="w-[90%]  flex flex-col justify-between items-center gap-4 mx-auto mt-2 bg-silver-bg">
+    <div className="w-[90%] h-full flex flex-col justify-between items-center gap-4 mx-auto mt-2 bg-silver-bg">
       <section className="h-[30%] w-full flex gap-4 my-2">
         <section className="w-full h-full bg-white rounded-lg flex flex-col justify-center items-center px-4 py-3">
           <h1 className="text-[20px] text-[#00458F]">7,980</h1>
