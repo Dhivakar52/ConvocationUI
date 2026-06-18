@@ -33,7 +33,7 @@ const DashboardScreen = ({ side_nav_data }: { side_nav_data: T_SIDENAV[] }) => {
     <div className="w-full h-screen overflow-hidden bg-silver-bg relative z-[1]">
       <div className="flex flex-col h-full">
         {/* Navbar */}
-        <DashboardNavbarView />
+        <DashboardNavbarView isSidebarOpen={isSidebarOpen} />
 
         {/* Body */}
         <section className="flex flex-1 overflow-hidden relative">
@@ -53,8 +53,8 @@ const DashboardScreen = ({ side_nav_data }: { side_nav_data: T_SIDENAV[] }) => {
 
           {/* Sidebar */}
           <aside
+            style={{ backgroundColor: COLOR.bg }}
             className={`
-              bg-white
               border-r
               border-gray-200
               transition-all

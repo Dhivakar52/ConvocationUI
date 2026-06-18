@@ -8,8 +8,8 @@
   --color-light-blue: #f4f9ff;
   --color-custom-red: #bb271a;
   --color-text-gray: #888888;
-  --color-table-hover:#eff6ff;
-  --table-header-color:#E1EFFF;
+  --color-table-hover: #eff6ff;
+  --table-header-color: #e1efff;
 }
 * {
   box-sizing: border-box;
@@ -23,13 +23,32 @@ body::-webkit-scrollbar {
   scrollbar-width: none;
 }
 .bg-image {
-  background-image: url("./assets/images/banner.png");
+  background-image: url("./assets/images/bg.jpg");
   background-position: center;
   background-repeat: no-repeat;
   background-size: cover;
-  height: 100dvh;
   position: relative;
-  width: 45%;
+}
+.login-bg {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      circle at 25% 25%,
+      rgba(255, 255, 255, 0.1),
+      transparent 35%
+    ),
+    radial-gradient(
+      circle at 70% 80%,
+      rgba(255, 255, 255, 0.1),
+      transparent 40%
+    ),
+    linear-gradient(
+      135deg,
+      rgba(5, 42, 97, 0.9) 0%,
+      rgba(5, 42, 97, 0.9) 45%,
+      rgba(5, 42, 97, 0.9) 100%
+    );
 }
 .bg-image-stepper {
   background-image: url("./assets/images/banner.png");

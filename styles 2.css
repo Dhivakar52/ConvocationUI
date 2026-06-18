@@ -3,7 +3,7 @@
 :root {
   /* #region Text */
   --headerTitle: "Verify your Identity";
-  --copyright: "Copyright © 2025 NEC Corporation";
+  --copyright: "Copyright © 2026 NEC Corporation";
   --allRightsReserved: "All Rights Reserved";
   --termsAndConditions: "Terms and Conditions";
   --privacyPolicy: "Privacy Policy";
@@ -465,7 +465,7 @@
 @media all and (max-width: 470px) {
   :root {
     /* #region Text */
-    --copyright: "NEC Corporation © 2025";
+    --copyright: "NEC Corporation © 2026";
     --allRightsReserved: "Rights Reserved";
     --termsAndConditions: "Terms and Conditions";
     --privacyPolicy: "Policy";

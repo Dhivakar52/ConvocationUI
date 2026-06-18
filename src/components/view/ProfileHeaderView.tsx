@@ -9,9 +9,15 @@ type T_PROFILE = {
   userName?: string;
   email?: string;
   photo?: string;
+  isSideBarOpen?: boolean;
 };
 
-const ProfileHeaderView: React.FC<T_PROFILE> = ({ userName, email, photo }) => {
+const ProfileHeaderView: React.FC<T_PROFILE> = ({
+  userName,
+  email,
+  photo,
+  isSideBarOpen,
+}) => {
   const {
     student_id,
     department_name,
@@ -22,6 +28,7 @@ const ProfileHeaderView: React.FC<T_PROFILE> = ({ userName, email, photo }) => {
   } = useSelector((state: RootState) => state?.authSlice);
   const navigate = useNavigate();
   const dispatch = useDispatch();
+
   const text_avatar_view = (name?: string) => {
     const firstLetter = name && name[0]?.toUpperCase();
 
@@ -144,10 +151,12 @@ const ProfileHeaderView: React.FC<T_PROFILE> = ({ userName, email, photo }) => {
         {imageUrl && imageUrl?.length > 60
           ? avatar_view(imageUrl)
           : text_avatar_view(userName ?? first_name ?? email)}{" "}
-        <section>
-          <h4 className="text-gray-600 text-[13px]">{userName}</h4>
-          <p className="text-gray-400 text-[12px]">{email}</p>
-        </section>
+        {isSideBarOpen && (
+          <section>
+            <h4 className="text-gray-600 text-[13px]">{userName}</h4>
+            <p className="text-gray-400 text-[12px]">{email}</p>
+          </section>
+        )}
       </div>
     </Popover>
   );

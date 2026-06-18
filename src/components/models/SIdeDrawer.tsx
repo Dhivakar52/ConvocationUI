@@ -7,16 +7,15 @@ import type { ManipulatedStudentData } from "../../admin_screens/AdminStudentInf
 const SideDrawer: React.FC<{
   open: boolean;
   setOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  selectedData: DataType | ManipulatedStudentData;
+  selectedData?: DataType | ManipulatedStudentData;
   header: React.ReactNode;
   content: React.ReactNode;
-}> = ({ open, setOpen, selectedData, header, content }) => {
+}> = ({ open, setOpen, header, content }) => {
   const [placement] = useState<DrawerProps["placement"]>("right");
 
   const onClose = () => {
     setOpen(false);
   };
-  console.log(selectedData);
   return (
     <>
       <Drawer

@@ -49,7 +49,8 @@ const RootRouter: React.FC = () => {
       icon: (isActive) => (
         <>
           <UserIcon
-            color={isActive ? COLOR.white : COLOR.black}
+            color={COLOR.white}
+            opacity={isActive ? 1 : 0.4}
             height={20}
             style={{ marginLeft: "-3px" }}
           />
@@ -63,7 +64,8 @@ const RootRouter: React.FC = () => {
       icon: (isActive) => (
         <>
           <WalletIcon
-            color={isActive ? COLOR.white : COLOR.black}
+            color={COLOR.white}
+            opacity={isActive ? 1 : 0.4}
             style={{ marginLeft: "-3px" }}
           />
         </>
@@ -84,7 +86,8 @@ const RootRouter: React.FC = () => {
             height={24}
             style={{
               marginLeft: "-1px",
-              color: isActive ? COLOR.white : COLOR.black,
+              color: isActive ? COLOR.white : COLOR.white,
+              opacity: isActive ? 1 : 0.4,
             }}
           />
         </>
@@ -97,7 +100,8 @@ const RootRouter: React.FC = () => {
       icon: (isActive) => (
         <>
           <AttendanceIcon2
-            color={isActive ? COLOR.white : COLOR.black}
+            color={COLOR.white}
+            opacity={isActive ? 1 : 0.4}
             style={{ marginLeft: "0px" }}
           />
         </>
@@ -110,7 +114,8 @@ const RootRouter: React.FC = () => {
     //   icon: (isActive) => (
     //     <>
     //       <CheckinIcon
-    //         color={isActive ? COLOR.white : COLOR.black}
+    //         color={COLOR.white}
+    // opacity={isActive ? 1 : 0.4}
     //         height={21}
     //       />
     //     </>
@@ -125,7 +130,11 @@ const RootRouter: React.FC = () => {
     {
       icon: (isActive) => (
         <span>
-          <UserIcon color={isActive ? COLOR.white : COLOR.black} height={20} />
+          <UserIcon
+            color={COLOR.white}
+            opacity={isActive ? 1 : 0.4}
+            height={20}
+          />
         </span>
       ),
       onClick: () => {},
@@ -135,7 +144,11 @@ const RootRouter: React.FC = () => {
     {
       icon: (isActive) => (
         <>
-          <UnionIcon color={isActive ? COLOR.white : COLOR.black} height={20} />
+          <UnionIcon
+            color={COLOR.white}
+            opacity={isActive ? 1 : 0.4}
+            height={20}
+          />
         </>
       ),
       onClick: () => {},
@@ -145,7 +158,11 @@ const RootRouter: React.FC = () => {
     {
       icon: (isActive) => (
         <>
-          <PiStudent color={isActive ? COLOR.white : COLOR.black} size={22} />
+          <PiStudent
+            color={COLOR.white}
+            opacity={isActive ? 1 : 0.4}
+            size={22}
+          />
         </>
       ),
       onClick: () => {},
@@ -155,7 +172,11 @@ const RootRouter: React.FC = () => {
     {
       icon: (isActive) => (
         <>
-          <PadIcon color={isActive ? COLOR.white : COLOR.black} height={19} />
+          <PadIcon
+            color={COLOR.white}
+            opacity={isActive ? 1 : 0.4}
+            height={19}
+          />
         </>
       ),
       onClick: () => {},
@@ -169,7 +190,8 @@ const RootRouter: React.FC = () => {
       icon: (isActive) => (
         <>
           <UserIcon
-            color={isActive ? COLOR.white : COLOR.black}
+            color={COLOR.white}
+            opacity={isActive ? 1 : 0.4}
             height={20}
             style={{ marginLeft: "-2px" }}
           />
@@ -182,7 +204,7 @@ const RootRouter: React.FC = () => {
     {
       icon: (isActive) => (
         <>
-          <AttendanceIcon2 color={isActive ? COLOR.white : COLOR.black} />
+          <AttendanceIcon2 color={COLOR.white} opacity={isActive ? 1 : 0.4} />
         </>
       ),
       onClick: () => {},
@@ -192,7 +214,7 @@ const RootRouter: React.FC = () => {
     {
       icon: (isActive) => (
         <>
-          <AttendanceIcon2 color={isActive ? COLOR.white : COLOR.black} />
+          <AttendanceIcon2 color={COLOR.white} opacity={isActive ? 1 : 0.4} />
         </>
       ),
       onClick: () => {},

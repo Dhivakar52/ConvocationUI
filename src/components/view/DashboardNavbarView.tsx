@@ -1,36 +1,35 @@
 // import { useLocation } from "react-router-dom";
-import { CampusMainLogoIcon } from "../../assets/icons";
-import ProfileHeaderView from "./ProfileHeaderView";
+import mainIcon from "../../assets/images/mainIcon.png";
+import logo from "../../assets/images/logowithbg.png";
 // import { render_heading } from "../../utils/helpers";
-import { useSelector } from "react-redux";
-import type { RootState } from "../../redux/store";
 
-const DashboardNavbarView = () => {
-  const { email, photo, student_Detail } = useSelector(
-    (state: RootState) => state.authSlice,
-  );
+import { COLOR } from "../../utils/colors";
+
+const DashboardNavbarView = ({
+  isSidebarOpen,
+}: {
+  isSidebarOpen?: boolean;
+}) => {
   // const location = useLocation();
-
   return (
     <div
-      className="flex items-center justify-between px-5 w-full py-4 bg-white mb-1"
+      className="flex items-center justify-between h-[80px] px-5 w-full py-4 relative bg-white"
       style={{
         boxShadow:
           "rgba(0, 0, 0, 0.1) 0px 4px 6px -1px, rgba(0, 0, 0, 0.06) 0px 2px 4px -1px",
+        borderBottom: `1px solid ${COLOR.border}`,
       }}
     >
-      <section className="flex justify-center items-center gap-10">
-        <CampusMainLogoIcon height={25} width={170} />
-        {/* <h1 className="font-dm-sans md:text-[16px] text-[18px] font-medium mt-1">
-          {render_heading(location?.pathname)}
-        </h1> */}
-      </section>
-      <section>
-        <ProfileHeaderView
-          email={email}
-          userName={student_Detail?.given_name}
-          photo={photo}
-        />
+      <section
+        style={{
+          backgroundColor: COLOR.bg,
+          width: isSidebarOpen ? "17%" : "5.2%",
+          transition: "width 200ms ease-in-out",
+          willChange: "width",
+        }}
+        className="flex justify-center items-center absolute left-0 h-full gap-10"
+      >
+        {isSidebarOpen ? <img src={mainIcon} /> : <img src={logo} />}
       </section>
     </div>
   );

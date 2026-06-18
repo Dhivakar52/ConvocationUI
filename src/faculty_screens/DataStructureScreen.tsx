@@ -542,12 +542,12 @@ const DataStructureScreen: React.FC<{
                 placeholder="Search Student..."
                 className="h-[30px] focus:outline-none border border-gray-300 px-3 py-2 rounded-md text-sm"
               />
-              <div className="border h-[30px] flex items-center justify-center border-green-500  bg-green-50 text-[14px] px-3 py-2 rounded-md ">
+              {/* <div className="border h-[30px] flex items-center justify-center border-green-500  bg-green-50 text-[14px] px-3 py-2 rounded-md ">
                 <span>IN - 09:00 AM</span>
               </div>
               <div className="border h-[30px] flex items-center justify-center border-orange-500 bg-orange-50  text-[14px] px-3 py-2 rounded-md ">
                 <span>OUT - 10:00 AM</span>
-              </div>
+              </div> */}
             </section>
           </div>
 

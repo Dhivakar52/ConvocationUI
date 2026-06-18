@@ -1,8 +1,6 @@
 /* eslint-disable react-hooks/set-state-in-effect */
-import { BalanceIcon, KeyIcon, UserIcon, WalletIcon } from "../../assets/icons";
+import { KeyIcon, UserIcon, WalletIcon } from "../../assets/icons";
 import { COLOR } from "../../utils/colors";
-import ButtonField from "../field/ButtonField";
-import { Styles } from "../../utils/styles";
 import QR from "../../assets/images/qrNot.png";
 import { useEffect, useState } from "react";
 import { ApiClient } from "../../utils/api";
@@ -14,7 +12,7 @@ import type { RootState } from "../../redux/store";
 import Loader from "../Loader/Loader";
 import QRCode from "react-qr-code";
 import moment from "moment";
-import WalletCard from "./WalletCard";
+import WalletCardView from "./WalletCardView";
 
 const StudentInfoView = () => {
   const client = new ApiClient();
@@ -45,9 +43,9 @@ const StudentInfoView = () => {
       if (res?.data?.at(0)?.mdoc_credential?.length > 0) {
         const img_tag = res?.data?.at(0)?.mdoc_credential?.at(0)?.credentials;
 
-        const final = JSON.parse(img_tag);
-
-        dispatch(setStudentInfo(final));
+        const { Item1 } = JSON.parse(img_tag);
+        console.log(Item1);
+        dispatch(setStudentInfo(Item1));
       }
     } catch (error) {
       console.log(error);
@@ -227,7 +225,7 @@ const StudentInfoView = () => {
 
       {/* ================= BOTTOM SECTION ================= */}
 
-      <section className="grid grid-cols-1 lg:grid-cols-2 gap-4 w-full overflow-hidden">
+      <section className="grid grid-cols-1 lg:grid-cols-[30%_70%] md:grid-cols-[30%_70%] gap-4 w-full overflow-hidden">
         {/* ================= DIGITAL ID ================= */}
 
         <div className="bg-white rounded-[10px] shadow-sm p-4 md:p-5 flex flex-col items-center gap-6 overflow-hidden">
@@ -283,9 +281,10 @@ const StudentInfoView = () => {
               alt="wallet"
             /> */}
 
-            <WalletCard cardId={authState?.authSlice?.student_id ?? ""} />
+            {/* <WalletCard cardId={authState?.authSlice?.student_id ?? ""} /> */}
+            <WalletCardView />
 
-            <ButtonField
+            {/* <ButtonField
               icon={<BalanceIcon color={COLOR.black} />}
               isIconVisible={true}
               iconPosition="left"
@@ -297,7 +296,7 @@ const StudentInfoView = () => {
                 cursor: "not-allowed",
                 opacity: "0.2",
               }}
-            />
+            /> */}
           </div>
         </div>
       </section>

@@ -1,11 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { COLOR } from "../utils/colors";
 import logo from "../assets/images/SRM_LOGO.png";
 import nce from "../assets/images/nce.png";
-import { CampusMainLogoIcon, LockIcon, UserIcon } from "../assets/icons";
+import { LockIcon, UserIcon } from "../assets/icons";
+import MainLogo from "../assets/image_icons/loginIcon.png";
 import InputField from "../components/field/InputField";
 import ButtonField from "../components/field/ButtonField";
-import { Styles } from "../utils/styles";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { ApiClient } from "../utils/api";
@@ -39,6 +38,12 @@ const LoginScreen = () => {
     faculty: boolean;
   }>({ admin: false, student: true, faculty: false });
   const [isPasswordShow, setIsPasswordShow] = useState<boolean>(true);
+  const loginInputClass =
+    "h-12 md:h-11 text-[14px] w-full rounded-[10px] px-12 font-dm-sans focus:outline-none text-gray-600 border border-custom-gray placeholder:text-gray-400";
+  const loginButtonClass =
+    "h-12 md:h-9 text-[16px] md:text-[14px] w-full rounded-[5px] text-white focus:outline-none px-12 font-dm-sans cursor-pointer btn-click bg-dark-blue";
+  const loginButtonDisabledClass =
+    "h-12 md:h-9 text-[16px] md:text-[14px] w-full rounded-[5px] text-white focus:outline-none px-12 font-dm-sans cursor-not-allowed bg-dark-blue opacity-70";
 
   const handleTypeSelect = (
     e: React.ChangeEvent<HTMLInputElement, HTMLInputElement>,
@@ -109,7 +114,7 @@ const LoginScreen = () => {
             return;
           }
           if (response?.status == 401) {
-            setError("Invalid credentials");
+            setError("Invalid username and password");
             setLoader(false);
             return;
           }
@@ -128,10 +133,13 @@ const LoginScreen = () => {
             response?.enrol_status_id == null
           ) {
             const baseRedirectUrl =
-              "https://neccampus.srmtech.com/stepper/success";
+              "https://neccampus.srmtech.com/stepper/success"; // old url
+            // const baseRedirectUrl =
+            //   "https://campustrust.srmnec.com/stepper/success"; // new url
             // eslint-disable-next-line prefer-const
             let RDUrl = `https://idv-authserver.dev-quantum.necdp.com/realms/c771c314-6795-4e4b-b667-b25609b10352/protocol/openid-connect/auth?client_id=srmtnt&redirect_uri=${baseRedirectUrl}&response_type=code&scope=openid%20profile%20id_verification&state=${uuidv4()}&nonce=${uuidv1()}&login_hint=${response?.student_id}`;
             window.location.href = RDUrl;
+            console.log(RDUrl);
           } else if (Number(response?.enrol_status_id) === 2) {
             navigate("/stepper/success");
           } else if (Number(response?.enrol_status_id) > 2) {
@@ -159,7 +167,7 @@ const LoginScreen = () => {
           return;
         }
         if (response?.status == 401) {
-          setError("Invalid credentials");
+          setError("Invalid username and password");
           setLoader(false);
           return;
         }
@@ -191,7 +199,7 @@ const LoginScreen = () => {
             return;
           }
           if (response?.status == 401) {
-            setError("Invalid credentials");
+            setError("Invalid username and password");
             setLoader(false);
             return;
           }
@@ -226,16 +234,15 @@ const LoginScreen = () => {
   };
 
   return (
-    <div className="h-dvh w-full flex justify-center items-center bg-black">
+    <div className="min-h-dvh lg:h-dvh w-full lg:flex lg:justify-center lg:items-center bg-white lg:bg-black">
       {/* inner white container  start*/}
-      <div className="min-h-full max-h-full w-full flex flex-wrap items-center  bg-white">
+      <div className="min-h-dvh lg:h-full lg:max-h-full w-full flex flex-col lg:flex-row lg:items-center bg-white">
         {/* left section start */}
-        <div className="bg-image">
+        <div className="bg-image w-full lg:w-[45%] h-[260px] sm:h-[320px] lg:h-dvh">
           <div
-            className={`min-h-full max-h-full opacity-100 py-4  w-full pl-15`}
-            style={{ backgroundColor: COLOR.primary }}
+            className={`login-bg min-h-full max-h-full opacity-100 py-4 w-full px-6 sm:px-10 lg:pl-15 lg:pr-6`}
           >
-            <h1 className="font-dm-sans text-[16px] font-thin mt-6 text-white opacity-80">
+            <h1 className="font-dm-sans text-[14px] sm:text-[16px] font-thin mt-2 sm:mt-6 text-white opacity-80">
               Powered By
             </h1>
             <div className="flex my-1 flex-row justify-left items-center  gap-2">
@@ -244,106 +251,114 @@ const LoginScreen = () => {
               <img src={logo} className="h-7 w-20" />
             </div>
 
-            <div className="md:mt-40 mt-74 flex flex-col">
-              <h1 className="font-dm-sans text-[36px] letter-spacing-0.02em word-spacing-0.04em  font-extralight text-white">
+            <div className="mt-16 sm:mt-24 lg:mt-40 flex flex-col">
+              <h1 className="font-dm-sans text-[28px] sm:text-[32px] lg:text-[36px] letter-spacing-0.02em word-spacing-0.04em font-extralight text-white leading-tight">
                 {`Your Gateway`}
               </h1>
-              <h1 className="font-dm-sans text-[36px] word-spacing-0.04em letter-spacing-0.02em font-extralight text-white">
+              <h1 className="font-dm-sans text-[28px] sm:text-[32px] lg:text-[36px] word-spacing-0.04em letter-spacing-0.02em font-extralight text-white leading-tight">
                 {`to CampusTrust!`}
               </h1>
-              <p className="font-dm-sans letter-spacing-0.02em text-[20px] font-extralight text-white mt-4">
+              <p className="font-dm-sans letter-spacing-0.02em text-[15px] sm:text-[18px] lg:text-[20px] font-extralight text-white mt-3 sm:mt-4">
                 Access academic, student, administrative,
               </p>
-              <p className="font-dm-sans letter-spacing-0.02em text-[20px] font-extralight text-white">
+              <p className="font-dm-sans letter-spacing-0.02em text-[15px] sm:text-[18px] lg:text-[20px] font-extralight text-white">
                 and faculty services securely in one place.
               </p>
+            </div>
+            <div className="mt-6">
+              {["Student", "Administrative", "Faculty"].map((btn) => (
+                <span className="py-1.5 px-4 bg-white/10 mr-2 rounded-[20px] text-white text-md">
+                  {btn}
+                </span>
+              ))}
             </div>
           </div>
         </div>
         {/* left section end */}
 
         {/* right section start */}
-        <div className="w-[55%] flex flex-col justify-end items-center gap-5 h-full">
+        <div className="w-full lg:w-[55%] flex flex-col justify-center lg:justify-center items-center gap-5 min-h-[calc(100dvh-260px)] sm:min-h-[calc(100dvh-320px)] lg:min-h-0 lg:h-full px-5 py-8 sm:px-8 lg:px-0 lg:pb-12">
           {/* logo section  start*/}
           <div className="flex justify-center items-start ">
-            <CampusMainLogoIcon height={35} width={223} />
+            {/* <CampusMainLogoIcon height={35} width={223} /> */}
+            <img src={MainLogo} className="w-[166px] max-w-full" />
           </div>
           {/* logo section end */}
           {/* text section start */}
-          <div className="flex flex-col justify-center items-center gap-0">
-            <h1 className="text-[35px] font-dm-sans font-thin">Login</h1>
-            <p className="font-dm-sans opacity-60 font-thin mt-0">
+          <div className="flex flex-col justify-center items-center gap-0 text-center">
+            <h1 className="text-[30px] sm:text-[35px] font-dm-sans font-thin">
+              Login
+            </h1>
+            <p className="font-dm-sans opacity-60 font-thin mt-0 text-[14px] sm:text-[16px]">
               Welcome back! Please login to your account
             </p>
           </div>
           {/* text section end */}
           {/* input section start */}
-          <InputField
-            icon={<UserIcon color="#535353" height={24} />}
-            iconVisible={true}
-            className={Styles.input}
-            name="userName"
-            value={userDetails.userName}
-            placeholder="Enter Email / Student ID"
-            onChange={(e) => handleChange(e)}
-            showPassword={false}
-          />
-          <InputField
-            icon={<LockIcon />}
-            iconVisible={true}
-            className={Styles.input}
-            name="password"
-            value={userDetails.password}
-            placeholder="Enter password"
-            onChange={(e) => handleChange(e)}
-            isPasswordVisible={true}
-            showPassword={isPasswordShow}
-            onPasswordShow={() => setIsPasswordShow(!isPasswordShow)}
-          />
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "center",
-              alignItems: "flex-start",
-              gap: "10px",
-            }}
-          >
-            <label className="font-dm-sans opacity-60 font-thin">
+          <div className="w-full max-w-96 flex flex-col gap-5">
+            <InputField
+              icon={<UserIcon color="#535353" height={24} />}
+              iconVisible={true}
+              className={loginInputClass}
+              name="userName"
+              value={userDetails.userName}
+              placeholder="Enter Email / Student ID"
+              onChange={(e) => handleChange(e)}
+              showPassword={false}
+            />
+            <InputField
+              icon={<LockIcon />}
+              iconVisible={true}
+              className={loginInputClass}
+              name="password"
+              value={userDetails.password}
+              placeholder="Enter password"
+              onChange={(e) => handleChange(e)}
+              isPasswordVisible={true}
+              showPassword={isPasswordShow}
+              onPasswordShow={() => setIsPasswordShow(!isPasswordShow)}
+            />
+          </div>
+          <div className="w-full max-w-96 flex flex-wrap justify-center items-start gap-x-4 gap-y-2">
+            <label className="font-dm-sans opacity-60 font-thin flex items-center gap-1">
               <input
                 type="radio"
                 checked={logintype.student}
                 onChange={(e) => handleTypeSelect(e)}
                 value={"student"}
-              />{" "}
+              />
               Student
             </label>
-            <label className="font-dm-sans opacity-60 font-thin">
+            <label className="font-dm-sans opacity-60 font-thin flex items-center gap-1">
               <input
                 type="radio"
                 checked={logintype.admin}
                 onChange={(e) => handleTypeSelect(e)}
                 value={"admin"}
-              />{" "}
+              />
               Admin
             </label>
-            <label className="font-dm-sans opacity-60 font-thin">
+            <label className="font-dm-sans opacity-60 font-thin flex items-center gap-1">
               <input
                 type="radio"
                 checked={logintype.faculty}
                 onChange={(e) => handleTypeSelect(e)}
                 value={"faculty"}
-              />{" "}
+              />
               Faculty
             </label>
           </div>
 
           <ButtonField
-            className={`${loader ? Styles.btn_disable : Styles.btn} w-96`}
+            containerStyle="w-full max-w-96"
+            className={loader ? loginButtonDisabledClass : loginButtonClass}
             title="Login"
             onClick={handleValidate}
             isLoader={loader}
           />
-          <span className="text-red-500  text-md">{error ?? ""}</span>
+          <span className="w-full max-w-96 text-center text-red-500 text-md">
+            {error ?? ""}
+          </span>
         </div>
         {/* right section end */}
       </div>

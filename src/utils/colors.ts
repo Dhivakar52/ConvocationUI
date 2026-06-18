@@ -8,6 +8,9 @@ type ICOLOR = {
   green?: string;
   orange?: string;
   tHeader?: string;
+  bg: string;
+  border: string;
+  hoverNav: string;
 };
 
 const COLOR: ICOLOR = {
@@ -20,6 +23,9 @@ const COLOR: ICOLOR = {
   green: "#37C02D",
   orange: "#C68B3F",
   tHeader: "#E1EFFF",
+  bg: "#0A192E",
+  border: "#C0C0C0",
+  hoverNav: "#1D2939",
 };
 
 export { COLOR };

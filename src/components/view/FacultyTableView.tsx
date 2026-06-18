@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { DownOutlined, RightOutlined } from "@ant-design/icons";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 
 export type ScheduleItem = {
   block: string;
@@ -39,63 +39,49 @@ export type Slot = {
   period_id?: number;
 };
 
+const dayOrder = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+
+const slotColors = [
+  { bg: "#EEF3FF", border: "#2563EB" },
+  { bg: "#FFF1EE", border: "#F0440B" },
+  { bg: "#E9FAF2", border: "#008A61" },
+  { bg: "#F2ECFF", border: "#7C3AED" },
+  { bg: "#FFF6E5", border: "#F59E0B" },
+  { bg: "#FDECEF", border: "#EC407A" },
+];
+
 const Card: React.FC<Slot> = (props) => {
   const { location, professor, type, student_count, program } = props;
 
   return (
-    <div
-      className="
-        w-full
-        rounded-md
-        border
-        border-gray-200
-        bg-gray-50
-        p-1.5
-        transition-all
-        duration-300
-      "
-      style={{
-        lineHeight: "1.2",
-        letterSpacing: "0.2px",
-      }}
-    >
+    <div className="mt-2 rounded-md border border-gray-200 bg-white/70 p-2">
       {type === "student" && (
-        <p className="text-[9px] sm:text-[12px] text-gray-600 break-all">
+        <p className="text-[10px] text-gray-600 leading-4">
           <span className="font-semibold text-blue-900">Professor:</span>{" "}
-          {professor ?? "-:-"}
+          {professor || "-:-"}
         </p>
       )}
 
-      <p className="mt-1 text-[9px] sm:text-[12px] text-gray-600 break-all">
+      <p className="text-[10px] text-gray-600 leading-4">
         <span className="font-semibold text-blue-900">Room:</span>{" "}
-        {location ?? "-:-"}
+        {location || "-:-"}
       </p>
 
       {type === "faculty" && (
-        <p className="mt-1 text-[9px] sm:text-[12px] text-gray-600 break-all">
+        <p className="text-[10px] text-gray-600 leading-4">
           <span className="font-semibold text-blue-900">Program:</span>{" "}
-          {program ?? "-:-"}
+          {program || "-:-"}
         </p>
       )}
 
       {type === "faculty" && (
-        <div className="mt-1">
-          <span
-            className={`
-              inline-flex
-              items-center
-              rounded-md
-              px-1.5
-              py-[2px]
-              text-[9px]
-              font-medium
-              text-white
-              ${student_count > 0 ? "bg-green-500" : "bg-gray-400"}
-            `}
-          >
-            {student_count ?? 0} Students
-          </span>
-        </div>
+        <span
+          className={`mt-1 inline-flex rounded-md px-2 py-[2px] text-[9px] font-medium text-white ${
+            student_count > 0 ? "bg-green-500" : "bg-gray-400"
+          }`}
+        >
+          {student_count || 0} Students
+        </span>
       )}
     </div>
   );
@@ -109,48 +95,30 @@ const FacultyTableView: React.FC<{
   orgTime?: any[];
 }> = ({ timeTables = [], onNavigate, type, orgTime }) => {
   const [data, setData] = useState<any[]>([]);
-  const [dayCount, setDayCount] = useState<number>(0);
-  const [uniquePeriods, setUniquePeriods] = useState<number[]>([]);
   const [expandedRows, setExpandedRows] = useState<number[]>([]);
 
-  useEffect(() => {
-    if (!timeTables?.length) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setData([]);
-      return;
-    }
+  const periods = useMemo(() => {
+    if (!timeTables.length) return [];
 
     const maxPeriod = Math.max(
-      ...timeTables.map((item: any) => Number(item.period_id)),
+      ...timeTables.map((item) => Number(item.period_id || 0)),
     );
 
-    const periods = Array.from({ length: maxPeriod }, (_, index) => index + 1);
+    return Array.from({ length: maxPeriod }, (_, index) => index + 1);
+  }, [timeTables]);
 
-    setUniquePeriods(periods);
+  useEffect(() => {
+    const result = dayOrder.map((day) => {
+      const dayItems = timeTables.filter(
+        (item) => item.day?.toLowerCase() === day.toLowerCase(),
+      );
 
-    const grouped = timeTables.reduce(
-      (acc, item: ScheduleItem) => {
-        const day = item.day?.toLowerCase();
-
-        if (!acc[day]) {
-          acc[day] = [];
-        }
-
-        acc[day].push(item);
-
-        return acc;
-      },
-      {} as Record<string, ScheduleItem[]>,
-    );
-
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const result = Object.entries(grouped).map(([_, dayItems]) => {
       const slots = periods.map((periodId) => {
-        const matchedSlot = dayItems.find(
+        const matched = dayItems.find(
           (item) => Number(item.period_id) === Number(periodId),
         );
 
-        if (!matchedSlot) {
+        if (!matched) {
           return {
             subject: "No Subject",
             location: "",
@@ -161,172 +129,105 @@ const FacultyTableView: React.FC<{
             period_id: periodId,
             semester_id: null,
             section_id: null,
+            course_id: null,
             isEmpty: true,
           };
         }
 
         return {
-          subject: matchedSlot.course_name,
-          location: matchedSlot.room,
-          students: matchedSlot.total_count,
-          professor: matchedSlot.professor,
-          student_count: matchedSlot.total_students,
-          program: matchedSlot.program,
-          period_id: matchedSlot.period_id,
-          semester_id: matchedSlot.semester_id,
-          section_id: matchedSlot.section_id,
-          course_id: matchedSlot.course_id,
+          subject: matched.course_name,
+          location: matched.room,
+          students: matched.total_count,
+          professor: matched.professor,
+          student_count: matched.total_students,
+          program: matched.program,
+          course_id: matched.course_id,
+          semester_id: matched.semester_id,
+          section_id: matched.section_id,
+          period_id: matched.period_id,
           isEmpty: false,
         };
       });
 
-      return {
-        day: dayItems[0]?.day,
-        slots,
-      };
+      return { day, slots };
     });
 
-    const dayOrder = [
-      "monday",
-      "tuesday",
-      "wednesday",
-      "thursday",
-      "friday",
-      "saturday",
-      "sunday",
-    ];
+    setData(result);
+  }, [timeTables, periods]);
 
-    const sortedResult = result.sort(
-      (a, b) =>
-        dayOrder.indexOf(a.day.toLowerCase()) -
-        dayOrder.indexOf(b.day.toLowerCase()),
+  const toggleRow = (periodId: number) => {
+    setExpandedRows((prev) =>
+      prev.includes(periodId)
+        ? prev.filter((id) => id !== periodId)
+        : [...prev, periodId],
     );
+  };
 
-    setData(sortedResult);
-  }, [timeTables]);
+  const getTimeLabel = (periodId: number) => {
+    const timeLabel = orgTime?.find((item) => item[periodId]);
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setDayCount(data?.length || 0);
-  }, [data]);
+    if (timeLabel) {
+      return Object.values(timeLabel)?.toString();
+    }
+
+    const fallbackTimes: Record<number, string> = {
+      1: "09:00–10:00",
+      2: "10:00–11:00",
+      3: "11:00–12:00",
+      4: "12:00–01:00",
+      5: "02:00–03:00",
+      6: "03:00–04:00",
+    };
+
+    return fallbackTimes[periodId] || `Period ${periodId}`;
+  };
 
   return (
-    <div className="w-full p-2 overflow-x-auto overflow-y-hidden">
-      <div className="w-full border border-gray-300 rounded-xl overflow-hidden bg-white">
+    <div className="w-full overflow-x-auto bg-[#F5F5F7] p-4">
+      <div className="min-w-[920px] border border-[#E5E7EB] bg-white">
         <div
-          className="grid w-full"
+          className="grid"
           style={{
-            gridTemplateColumns: `120px repeat(${dayCount}, minmax(0, 1fr))`,
+            gridTemplateColumns: "120px repeat(5, minmax(160px, 1fr))",
           }}
         >
-          {/* HEADER */}
-          <div
-            className="
-              h-[48px]
-              flex
-              items-center
-              justify-center
-              p-2
-              font-semibold
-              text-gray-700
-              text-sm
-              border-b
-              border-r
-              border-gray-300
-              bg-gray-50
-            "
-          >
-            Time
-          </div>
+          <div className="h-[60px] border-b border-r border-[#E5E7EB] bg-white" />
 
-          {data.map((d) => (
+          {data.map((day) => (
             <div
-              key={d.day}
-              className="
-                h-[48px]
-                flex
-                items-center
-                justify-center
-                bg-blue-100
-                p-2
-                text-center
-                font-semibold
-                text-sm
-                border-b
-                border-r
-                border-gray-300
-                truncate
-              "
+              key={day.day}
+              className={`h-[60px] flex items-center justify-center border-b border-r border-[#E5E7EB] bg-white text-[15px] font-semibold ${
+                day.day === "Tuesday" ? "text-[#1857D6]" : "text-[#5F6368]"
+              }`}
             >
-              {d.day}
+              {day.day}
             </div>
           ))}
 
-          {/* ROWS */}
-          {uniquePeriods.map((periodId) => {
-            const timeLabel = orgTime?.find((itm) => itm[periodId]);
-
+          {periods.map((periodId, rowIndex) => {
+            const color = slotColors[rowIndex % slotColors.length];
             const isExpanded = expandedRows.includes(periodId);
 
             return (
-              <React.Fragment key={`period-${periodId}`}>
-                {/* TIME CELL */}
+              <React.Fragment key={periodId}>
                 <div
-                  onClick={() => {
-                    setExpandedRows((prev) =>
-                      prev.includes(periodId)
-                        ? prev.filter((id) => id !== periodId)
-                        : [...prev, periodId],
-                    );
-                  }}
+                  onClick={() => toggleRow(periodId)}
                   className={`
-                    border-r
-                    border-b
-                    border-gray-300
-                    bg-gray-50
-                    cursor-pointer
-                    flex
-                    gap-2
-                    px-2
-                    transition-all
-                    duration-300
-                    ease-in-out
-                    overflow-hidden
-                    ${
-                      isExpanded
-                        ? "min-h-[125px] items-start pt-[13px]"
-                        : "h-[52px] items-center"
-                    }
+                    flex cursor-pointer items-center justify-center gap-2
+                    border-b border-r border-[#E5E7EB]
+                    bg-white px-3 text-[13px] font-medium text-[#5F6368]
+                    transition-all duration-300
+                    ${isExpanded ? "min-h-[125px]" : "h-[95px]"}
                   `}
                 >
-                  <div
-                    className={`flex ${!isExpanded ? "items-center" : "items-start"} h-full `}
-                  >
-                    {isExpanded ? (
-                      <DownOutlined className="text-[10px]" />
-                    ) : (
-                      <RightOutlined className="text-[10px]" />
-                    )}
-                  </div>
-
-                  <div
-                    className={`
-                      text-[13px]
-                      font-medium
-                      text-gray-700
-                      leading-4
-                      transition-all
-                      duration-300
-                      ${isExpanded ? "translate-y-[-1px]" : "flex items-center"}
-                    `}
-                  >
-                    {timeLabel
-                      ? Object.values(timeLabel)?.toString()
-                      : `Period ${periodId}`}
-                  </div>
+                  {isExpanded ? (
+                    <DownOutlined className="text-[10px]" />
+                  ) : (
+                    <RightOutlined className="text-[10px]" />
+                  )}
+                  <span>{getTimeLabel(periodId)}</span>
                 </div>
 
-                {/* DAY CELLS */}
                 {data.map((day) => {
                   const slot = day.slots.find(
                     (s: Slot) => Number(s.period_id) === Number(periodId),
@@ -335,61 +236,34 @@ const FacultyTableView: React.FC<{
                   return (
                     <div
                       key={`${day.day}-${periodId}`}
+                      onClick={() => toggleRow(periodId)}
                       className={`
-                        border-r
-                        border-b
-                        border-gray-300
-                        px-2
-                        transition-all
-                        duration-300
-                        ease-in-out
-                        overflow-hidden
-                        ${isExpanded ? "min-h-[125px] py-[7px]" : "h-[52px] flex items-center"}
+                        cursor-pointer border-b border-r border-[#E5E7EB]
+                        bg-white px-3 py-3 transition-all duration-300
+                        ${isExpanded ? "min-h-[125px]" : "h-[95px]"}
                       `}
                     >
-                      <div
-                        className={`
-                          w-full
-                          transition-all
-                          duration-300
-                          ease-in-out
-                          ${isExpanded ? "flex flex-col justify-start" : ""}
-                        `}
-                      >
-                        {/* SUBJECT */}
-                        <h2
-                          className={` text-[13px] sm:text-[12px] font-medium leading-4 text-center transition-all duration-300 overflow-hidden  ${isExpanded ? "translate-y-[-1px]" : ""}`}
-                        >
-                          {slot?.subject || "No Subject"}
-                        </h2>
-
-                        {/* DETAILS */}
+                      {!slot?.isEmpty && (
                         <div
-                          className={`
-                            transition-all
-                            duration-300
-                            ease-in-out
-                            overflow-hidden
-                            ${
-                              isExpanded
-                                ? "max-h-[200px] opacity-100 mt-1"
-                                : "max-h-0 opacity-0"
-                            }
-                          `}
+                          className="h-full w-full rounded-[8px] px-4 py-3"
+                          style={{
+                            backgroundColor: color.bg,
+                            borderLeft: `4px solid ${color.border}`,
+                          }}
                         >
-                          {slot && !slot?.isEmpty ? (
+                          <h3 className="text-[14px] leading-[1.35] font-medium text-black">
+                            {slot.subject}
+                          </h3>
+
+                          {isExpanded && (
                             <Card
                               {...slot}
                               onNavigate={onNavigate}
                               type={type}
                             />
-                          ) : (
-                            <div className="text-[10px] text-gray-400 py-1 text-center">
-                              No Subject
-                            </div>
                           )}
                         </div>
-                      </div>
+                      )}
                     </div>
                   );
                 })}
