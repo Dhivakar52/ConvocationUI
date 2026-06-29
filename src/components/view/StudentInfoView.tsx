@@ -30,6 +30,7 @@ const StudentInfoView = () => {
   const [loader, setLoader] = useState<boolean>(true);
 
   const student = authState?.authSlice?.student_Detail;
+  console.log(authState?.authSlice);
 
   const getStudentInfo = async () => {
     setLoader(true);

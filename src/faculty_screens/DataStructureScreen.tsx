@@ -137,9 +137,8 @@ const DataStructureScreen: React.FC<{
   currentWeekStart,
   currentWeekEnd,
 }) => {
-  const { token, student_id } = useSelector(
-    (state: RootState) => state.authSlice,
-  );
+  console.log(AttendaceData);
+  const { token, emp_id } = useSelector((state: RootState) => state.authSlice);
   const [studentAttendance, setStudentAttendance] =
     useState<AttendanceResponse>();
   // const location = useLocation();
@@ -200,7 +199,7 @@ const DataStructureScreen: React.FC<{
       ? formated_date
       : moment().format("YYYY-MM-DD");
     const params = new URLSearchParams({
-      p_emp_id: String(student_id),
+      p_emp_id: String(emp_id),
       p_from_date: valid_date,
     });
 
@@ -247,7 +246,7 @@ const DataStructureScreen: React.FC<{
       : moment().format("YYYY-MM-DD");
     try {
       const params = new URLSearchParams({
-        ProfessorId: String(student_id),
+        ProfessorId: String(emp_id),
         Date: valid_date,
       });
 
@@ -290,6 +289,13 @@ const DataStructureScreen: React.FC<{
 
   const summary = studentAttendance?.overall_summary;
   const student = studentAttendance?.student_details?.at(0);
+  const weeklySummary = AttendaceData?.date_range_summary;
+  const weeklyRangeLabel =
+    dateRange?.length === 2
+      ? `${moment(dateRange[0]).format("DD/MM/YYYY")} - ${moment(dateRange[1]).format("DD/MM/YYYY")}`
+      : currentWeekStart && currentWeekEnd
+        ? `${moment(currentWeekStart.toDate()).format("DD/MM/YYYY")} - ${moment(currentWeekEnd.toDate()).format("DD/MM/YYYY")}`
+        : "";
 
   if (loading) return <Loader />;
   // if (
@@ -362,11 +368,7 @@ const DataStructureScreen: React.FC<{
               </span>
             ) : (
               <span className="flex gap-1">
-                <Calendar1Icon size={18} />{" "}
-                {dateRange &&
-                  moment(dateRange[0]).format("DD/MM/YYYY") +
-                    "-" +
-                    moment(dateRange[1]).format("DD/MM/YYYY")}
+                <Calendar1Icon size={18} /> {weeklyRangeLabel}
               </span>
             )}
             <span className="flex gap-1 items-center">
@@ -479,13 +481,11 @@ const DataStructureScreen: React.FC<{
             <p className="text-green-600 text-xl font-bold text-center">
               {AtType === "class"
                 ? (summary?.total_students ?? "0")
-                : AttendaceData &&
-                    AttendaceData?.date_range_summary?.total_spent_duration
-                      ?.length > 0
-                  ? AttendaceData?.date_range_summary?.total_spent_duration
-                  : "0"}
+                : (weeklySummary?.total_periods ?? "0")}
             </p>
-            <p className="text-gray-500 text-sm">Total Student</p>
+            <p className="text-gray-500 text-sm">
+              {AtType === "class" ? "Total Student" : "Total Periods"}
+            </p>
           </section>
         </div>
         <div className="bg-white p-2 rounded-lg shadow flex justify-center gap-4 items-center">
@@ -494,7 +494,7 @@ const DataStructureScreen: React.FC<{
             <p className="text-blue-600 text-xl font-bold text-center ">
               {AtType === "class"
                 ? (summary?.total_present ?? "0")
-                : (AttendaceData?.date_range_summary?.total_present ?? "0")}
+                : (weeklySummary?.total_present ?? "0")}
             </p>
             <p className="text-gray-500 text-sm">Present</p>
           </section>
@@ -505,7 +505,7 @@ const DataStructureScreen: React.FC<{
             <p className="text-yellow-600 text-xl font-bold text-center">
               {AtType === "class"
                 ? (summary?.total_late ?? "0")
-                : (AttendaceData?.date_range_summary?.total_late ?? "0")}
+                : (weeklySummary?.total_late ?? "0")}
             </p>
             <p className="text-gray-500 text-sm">Late</p>
           </section>
@@ -516,7 +516,7 @@ const DataStructureScreen: React.FC<{
             <p className="text-red-500 text-xl font-bold text-center ">
               {AtType === "class"
                 ? (summary?.total_absent ?? "0")
-                : (AttendaceData?.date_range_summary?.total_absent ?? "0")}
+                : (weeklySummary?.total_absent ?? "0")}
             </p>
             <p className="text-gray-500 text-sm">Absent</p>
           </section>

@@ -1,0 +1,758 @@
+import { useEffect, useState, useRef } from "react";
+import { useSelector } from "react-redux";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Filter,
+  IdCard,
+  Search,
+  X,
+  Check,
+} from "lucide-react";
+import { ApiClient } from "../utils/api";
+import type { RootState } from "../redux/store";
+
+interface StudentData {
+  total_count: number;
+  stud_id: number;
+  student_id: number;
+  student_name: string;
+  student_ref_id: string;
+  application_no: string;
+  enrollment_no: string;
+  academic_year: string;
+  campus: string;
+  degree: string;
+  program: string;
+  callback_credential: string | null;
+  mdoc_credential: string | null;
+}
+
+interface StudentDataResponse {
+  page_no: number;
+  record_count: number;
+  total_count: number;
+  total_pages: number;
+  data: StudentData[];
+}
+
+interface EnrolmentIdvsData {
+  id: string;
+  name: string;
+  semester: number;
+  batchYear: number;
+  status: "Verified" | "Pending" | "Failed";
+  documentType: string;
+  data?: StudentData;
+}
+
+const fallbackRows: EnrolmentIdvsData[] = [
+  {
+    id: "SRM001",
+    name: "Sathish Kumar",
+    semester: 6,
+    batchYear: 2022,
+    status: "Verified",
+    documentType: "Aadhar",
+  },
+  {
+    id: "SRM002",
+    name: "Ramasamy",
+    semester: 4,
+    batchYear: 2023,
+    status: "Verified",
+    documentType: "Aadhar",
+  },
+  {
+    id: "SRM003",
+    name: "Mohan",
+    semester: 2,
+    batchYear: 2024,
+    status: "Pending",
+    documentType: "Aadhar",
+  },
+  {
+    id: "SRM004",
+    name: "Manikandan",
+    semester: 6,
+    batchYear: 2022,
+    status: "Verified",
+    documentType: "Aadhar",
+  },
+  {
+    id: "SRM005",
+    name: "Sreenika",
+    semester: 4,
+    batchYear: 2023,
+    status: "Verified",
+    documentType: "Aadhar",
+  },
+  {
+    id: "SRM006",
+    name: "Sathish Kumar",
+    semester: 6,
+    batchYear: 2022,
+    status: "Verified",
+    documentType: "Driving License",
+  },
+  {
+    id: "SRM007",
+    name: "Manikandan",
+    semester: 4,
+    batchYear: 2023,
+    status: "Verified",
+    documentType: "Aadhar",
+  },
+  {
+    id: "SRM008",
+    name: "Madhumitha",
+    semester: 6,
+    batchYear: 2022,
+    status: "Failed",
+    documentType: "Aadhar",
+  },
+  {
+    id: "SRM009",
+    name: "Ashmitha",
+    semester: 2,
+    batchYear: 2022,
+    status: "Verified",
+    documentType: "Aadhar",
+  },
+  {
+    id: "SRM010",
+    name: "Sreenika",
+    semester: 6,
+    batchYear: 2022,
+    status: "Verified",
+    documentType: "Aadhar",
+  },
+];
+
+const getInitials = (name: string) =>
+  name
+    ?.split(" ")
+    ?.filter(Boolean)
+    ?.slice(0, 2)
+    ?.map((word) => word[0])
+    ?.join("")
+    ?.toUpperCase() || "--";
+
+const formatStudentId = (student: StudentData) =>
+  student?.student_ref_id ||
+  student?.enrollment_no ||
+  `SRM${String(student?.student_id ?? "").padStart(3, "0")}`;
+
+const getStatusClass = (status: EnrolmentIdvsData["status"]) => {
+  switch (status) {
+    case "Pending":
+      return {
+        dot: "bg-[#C86400]",
+        pill: "bg-[#FFF1C7] text-[#C86400]",
+      };
+    case "Failed":
+      return {
+        dot: "bg-[#D93025]",
+        pill: "bg-[#FFE4E2] text-[#D93025]",
+      };
+    default:
+      return {
+        dot: "bg-[#1A56DB]",
+        pill: "bg-[#EDF4FF] text-[#1A56DB]",
+      };
+  }
+};
+
+interface FilterSectionProps {
+  title: string;
+  options: string[];
+  selected: string[];
+  onChange: (value: string) => void;
+}
+
+const FilterSection = ({
+  title,
+  options,
+  selected,
+  onChange,
+}: FilterSectionProps) => (
+  <div className="mb-3">
+    <h4 className="text-[13px] font-medium text-[#7A8499] mb-2 capitalize">{title}</h4>
+    <div className="max-h-[150px] overflow-y-auto space-y-1.5">
+      {options.map((option) => (
+        <label
+          key={option}
+          className="flex items-center gap-2 cursor-pointer text-[14px] text-[#202124] hover:text-[#2459D6]"
+        >
+          <input
+            type="checkbox"
+            checked={selected.includes(option)}
+            onChange={() => onChange(option)}
+            className="h-4 w-4 rounded border-[#CCD3E1] text-[#2459D6] focus:ring-[#2459D6] checked:bg-[#2459D6] checked:border-[#2459D6]"
+          />
+          <span className="truncate">{option}</span>
+          {selected.includes(option) && <Check size={14} strokeWidth={3} className="text-[#2459D6]" />}
+        </label>
+      ))}
+    </div>
+  </div>
+);
+
+const AdminEnrolmentIdvs = () => {
+  const { token } = useSelector((state: RootState) => state?.authSlice);
+  const client = new ApiClient();
+  const [rows, setRows] = useState<EnrolmentIdvsData[]>(fallbackRows);
+  const [filteredRows, setFilteredRows] =
+    useState<EnrolmentIdvsData[]>(fallbackRows);
+  const [loader, setLoader] = useState<boolean>(false);
+  const [search, setSearch] = useState<string>("");
+  const [totalCount, setTotalCount] = useState<number>(11980);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const pageSize = 10;
+  const [filterAnchor, setFilterAnchor] = useState<HTMLElement | null>(null);
+  const [filters, setFilters] = useState<{
+    campus: string[];
+    degree: string[];
+    program: string[];
+    academic_year: string[];
+    status: string[];
+    documentType: string[];
+  }>({
+    campus: [],
+    degree: [],
+    program: [],
+    academic_year: [],
+    status: [],
+    documentType: [],
+  });
+  const [selectedFilters, setSelectedFilters] = useState<{
+    campus: string[];
+    degree: string[];
+    program: string[];
+    academic_year: string[];
+    status: string[];
+    documentType: string[];
+  }>({
+    campus: [],
+    degree: [],
+    program: [],
+    academic_year: [],
+    status: [],
+    documentType: [],
+  });
+  const filterMenuRef = useRef<HTMLDivElement>(null);
+  const filterButtonRef = useRef<HTMLButtonElement>(null);
+
+  const getEnrolmentIdvsDetail = async () => {
+    try {
+      setLoader(true);
+      const response: StudentDataResponse = await client.getMethod(
+        `studentdetailwithcredential`,
+        token,
+      );
+      const manipulated =
+        response?.data?.map((student, index) => {
+          const fallback = fallbackRows[index % fallbackRows.length];
+
+          return {
+            id: formatStudentId(student),
+            name: student?.student_name,
+            semester: fallback.semester,
+            batchYear:
+              Number(student?.academic_year?.toString().slice(0, 4)) ||
+              fallback.batchYear,
+            status: fallback.status,
+            documentType: fallback.documentType,
+            data: student,
+          };
+        }) ?? [];
+
+      if (manipulated.length) {
+        setRows(manipulated);
+        setTotalCount(response?.total_count ?? manipulated.length);
+
+        const uniqueCampuses = [
+          ...new Set(response?.data?.map((d) => d.campus).filter(Boolean)),
+        ] as string[];
+        const uniqueDegrees = [
+          ...new Set(response?.data?.map((d) => d.degree).filter(Boolean)),
+        ] as string[];
+        const uniquePrograms = [
+          ...new Set(response?.data?.map((d) => d.program).filter(Boolean)),
+        ] as string[];
+        const uniqueAcademicYears = [
+          ...new Set(response?.data?.map((d) => d.academic_year).filter(Boolean)),
+        ] as string[];
+        const uniqueStatuses = [
+          ...new Set(manipulated.map((d) => d.status).filter(Boolean)),
+        ] as string[];
+        const uniqueDocumentTypes = [
+          ...new Set(manipulated.map((d) => d.documentType).filter(Boolean)),
+        ] as string[];
+        setFilters((prev) => ({
+          ...prev,
+          campus: uniqueCampuses,
+          degree: uniqueDegrees,
+          program: uniquePrograms,
+          academic_year: uniqueAcademicYears,
+          status: uniqueStatuses,
+          documentType: uniqueDocumentTypes,
+        }));
+      }
+    } catch (error) {
+      console.log(error);
+    } finally {
+      setLoader(false);
+    }
+  };
+
+  useEffect(() => {
+    getEnrolmentIdvsDetail();
+  }, []);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        filterAnchor &&
+        filterButtonRef.current &&
+        filterMenuRef.current &&
+        !filterButtonRef.current.contains(event.target as Node) &&
+        !filterMenuRef.current.contains(event.target as Node)
+      ) {
+        setFilterAnchor(null);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [filterAnchor]);
+
+  useEffect(() => {
+    const filtered = rows.filter((row) => {
+      const matchesSearch =
+        search.trim().length === 0 ||
+        row.id.toLowerCase().includes(search.toLowerCase()) ||
+        row.name.toLowerCase().includes(search.toLowerCase()) ||
+        row.documentType.toLowerCase().includes(search.toLowerCase()) ||
+        row.status.toLowerCase().includes(search.toLowerCase());
+
+      const matchesCampus =
+        selectedFilters.campus.length === 0 ||
+        selectedFilters.campus.includes(row.data?.campus ?? "");
+
+      const matchesDegree =
+        selectedFilters.degree.length === 0 ||
+        selectedFilters.degree.includes(row.data?.degree ?? "");
+
+      const matchesProgram =
+        selectedFilters.program.length === 0 ||
+        selectedFilters.program.includes(row.data?.program ?? "");
+
+      const matchesAcademicYear =
+        selectedFilters.academic_year.length === 0 ||
+        selectedFilters.academic_year.includes(row.data?.academic_year ?? "");
+
+      const matchesStatus =
+        selectedFilters.status.length === 0 ||
+        selectedFilters.status.includes(row.status);
+
+      const matchesDocumentType =
+        selectedFilters.documentType.length === 0 ||
+        selectedFilters.documentType.includes(row.documentType);
+
+      return (
+        matchesSearch &&
+        matchesCampus &&
+        matchesDegree &&
+        matchesProgram &&
+        matchesAcademicYear &&
+        matchesStatus &&
+        matchesDocumentType
+      );
+    });
+
+    setFilteredRows(filtered);
+    setCurrentPage(1);
+  }, [rows, search, selectedFilters]);
+
+  const totalRows = search ? filteredRows.length : totalCount;
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+  const startIndex = filteredRows.length ? (currentPage - 1) * pageSize : 0;
+  const endIndex = Math.min(startIndex + pageSize, filteredRows.length);
+  const visibleRows = filteredRows.slice(startIndex, endIndex);
+  const pageNumbers = [1, 2, 3].filter((page) => page <= totalPages);
+
+  return (
+    <div className="h-full bg-silver-bg p-2 sm:p-3">
+      <section className="w-full h-full overflow-hidden rounded-[12px] border border-[#E0E4ED] bg-white">
+        <div className="min-h-[80px] px-4 py-4 sm:px-6 lg:px-10 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between border-b border-[#E0E4ED]">
+          <h1 className="text-[20px] font-semibold text-black">
+            Enrolment & IDVS Status
+          </h1>
+
+          <div className="w-full lg:w-auto flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
+            <label className="h-[40px] w-full sm:w-[290px] rounded-[7px] border border-[#CCD3E1] px-4 flex items-center gap-3 text-[#7A8499]">
+              <Search size={22} strokeWidth={2} />
+              <input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                className="h-full w-full bg-transparent text-[16px] text-black outline-none placeholder:text-[#7A8499]"
+                placeholder="Search Student..."
+                type="text"
+              />
+            </label>
+            <button
+              type="button"
+              ref={filterButtonRef}
+              onClick={() => setFilterAnchor((prev) => (prev ? null : filterButtonRef.current))}
+              className="h-[40px] rounded-[7px] border border-[#CCD3E1] bg-white px-4 flex items-center gap-3 text-[16px] text-[#111827]"
+            >
+              <Filter size={24} strokeWidth={2.2} />
+              Filter
+              {Object.values(selectedFilters).some((arr) => arr.length > 0) && (
+                <span className="h-5 w-5 rounded-full bg-[#2459D6] flex items-center justify-center text-white text-[10px]">
+                  {Object.values(selectedFilters).reduce((sum, arr) => sum + arr.length, 0)}
+                </span>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {filterAnchor && (
+          <div
+            ref={filterMenuRef}
+            className="absolute z-50 mt-1 w-[320px] right-4 lg:right-10 bg-white border border-[#E0E4ED] rounded-[12px] shadow-lg px-4 py-3"
+          >
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-[16px] font-semibold text-black">Filters</h3>
+              <button
+                type="button"
+                onClick={() => setFilterAnchor(null)}
+                className="text-[#7A8499] hover:text-black"
+              >
+                <X size={20} strokeWidth={2} />
+              </button>
+            </div>
+
+            <FilterSection
+              title="Campus"
+              options={filters.campus}
+              selected={selectedFilters.campus}
+              onChange={(value) =>
+                setSelectedFilters((prev) => ({
+                  ...prev,
+                  campus: prev.campus.includes(value)
+                    ? prev.campus.filter((v) => v !== value)
+                    : [...prev.campus, value],
+                }))
+              }
+            />
+
+            <FilterSection
+              title="Department"
+              options={filters.degree}
+              selected={selectedFilters.degree}
+              onChange={(value) =>
+                setSelectedFilters((prev) => ({
+                  ...prev,
+                  degree: prev.degree.includes(value)
+                    ? prev.degree.filter((v) => v !== value)
+                    : [...prev.degree, value],
+                }))
+              }
+            />
+
+            <FilterSection
+              title="Program"
+              options={filters.program}
+              selected={selectedFilters.program}
+              onChange={(value) =>
+                setSelectedFilters((prev) => ({
+                  ...prev,
+                  program: prev.program.includes(value)
+                    ? prev.program.filter((v) => v !== value)
+                    : [...prev.program, value],
+                }))
+              }
+            />
+
+            <FilterSection
+              title="Academic Year"
+              options={filters.academic_year}
+              selected={selectedFilters.academic_year}
+              onChange={(value) =>
+                setSelectedFilters((prev) => ({
+                  ...prev,
+                  academic_year: prev.academic_year.includes(value)
+                    ? prev.academic_year.filter((v) => v !== value)
+                    : [...prev.academic_year, value],
+                }))
+              }
+            />
+
+            <FilterSection
+              title="Status"
+              options={filters.status}
+              selected={selectedFilters.status}
+              onChange={(value) =>
+                setSelectedFilters((prev) => ({
+                  ...prev,
+                  status: prev.status.includes(value)
+                    ? prev.status.filter((v) => v !== value)
+                    : [...prev.status, value],
+                }))
+              }
+            />
+
+            <FilterSection
+              title="Document Type"
+              options={filters.documentType}
+              selected={selectedFilters.documentType}
+              onChange={(value) =>
+                setSelectedFilters((prev) => ({
+                  ...prev,
+                  documentType: prev.documentType.includes(value)
+                    ? prev.documentType.filter((v) => v !== value)
+                    : [...prev.documentType, value],
+                }))
+              }
+            />
+
+            {Object.values(selectedFilters).some((arr) => arr.length > 0) && (
+              <button
+                type="button"
+                onClick={() =>
+                  setSelectedFilters({
+                    campus: [],
+                    degree: [],
+                    program: [],
+                    academic_year: [],
+                    status: [],
+                    documentType: [],
+                  })
+                }
+                className="w-full mt-3 h-[40px] rounded-[7px] border border-[#2459D6] bg-white text-[14px] font-medium text-[#2459D6] hover:bg-[#EFF5FF]"
+              >
+                Clear All Filters
+              </button>
+            )}
+          </div>
+        )}
+
+        <div className="xl:hidden p-4 space-y-3">
+          {loader ? (
+            <div className="min-h-[260px] flex items-center justify-center text-sm text-[#697386]">
+              Loading enrolment status...
+            </div>
+          ) : visibleRows.length ? (
+            visibleRows.map((row) => {
+              const statusClass = getStatusClass(row.status);
+
+              return (
+                <div
+                  key={`${row.id}-${row.documentType}`}
+                  className="rounded-[10px] border border-[#EAECEF] bg-white p-4 text-sm text-[#202124]"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="flex items-center gap-3 min-w-0">
+                      <span className="h-[42px] w-[42px] shrink-0 rounded-full bg-[#EAF0FF] flex items-center justify-center text-sm font-semibold text-[#2459D6]">
+                        {getInitials(row.name)}
+                      </span>
+                      <span className="min-w-0">
+                        <p className="font-semibold truncate">{row.name}</p>
+                        <p className="text-[#697386]">{row.id}</p>
+                      </span>
+                    </span>
+                    <span
+                      className={`inline-flex h-[32px] shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold ${statusClass.pill}`}
+                    >
+                      <span
+                        className={`h-[7px] w-[7px] rounded-full ${statusClass.dot}`}
+                      />
+                      {row.status}
+                    </span>
+                  </div>
+                  <div className="mt-4 grid grid-cols-2 gap-3 text-[#444444]">
+                    <span>
+                      <p className="text-xs uppercase text-[#747782]">
+                        Semester
+                      </p>
+                      <p>{row.semester}</p>
+                    </span>
+                    <span>
+                      <p className="text-xs uppercase text-[#747782]">
+                        Batch Year
+                      </p>
+                      <p>{row.batchYear}</p>
+                    </span>
+                    <span>
+                      <p className="text-xs uppercase text-[#747782]">
+                        Enrolment
+                      </p>
+                      <span className="inline-flex h-[32px] items-center gap-2 rounded-full bg-[#DFF8ED] px-4 text-sm font-semibold text-[#00956B]">
+                        <span className="h-[7px] w-[7px] rounded-full bg-[#00956B]" />
+                        Enrolled
+                      </span>
+                    </span>
+                    <span>
+                      <p className="text-xs uppercase text-[#747782]">
+                        Document
+                      </p>
+                      <p className="flex items-center gap-2">
+                        <IdCard size={18} strokeWidth={1.9} />
+                        {row.documentType}
+                      </p>
+                    </span>
+                  </div>
+                </div>
+              );
+            })
+          ) : (
+            <div className="min-h-[260px] flex items-center justify-center text-sm text-[#697386]">
+              No enrolment status found
+            </div>
+          )}
+        </div>
+
+        <div className="hidden xl:block">
+          <div>
+            <div className="grid grid-cols-[1.35fr_1.8fr_1.2fr_0.85fr_1fr_1.2fr_190px] h-[51px] items-center gap-4 border-b border-[#EAECEF] bg-[#FAFAFB] px-6 text-[14px] font-semibold uppercase tracking-[0.03em] text-[#747782]">
+              <span>ID</span>
+              <span>Name</span>
+              <span>Enrolment</span>
+              <span>Semester</span>
+              <span>Batch Year</span>
+              <span>Status</span>
+              <span>Document Type</span>
+            </div>
+
+            <div className="min-h-[610px]">
+              {loader ? (
+                <div className="h-[610px] flex items-center justify-center text-sm text-[#697386]">
+                  Loading enrolment status...
+                </div>
+              ) : visibleRows.length ? (
+                visibleRows.map((row) => {
+                  const statusClass = getStatusClass(row.status);
+
+                  return (
+                    <div
+                      key={`${row.id}-${row.documentType}`}
+                      className="grid grid-cols-[1.35fr_1.8fr_1.2fr_0.85fr_1fr_1.2fr_190px] h-[61px] items-center gap-4 border-b border-[#EAECEF] px-6 text-sm text-[#202124]"
+                    >
+                      <span className="min-w-0 truncate">{row.id}</span>
+                      <span className="min-w-0 flex items-center gap-3">
+                        <span className="h-[42px] w-[42px] shrink-0 rounded-full bg-[#EAF0FF] flex items-center justify-center text-sm font-semibold text-[#2459D6]">
+                          {getInitials(row.name)}
+                        </span>
+                        <span className="min-w-0 truncate text-sm font-medium">
+                          {row.name}
+                        </span>
+                      </span>
+                      <span>
+                        <span className="inline-flex h-[32px] items-center gap-2 rounded-full bg-[#DFF8ED] px-4 text-sm font-semibold text-[#00956B]">
+                          <span className="h-[7px] w-[7px] rounded-full bg-[#00956B]" />
+                          Enrolled
+                        </span>
+                      </span>
+                      <span>{row.semester}</span>
+                      <span className="truncate">{row.batchYear}</span>
+                      <span>
+                        <span
+                          className={`inline-flex h-[32px] items-center gap-2 rounded-full px-4 text-sm font-semibold ${statusClass.pill}`}
+                        >
+                          <span
+                            className={`h-[7px] w-[7px] rounded-full ${statusClass.dot}`}
+                          />
+                          {row.status}
+                        </span>
+                      </span>
+                      <span className="min-w-0 flex items-center gap-2 text-[#666666]">
+                        <IdCard size={20} strokeWidth={1.9} />
+                        {/* <span className="truncate">{row.documentType}</span> */}
+                        <span className="truncate">mDoc</span>
+                      </span>
+                    </div>
+                  );
+                })
+              ) : (
+                <div className="h-[610px] flex items-center justify-center text-sm text-[#697386]">
+                  No enrolment status found
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="min-h-[80px] px-4 py-4 sm:px-6 lg:px-10 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <p className="text-[16px] text-[#697386]">
+            Showing{" "}
+            <span className="text-[#202124]">
+              {filteredRows.length ? startIndex + 1 : 0}-{endIndex}
+            </span>{" "}
+            of{" "}
+            <span className="text-[#202124]">{totalRows.toLocaleString()}</span>{" "}
+            active tokens
+          </p>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              disabled={currentPage === 1}
+              onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
+              className="h-[40px] w-[40px] shrink-0 rounded-[8px] border border-[#CCD3E1] bg-white flex items-center justify-center text-[#747782] disabled:opacity-50"
+            >
+              <ChevronLeft size={22} />
+            </button>
+            {pageNumbers.map((page) => (
+              <button
+                type="button"
+                key={page}
+                onClick={() => setCurrentPage(page)}
+                className={`h-[40px] min-w-[40px] shrink-0 rounded-[8px] border text-[16px] ${
+                  currentPage === page
+                    ? "border-[#2459D6] bg-[#2459D6] text-white"
+                    : "border-[#CCD3E1] bg-white text-[#565D6D]"
+                }`}
+              >
+                {page}
+              </button>
+            ))}
+            {totalPages > 4 && (
+              <button
+                type="button"
+                className="h-[40px] min-w-[40px] shrink-0 rounded-[8px] border border-[#CCD3E1] bg-white text-[16px] text-[#565D6D]"
+              >
+                ...
+              </button>
+            )}
+            {totalPages > 3 && (
+              <button
+                type="button"
+                onClick={() => setCurrentPage(totalPages)}
+                className={`h-[40px] min-w-[40px] shrink-0 rounded-[8px] border text-[16px] ${
+                  currentPage === totalPages
+                    ? "border-[#2459D6] bg-[#2459D6] text-white"
+                    : "border-[#CCD3E1] bg-white text-[#565D6D]"
+                }`}
+              >
+                {totalPages}
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={currentPage === totalPages}
+              onClick={() =>
+                setCurrentPage((page) => Math.min(totalPages, page + 1))
+              }
+              className="h-[40px] w-[40px] shrink-0 rounded-[8px] border border-[#CCD3E1] bg-white flex items-center justify-center text-[#747782] disabled:opacity-50"
+            >
+              <ChevronRight size={22} />
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+};
+
+export default AdminEnrolmentIdvs;

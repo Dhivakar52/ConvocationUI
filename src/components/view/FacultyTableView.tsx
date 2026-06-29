@@ -196,7 +196,7 @@ const FacultyTableView: React.FC<{
           {data.map((day) => (
             <div
               key={day.day}
-              className={`h-[60px] flex items-center justify-center border-b border-r border-[#E5E7EB] bg-white text-[15px] font-semibold ${
+              className={`h-[60px]  flex items-center justify-center border-b border-r border-[#E5E7EB] bg-white text-[15px] font-semibold ${
                 day.day === "Tuesday" ? "text-[#1857D6]" : "text-[#5F6368]"
               }`}
             >

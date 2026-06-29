@@ -35,7 +35,12 @@ import { TableOutlined } from "@ant-design/icons";
 import WeeklyAttendance from "../faculty_screens/WeeklyAttendance";
 import AdminConvocationLog from "../admin_screens/AdminConvocationLog";
 import { PiStudent } from "react-icons/pi";
-
+import AdminEnrolmentIdvs from "../admin_screens/AdminEnrolmentIdvs";
+import { RxDashboard } from "react-icons/rx";
+import { CgNotes } from "react-icons/cg";
+import { SlCalender } from "react-icons/sl";
+import { CiWavePulse1 } from "react-icons/ci";
+import { ImTable2 } from "react-icons/im";
 // Lazy load screens
 const LoginScreen = lazy(() => import("../screens/LoginScreen"));
 const DashboardScreen = lazy(() => import("../screens/DashboardScreen"));
@@ -130,10 +135,10 @@ const RootRouter: React.FC = () => {
     {
       icon: (isActive) => (
         <span>
-          <UserIcon
+          <RxDashboard
             color={COLOR.white}
             opacity={isActive ? 1 : 0.4}
-            height={20}
+            style={{ fontSize: 18 }}
           />
         </span>
       ),
@@ -154,6 +159,48 @@ const RootRouter: React.FC = () => {
       onClick: () => {},
       title: "Student Info",
       path: "/admin/dashboard/studentInfo",
+    },
+    // {
+    //   icon: (isActive) => (
+    //     <>
+    //       <FaRegAddressCard
+    //         color={COLOR.white}
+    //         opacity={isActive ? 1 : 0.4}
+    //         style={{ fontSize: 19 }}
+    //       />
+    //     </>
+    //   ),
+    //   onClick: () => {},
+    //   title: "Credentials",
+    //   path: "/admin/dashboard/credentials",
+    // },
+    // {
+    //   icon: (isActive) => (
+    //     <>
+    //       <FaRegUser
+    //         color={COLOR.white}
+    //         opacity={isActive ? 1 : 0.4}
+    //         style={{ fontSize: 18 }}
+    //       />
+    //     </>
+    //   ),
+    //   onClick: () => {},
+    //   title: "Token Regeneration",
+    //   path: "/admin/dashboard/tokenRegeneration",
+    // },
+    {
+      icon: (isActive) => (
+        <>
+          <CgNotes
+            color={COLOR.white}
+            opacity={isActive ? 1 : 0.4}
+            style={{ fontSize: 19 }}
+          />
+        </>
+      ),
+      onClick: () => {},
+      title: "Enrolment & IDVS",
+      path: "/admin/dashboard/enrolmrntIdvs",
     },
     {
       icon: (isActive) => (
@@ -189,7 +236,7 @@ const RootRouter: React.FC = () => {
     {
       icon: (isActive) => (
         <>
-          <UserIcon
+          <SlCalender
             color={COLOR.white}
             opacity={isActive ? 1 : 0.4}
             height={20}
@@ -198,13 +245,17 @@ const RootRouter: React.FC = () => {
         </>
       ),
       onClick: () => {},
-      title: "Faculty",
+      title: "Faculty Timetable",
       path: "/faculty/dashboard",
     },
     {
       icon: (isActive) => (
         <>
-          <AttendanceIcon2 color={COLOR.white} opacity={isActive ? 1 : 0.4} />
+          <CiWavePulse1
+            color={COLOR.white}
+            opacity={isActive ? 1 : 0.4}
+            style={{ fontSize: 22 }}
+          />
         </>
       ),
       onClick: () => {},
@@ -214,7 +265,7 @@ const RootRouter: React.FC = () => {
     {
       icon: (isActive) => (
         <>
-          <AttendanceIcon2 color={COLOR.white} opacity={isActive ? 1 : 0.4} />
+          <ImTable2 color={COLOR.white} opacity={isActive ? 1 : 0.4} />
         </>
       ),
       onClick: () => {},
@@ -296,6 +347,7 @@ const RootRouter: React.FC = () => {
                 path="tokenRegeneration"
                 element={<AdminTokenRegistration />}
               />
+              <Route path="enrolmrntIdvs" element={<AdminEnrolmentIdvs />} />
               <Route path="convocation" element={<ConvacationScreen />} />
               <Route path="convocation-log" element={<AdminConvocationLog />} />
             </Route>

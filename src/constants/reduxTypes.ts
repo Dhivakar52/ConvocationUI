@@ -20,6 +20,12 @@ type INITIAL_STATE = {
   first_name?: string;
   prof_photo_path?: string;
   inst_name?: string;
+  emp_id?: string;
+  usertype?: string;
+  ref_id?: string;
+  last_name?: string;
+  dob?: string;
+  dataset_name?: string;
 };
 
 interface Skillset {

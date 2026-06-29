@@ -1,438 +1,485 @@
-/* eslint-disable react-hooks/rules-of-hooks */
-/* eslint-disable @typescript-eslint/no-unused-vars */
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import React, { useEffect, useState } from "react";
-import { Divider, type TableProps } from "antd";
-import moment from "moment";
-import present from "../assets/image_icons/present.png";
-
-import { CloseOutlined } from "@ant-design/icons";
+import React, { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
-import type {
-  ApiResponse,
-  ConvocationListProps,
-  ConvoLog,
-  DataType,
-} from "../constants/commonTypes";
-import type { RootState } from "../redux/store";
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  MoreHorizontal,
+  Search,
+  Wifi,
+} from "lucide-react";
 import { ApiClient } from "../utils/api";
-import { BurgerIcon } from "../assets/icons";
-import TableWithHeaderView from "../components/view/TableWithHeaderView";
-import SideDrawer from "../components/models/SIdeDrawer";
-import VerifiedIcon from "../assets/icons/VerifiedIcon";
-import FailedIcon from "../assets/icons/FailedIcon";
+import type { ConvocationListProps } from "../constants/commonTypes";
+import type { RootState } from "../redux/store";
 
-// Main Component
+interface ConvocationLogRow {
+  logId: string;
+  netId: string;
+  name: string;
+  department: string;
+  gate: string;
+  timestamp: string;
+  status: "Verified" | "Pending";
+}
+
+interface ConvocationLogResponse {
+  total_records?: number;
+  record_count?: number;
+  data?: Array<{
+    student_id?: number | string;
+    net_id?: string;
+    person_name?: string;
+    degree?: string;
+    edge_name?: string;
+    verified_time?: string;
+    verified?: string;
+  }>;
+}
+
+const fallbackRows: ConvocationLogRow[] = [
+  {
+    logId: "LOG-2001",
+    netId: "NET-ARK-001",
+    name: "Arun Kumar",
+    department: "CSE",
+    gate: "Gate A",
+    timestamp: "2026-05-20 09:12:34",
+    status: "Verified",
+  },
+  {
+    logId: "LOG-2001",
+    netId: "NET-ARK-001",
+    name: "Arun Kumar",
+    department: "EEE",
+    gate: "Gate A",
+    timestamp: "2026-05-20 09:12:34",
+    status: "Verified",
+  },
+  {
+    logId: "LOG-2001",
+    netId: "NET-ARK-001",
+    name: "Arun Kumar",
+    department: "Mechanical",
+    gate: "Gate A",
+    timestamp: "2026-05-20 09:12:34",
+    status: "Pending",
+  },
+  {
+    logId: "LOG-2001",
+    netId: "NET-ARK-001",
+    name: "Arun Kumar",
+    department: "IT",
+    gate: "Gate A",
+    timestamp: "2026-05-20 09:12:34",
+    status: "Verified",
+  },
+  {
+    logId: "LOG-2001",
+    netId: "NET-ARK-001",
+    name: "Arun Kumar",
+    department: "Civil",
+    gate: "Gate A",
+    timestamp: "2026-05-20 09:12:34",
+    status: "Verified",
+  },
+  {
+    logId: "LOG-2001",
+    netId: "NET-ARK-001",
+    name: "Arun Kumar",
+    department: "MBA",
+    gate: "Gate A",
+    timestamp: "2026-05-20 09:12:34",
+    status: "Verified",
+  },
+  {
+    logId: "LOG-2001",
+    netId: "NET-ARK-001",
+    name: "Arun Kumar",
+    department: "CSE",
+    gate: "Gate A",
+    timestamp: "2026-05-20 09:12:34",
+    status: "Verified",
+  },
+  {
+    logId: "LOG-2001",
+    netId: "NET-ARK-001",
+    name: "Arun Kumar",
+    department: "Biotechnology",
+    gate: "Gate A",
+    timestamp: "2026-05-20 09:12:34",
+    status: "Pending",
+  },
+  {
+    logId: "LOG-2001",
+    netId: "NET-ARK-001",
+    name: "Arun Kumar",
+    department: "CSE",
+    gate: "Gate A",
+    timestamp: "2026-05-20 09:12:34",
+    status: "Verified",
+  },
+  {
+    logId: "LOG-2001",
+    netId: "NET-ARK-001",
+    name: "Arun Kumar",
+    department: "CSE",
+    gate: "Gate A",
+    timestamp: "2026-05-20 09:12:34",
+    status: "Verified",
+  },
+];
+
+const initials = ["SK", "RA", "MO", "MA", "SR", "SK", "MA", "MA", "AS", "SR"];
+
+const getStatusFromApi = (status?: string): ConvocationLogRow["status"] =>
+  status?.toLowerCase() === "success" || status?.toLowerCase() === "verified"
+    ? "Verified"
+    : "Pending";
+
 const AdminConvocationLog: React.FC<ConvocationListProps> = ({
   className = "",
 }) => {
   const { token } = useSelector((state: RootState) => state.authSlice);
-  const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
-
-  //dropdown
-  // const [selectedDepartment, setSelectedDepartment] = useState("");
-  // const [_selectSession, setSelectSession] = useState("");
-  // const [selectStatus, setSelectStatus] = useState("");
-  const [selectedRow, setSelectedRow] = useState<DataType>();
-
-  // const [departmentItems, setDepartmentItems] = useState<
-  //   {
-  //     key: string;
-  //     label: string;
-  //   }[]
-  // >();
-
-  const [popOverOpen, setPopoverOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [isPaid, setIsPaid] = useState("");
-  const [search, setSearch] = useState("");
-  const [data, setData] = useState<ConvoLog[]>([]);
-  const [convocationData, setConvocationData] = useState<ApiResponse>();
-
   const client = new ApiClient();
-  const onSelectClick = (value: string) => {
-    const val = value?.toLowerCase();
-    setIsPaid(val);
-  };
+  const [rows, setRows] = useState<ConvocationLogRow[]>(fallbackRows);
+  const [search, setSearch] = useState("");
+  const [totalRecords, setTotalRecords] = useState(18);
+  const [verifiedCount, setVerifiedCount] = useState(16);
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 10;
 
-  const colorGenerator = (status: string) => {
-    switch (status?.toLowerCase()) {
-      case "success":
-        return "bg-green-200 px-2 py-0.5 rounded-md text-xs text-green-800";
-      case "failed":
-        return "bg-red-200 px-2 py-0.5 rounded-md text-xs text-red-800";
-    }
-  };
-
-  const reasonColorGenerator = (status: string) => {
-    switch (status?.toLowerCase()) {
-      case "success":
-        return "px-2 py-0.5 rounded-md text-xs text-green-800";
-      case "failed":
-        return "px-2 py-0.5 rounded-md text-xs text-red-800";
-    }
-  };
-  const columns: TableProps<DataType>["columns"] = [
-    // {
-    //   title: "Log ID",
-    //   dataIndex: "log_id",
-    //   render: (text) => <span className="text-sm">{text}</span>,
-    // },
-    {
-      title: "Net ID",
-      dataIndex: "net_id",
-      render: (text) => <span className="text-sm">{text}</span>,
-    },
-
-    {
-      title: "Name",
-      dataIndex: "name",
-      render: (text) => <span className="text-sm">{text}</span>,
-    },
-    // {
-    //   title: "Department",
-    //   dataIndex: "department",
-    //   render: (text) => <span className="text-sm">{text}</span>,
-    // },
-    {
-      title: "Verification Point",
-      dataIndex: "edge",
-      render: (text) => <span className="text-sm">{text}</span>,
-    },
-    {
-      title: "Verified Time",
-      dataIndex: "verified_at",
-      render: (text) => <span className="text-sm">{text}</span>,
-    },
-    {
-      title: "Status",
-      dataIndex: "status",
-      render: (text) => <span className={colorGenerator(text)}>{text}</span>,
-    },
-    {
-      title: "Reason",
-      dataIndex: "reason",
-      render: (text, sec) => (
-        <span className={reasonColorGenerator(sec?.status as string)}>
-          {text}
-        </span>
-      ),
-    },
-    {
-      title: "Action",
-      dataIndex: "action",
-      render: (text, record) => (
-        <span className="text-sm" onClick={() => openDrawer(record)}>
-          {text}
-        </span>
-      ),
-    },
-  ];
-
-  // const status_items: MenuProps["items"] = [
-  //   {
-  //     key: "1",
-  //     label: "yes",
-  //   },
-  //   {
-  //     key: "2",
-  //     label: "no",
-  //   },
-  // ];
-  // const items: MenuProps["items"] = [
-  //   {
-  //     key: "1",
-  //     label: "yes",
-  //   },
-  //   {
-  //     key: "2",
-  //     label: "no",
-  //   },
-  // ];
-  // const onDepartmentClick = (e: any) => {
-  //   const filter: any = departmentItems?.find((itm) => itm?.key === e?.key);
-  //   setSelectedDepartment(filter?.label);
-  // };
-  // const onSessionClick = (e: any) => {
-  //   const filter: any = items?.find((itm) => itm?.key === e?.key);
-  //   setSelectSession(filter?.label);
-  // };
-  // const onStatusClick = (e: any) => {
-  //   const filter: any = status_items?.find((itm) => itm?.key === e?.key);
-  //   setSelectStatus(filter?.label);
-  // };
-  const openDrawer = (text: DataType) => {
-    setSelectedRow(text);
-    setIsDrawerOpen(true);
-  };
   const getConvocationData = async () => {
     try {
-      setLoading(true);
-      const response = await client.getMethod(`authpersonlog/15`, token);
-      setConvocationData(response);
+      const response: ConvocationLogResponse = await client.getMethod(
+        `authpersonlog/15`,
+        token,
+      );
+      const mapped =
+        response?.data?.map((item, index) => {
+          const fallback = fallbackRows[index % fallbackRows.length];
+
+          return {
+            logId: item?.student_id ? `LOG-${item.student_id}` : fallback.logId,
+            netId: item?.net_id ?? fallback.netId,
+            name: item?.person_name ?? fallback.name,
+            department: item?.degree ?? fallback.department,
+            gate: item?.edge_name?.trim() || fallback.gate,
+            timestamp: item?.verified_time ?? fallback.timestamp,
+            status: getStatusFromApi(item?.verified),
+          };
+        }) ?? [];
+
+      if (mapped.length) {
+        setRows(mapped);
+        setTotalRecords(response?.total_records ?? mapped.length);
+        setVerifiedCount(
+          mapped.filter((row) => row.status === "Verified").length,
+        );
+      }
     } catch (error) {
       console.log(error);
-    } finally {
-      setLoading(false);
     }
   };
-  // const getDegree = async () => {
-  //   try {
-  //     const response = await client.getMethod("program", token);
-  //     const desired = response?.map((mu: any) => ({
-  //       key: mu?.prog_id?.toString(),
-  //       label: mu?.program,
-  //     }));
-  //     // setDepartmentItems(desired);
-  //   } catch (error) {
-  //     console.log(error);
-  //   }
-  // };
+
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     getConvocationData();
   }, []);
-  useEffect(() => {
-    const manipulateData = convocationData?.data
-      ?.filter((itm: any) => {
-        const matchesSearch = search
-          ? itm?.net_id
-              ?.toString()
-              ?.toLowerCase()
-              ?.includes(search.toLowerCase())
-          : true;
-        const nameSearch = search
-          ? itm?.person_name?.toLowerCase()?.includes(search?.toLowerCase())
-          : true;
-        return matchesSearch || nameSearch;
-      })
-      .map((conv: any) => ({
-        key: conv?.student_id?.toString() ?? "-",
-        name: conv?.person_name ?? "-",
-        // department: conv?.degree ?? "-",
-        // log_id: conv?.student_id ?? "-",
-        net_id: conv?.net_id ?? "-",
-        edge: conv?.edge_name?.trim()?.length > 0 ? conv?.edge_name : "-:-",
-        verified_at: conv?.verified_time ?? "-:-",
-        status: conv?.verified,
-        reason: conv?.reason,
-        data: conv,
-        action: (
-          <span className="cursor-pointer">
-            <BurgerIcon />
-          </span>
-        ),
-      }))
-      // ?.filter((itm: any) => {
-      //   const filterAte = selectStatus
-      //     ? itm?.Attended?.toLowerCase()?.includes(selectStatus.toLowerCase())
-      //     : true;
 
-      //   const filterDep = selectedDepartment
-      //     ? selectedDepartment
-      //         ?.toLowerCase()
-      //         ?.includes(itm?.department.toLowerCase())
-      //     : true;
+  const filteredRows = useMemo(() => {
+    if (!search.trim()) return rows;
 
-      //   return filterAte && filterDep;
-      // })
-      .filter((itm) => {
-        if (isPaid?.toLocaleLowerCase() === "clear") {
-          return true;
-        }
-        return itm?.status?.toLowerCase()?.includes(isPaid);
-      });
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setData(manipulateData ?? []);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [convocationData, isPaid, search]);
+    const value = search.toLowerCase();
+    return rows.filter(
+      (row) =>
+        row.logId.toLowerCase().includes(value) ||
+        row.netId.toLowerCase().includes(value) ||
+        row.name.toLowerCase().includes(value) ||
+        row.department.toLowerCase().includes(value),
+    );
+  }, [rows, search]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+  const startIndex = filteredRows.length
+    ? (currentPage - 1) * pageSize
+    : 0;
+  const endIndex = Math.min(startIndex + pageSize, filteredRows.length);
+  const visibleRows = filteredRows.slice(startIndex, endIndex);
+  const pageNumbers = [1, 2, 3].filter((page) => page <= totalPages);
+  const failedCount = Math.max(0, totalRecords - verifiedCount);
 
   return (
-    <>
-      <div className={`p-4 ${className}`}>
-        {/* Header with Convocation Info */}
-        <section className="w-full flex flex-wrap mb-4 justify-between items-center">
-          <div>
-            <h6 className="text-lg font-bold text-gray-800 ">
-              Convocation Verification Logs
-            </h6>
-            {
-              <p className="text-gray-600 text-sm">
-                Academic Year {moment().format("YYYY/MM")}
-              </p>
-            }
+    <div className={`h-full bg-silver-bg p-2 sm:p-3 ${className}`}>
+      <section className="w-full h-full overflow-auto bg-[#F5F5F8]">
+        <section className="min-h-[134px] overflow-hidden rounded-[9px] bg-[#174BD2] flex flex-col gap-5 p-5 sm:p-7 lg:flex-row lg:items-center lg:justify-between lg:px-10 text-white">
+          <div className="w-full lg:w-[430px] lg:self-stretch lg:py-7 lg:bg-[radial-gradient(circle_at_left_center,rgba(12,48,169,0.88)_0,rgba(12,48,169,0.88)_55%,transparent_56%)]">
+            <h2 className="text-[20px] font-semibold">Convocation</h2>
+            <p className="mt-3 max-w-[350px] text-[16px] leading-6 text-[#CFDCFF]">
+              Track registration, fee, seat allocation and attendance for
+              convocation
+            </p>
           </div>
-
-          <section className="flex justify-between items-center gap-2">
-            {/* <DropdownField
-              items={departmentItems}
-              containerStyle="h-[30px] w-[150px] border border-[#d9d9d9] bg-mauve-50 rounded-md  px-3 flex items-center justify-between cursor-pointer bg- transition-all"
-              textStyle="text-xs text-gray-700 truncate"
-              value={selectedDepartment}
-              onClick={onDepartmentClick}
-              placeholder="Select Department"
-            />
-            <DropdownField
-              items={[]}
-              containerStyle="h-[30px] w-[150px] border border-[#d9d9d9] bg-mauve-50 rounded-md  px-3 flex items-center justify-between cursor-pointer bg- transition-all"
-              textStyle="text-xs text-gray-700 truncate"
-              value={selectSession}
-              onClick={onSessionClick}
-              placeholder="edge"
-              disabled={true}
-            />
-            <DropdownField
-              items={status_items}
-              containerStyle="h-[30px] w-[150px] border border-[#d9d9d9] bg-mauve-50 rounded-md  px-3 flex items-center justify-between cursor-pointer bg- transition-all"
-              textStyle="text-xs text-gray-700 truncate"
-              value={selectStatus}
-              onClick={onStatusClick}
-              placeholder="Status"
-            />
-            {(selectedDepartment?.length > 0 || selectStatus?.length > 0) && (
-              <span
-                onClick={() => {
-                  setSelectedDepartment("");
-                  setSelectStatus("");
-                }}
-                className="text-blue-900 text-sm h-[20px] cursor-pointer"
+          <div className="grid w-full grid-cols-1 sm:grid-cols-3 lg:w-auto gap-3">
+            {[
+              [totalRecords.toString(), "Total Logs"],
+              [verifiedCount.toString(), "Verified"],
+              [failedCount.toString(), "Failed"],
+            ].map(([value, label]) => (
+              <div
+                key={label}
+                className="min-h-[90px] rounded-[18px] border border-white/25 bg-white/5 px-7 flex flex-col items-center justify-center lg:min-w-[148px]"
               >
-                clear <ClearOutlined />
-              </span>
-            )} */}
-          </section>
+                <h3 className="text-[20px] font-semibold">{value}</h3>
+                <p className="text-[16px] text-[#CFDCFF] whitespace-nowrap">
+                  {label}
+                </p>
+              </div>
+            ))}
+          </div>
         </section>
 
-        {/* Stats Cards */}
-        {/* Stats */}
-        <div className="grid grid-cols-[1fr_1fr_1fr] gap-4 mb-4">
-          <div className="bg-white p-2 rounded-lg shadow flex justify-center gap-4 items-center">
-            <img
-              src={present}
-              className="h-11 w-11 rounded-md p-1 bg-blue-50"
-            />
-            <section>
-              <p className="text-blue-600 text-xl font-bold text-center ">
-                {convocationData?.total_records ?? "0"}
-              </p>
-              <p className="text-gray-500 text-sm">Total Logs</p>
-            </section>
-          </div>
-          <div className="bg-white p-2 rounded-lg shadow flex justify-center gap-4 items-center">
-            <p className="bg-green-100 p-2 rounded-md">
-              <VerifiedIcon height={22} />
-            </p>
-            <section>
-              <p className="text-green-600 text-xl font-bold text-center">
-                {convocationData?.record_count ?? "0"}
-              </p>
-              <p className="text-gray-500 text-sm">Verified</p>
-            </section>
-          </div>
-          <div className="bg-white p-2 rounded-lg shadow  flex justify-center gap-4 items-center">
-            <p className="bg-red-100 p-2 rounded-md">
-              <FailedIcon height={22} />
-            </p>
-            <section>
-              <p className="text-red-600 text-xl font-bold text-center">
-                {convocationData?.page_no ?? "0"}
-              </p>
-              <p className="text-red-500 text-sm">Failed</p>
-            </section>
-          </div>
-        </div>
-
-        <TableWithHeaderView
-          title={"Verification Log Entries"}
-          loading={loading}
-          columns={columns}
-          data={data}
-          search={search}
-          setSearch={setSearch}
-          popOverOpen={popOverOpen}
-          setPopoverOpen={setPopoverOpen}
-          onSelectClick={onSelectClick}
-          FilterOptions={["success", "failed", "clear"]}
-        />
-      </div>
-      {/* Student Details Modal */}
-      <div style={{ display: "none" }}>
-        <SideDrawer
-          open={isDrawerOpen}
-          setOpen={setIsDrawerOpen}
-          selectedData={selectedRow as DataType}
-          header={
-            <>
-              <div className="w-full flex justify-between items-center">
-                <h6 className="font-semibold">Payload Details</h6>
-                <span
-                  className="cursor-pointer"
-                  onClick={() => setIsDrawerOpen(false)}
+        <section className="mt-3 overflow-hidden rounded-[10px] border border-[#E0E4ED] bg-white">
+          <div className="min-h-[99px] px-4 py-4 sm:px-6 lg:px-9 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between border-b border-[#E0E4ED]">
+            <h2 className="text-[20px] font-semibold text-black">
+              Student List
+            </h2>
+            <div className="w-full xl:w-auto flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
+              <label className="h-[48px] w-full sm:w-[292px] rounded-[7px] border border-[#CCD3E1] px-4 flex items-center gap-3 text-[#7A8499]">
+                <Search size={24} strokeWidth={2} />
+                <input
+                  value={search}
+                  onChange={(event) => {
+                    setSearch(event.target.value);
+                    setCurrentPage(1);
+                  }}
+                  className="h-full w-full bg-transparent text-[16px] text-black outline-none placeholder:text-[#7A8499]"
+                  placeholder="Search Student..."
+                  type="text"
+                />
+              </label>
+              {["All Gate", "All Status"].map((label) => (
+                <button
+                  type="button"
+                  key={label}
+                  className="h-[48px] min-w-[198px] rounded-[7px] border border-[#CCD3E1] bg-white px-5 flex items-center justify-between gap-5 text-[16px] text-[#111827]"
                 >
-                  <CloseOutlined />
-                </span>
-              </div>
-              <Divider
-                size="large"
-                styles={{ rail: { border: "1px solid #DADADA" } }}
-              />
-            </>
-          }
-          content={
-            <>
-              <section
-                className={`${selectedRow?.status === "suceess" ? "text-green-300 bg-green-100 p-1" : "text-red-400 bg-red-100 p-1"} flex items-center gap-2 rounded-md pl-2 text-[14px] mb-3 capitalize`}
+                  {label}
+                  <ChevronDown size={20} strokeWidth={2} />
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="xl:hidden p-4 space-y-3">
+            {visibleRows.map((row, index) => (
+              <div
+                key={`${row.logId}-${row.netId}-${index}`}
+                className="rounded-[10px] border border-[#EAECEF] bg-white p-4 text-sm text-[#444444]"
               >
-                {selectedRow?.status === "suceess" ? (
-                  <VerifiedIcon height={20} />
-                ) : (
-                  <FailedIcon height={20} />
-                )}
-                <p className="mb-0.5">{selectedRow?.reason}</p>
-              </section>
-              <h6 className="font-semibold mb-2">Request Info</h6>
-              <div className="flex-col bg-blue-50 py-2 px-3 rounded-lg">
-                <span className="w-full flex justify-between border-b-1 border-gray-300 py-2">
-                  <label>Request ID</label>
-                  <p>{selectedRow?.data?.edge_id ?? "--"}</p>
-                </span>
-                <span className="w-full flex justify-between border-b-1 border-gray-300 py-2">
-                  <label>Student ID</label>
-                  <p>{selectedRow?.net_id ?? "--"}</p>
-                </span>
-                <span className="w-full flex justify-between border-b-1 border-gray-300 py-2">
-                  <label>Name</label>
-                  <p>{selectedRow?.name ?? "--"}</p>
-                </span>
+                <div className="flex items-start justify-between gap-3">
+                  <span className="flex items-center gap-3 min-w-0 text-[#202124]">
+                    <span className="h-[42px] w-[42px] shrink-0 rounded-full bg-[#EAF0FF] flex items-center justify-center text-sm font-semibold text-[#2459D6]">
+                      {initials[index % initials.length]}
+                    </span>
+                    <span className="min-w-0">
+                      <p className="font-semibold truncate">{row.name}</p>
+                      <p className="text-[#697386]">{row.netId}</p>
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    className="h-[42px] w-[44px] shrink-0 rounded-[7px] border border-[#CCD3E1] bg-white flex items-center justify-center text-[#747782]"
+                  >
+                    <MoreHorizontal size={27} strokeWidth={2.4} />
+                  </button>
+                </div>
+                <div className="mt-4 grid grid-cols-2 gap-3">
+                  <span>
+                    <p className="text-xs uppercase text-[#747782]">Log ID</p>
+                    <p>{row.logId}</p>
+                  </span>
+                  <span>
+                    <p className="text-xs uppercase text-[#747782]">
+                      Department
+                    </p>
+                    <span className="inline-flex h-[34px] items-center rounded-[7px] bg-[#F1F1F1] px-3 text-sm font-semibold text-[#747782]">
+                      {row.department}
+                    </span>
+                  </span>
+                  <span>
+                    <p className="text-xs uppercase text-[#747782]">Gate</p>
+                    <span className="inline-flex h-[34px] items-center gap-2 rounded-full bg-[#DFF8ED] px-4 text-sm font-semibold text-[#00956B]">
+                      <Wifi size={18} strokeWidth={2.2} />
+                      {row.gate}
+                    </span>
+                  </span>
+                  <span>
+                    <p className="text-xs uppercase text-[#747782]">Status</p>
+                    <span
+                      className={`inline-flex h-[32px] items-center gap-2 rounded-full px-4 text-sm font-semibold ${
+                        row.status === "Verified"
+                          ? "bg-[#EDF4FF] text-[#1A56DB]"
+                          : "bg-[#FFF1C7] text-[#C86400]"
+                      }`}
+                    >
+                      <span
+                        className={`h-[7px] w-[7px] rounded-full ${
+                          row.status === "Verified"
+                            ? "bg-[#1A56DB]"
+                            : "bg-[#C86400]"
+                        }`}
+                      />
+                      {row.status}
+                    </span>
+                  </span>
+                  <span className="col-span-2">
+                    <p className="text-xs uppercase text-[#747782]">
+                      Timestamp
+                    </p>
+                    <p>{row.timestamp}</p>
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
 
-                <span className="w-full flex justify-between py-2">
-                  <label>Status</label>
-                  <p className={colorGenerator(selectedRow?.status as string)}>
-                    {selectedRow?.status ?? "--"}
-                  </p>
-                </span>
+          <div className="hidden xl:block">
+            <div>
+              <div className="grid grid-cols-[1fr_1.1fr_1.75fr_1.25fr_1.05fr_1.55fr_1.15fr_72px] h-[51px] items-center gap-4 border-b border-[#EAECEF] bg-[#FAFAFB] px-6 text-[14px] font-semibold uppercase tracking-[0.03em] text-[#747782]">
+                <span>Log ID</span>
+                <span>Net ID</span>
+                <span>Name</span>
+                <span>Department</span>
+                <span>Gate</span>
+                <span>Timestamp</span>
+                <span>Status</span>
+                <span className="text-right">Action</span>
               </div>
 
-              <h6 className="font-semibold mt-3 mb-2">Request Info</h6>
-              <div className="flex-col bg-blue-50 py-2 px-3 rounded-lg">
-                <span className="w-full flex justify-between border-b-1 border-gray-300 py-2">
-                  <label>Method</label>
-                  <p>QR + Face Recognition</p>
-                </span>
-                <span className="w-full flex justify-between border-b-1 border-gray-300 py-2">
-                  <label>Device ID</label>
-                  <p>DEV-001-GATE-A</p>
-                </span>
-                <span className="w-full flex justify-between  py-2">
-                  <label>IP Address</label>
-                  <p>192.168.1.45</p>
-                </span>
+              <div className="min-h-[764px]">
+                {visibleRows.map((row, index) => (
+                  <div
+                    key={`${row.logId}-${row.netId}-${index}`}
+                    className="grid grid-cols-[1fr_1.1fr_1.75fr_1.25fr_1.05fr_1.55fr_1.15fr_72px] h-[76px] items-center gap-4 border-b border-[#EAECEF] px-6 text-sm text-[#444444]"
+                  >
+                    <span className="min-w-0 truncate">{row.logId}</span>
+                    <span className="min-w-0 truncate">{row.netId}</span>
+                    <span className="min-w-0 flex items-center gap-3 text-[#202124]">
+                      <span className="h-[42px] w-[42px] shrink-0 rounded-full bg-[#EAF0FF] flex items-center justify-center text-sm font-semibold text-[#2459D6]">
+                        {initials[index % initials.length]}
+                      </span>
+                      <span className="min-w-0 truncate text-sm font-medium">
+                        {row.name}
+                      </span>
+                    </span>
+                    <span className="min-w-0">
+                      <span className="inline-flex h-[34px] max-w-full items-center rounded-[7px] bg-[#F1F1F1] px-3 text-sm font-semibold text-[#747782]">
+                        <span className="truncate">{row.department}</span>
+                      </span>
+                    </span>
+                    <span className="min-w-0">
+                      <span className="inline-flex h-[34px] max-w-full items-center gap-2 rounded-full bg-[#DFF8ED] px-4 text-sm font-semibold text-[#00956B]">
+                        <Wifi
+                          className="shrink-0"
+                          size={18}
+                          strokeWidth={2.2}
+                        />
+                        <span className="truncate">{row.gate}</span>
+                      </span>
+                    </span>
+                    <span className="min-w-0 truncate">{row.timestamp}</span>
+                    <span>
+                      <span
+                        className={`inline-flex h-[32px] items-center gap-2 rounded-full px-4 text-sm font-semibold ${
+                          row.status === "Verified"
+                            ? "bg-[#EDF4FF] text-[#1A56DB]"
+                            : "bg-[#FFF1C7] text-[#C86400]"
+                        }`}
+                      >
+                        <span
+                          className={`h-[7px] w-[7px] rounded-full ${
+                            row.status === "Verified"
+                              ? "bg-[#1A56DB]"
+                              : "bg-[#C86400]"
+                          }`}
+                        />
+                        {row.status}
+                      </span>
+                    </span>
+                    <span className="flex justify-end">
+                      <button
+                        type="button"
+                        className="h-[42px] w-[44px] rounded-[7px] border border-[#CCD3E1] bg-white flex items-center justify-center text-[#747782]"
+                      >
+                        <MoreHorizontal size={27} strokeWidth={2.4} />
+                      </button>
+                    </span>
+                  </div>
+                ))}
               </div>
-            </>
-          }
-        />
-      </div>
-    </>
+            </div>
+          </div>
+
+          <div className="min-h-[105px] px-4 py-4 sm:px-6 lg:px-10 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <p className="text-[16px] text-[#697386]">
+              Showing{" "}
+              <span className="text-[#202124]">
+                {filteredRows.length ? startIndex + 1 : 0}-{endIndex}
+              </span>{" "}
+              of <span className="text-[#202124]">{totalRecords}</span>{" "}
+              students
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
+                className="h-[43px] w-[43px] shrink-0 rounded-[8px] border border-[#CCD3E1] bg-white flex items-center justify-center text-[#747782] disabled:opacity-50"
+              >
+                <ChevronLeft size={22} />
+              </button>
+              {pageNumbers.map((page) => (
+                <button
+                  type="button"
+                  key={page}
+                  onClick={() => setCurrentPage(page)}
+                  className={`h-[43px] min-w-[43px] shrink-0 rounded-[8px] border text-[16px] ${
+                    currentPage === page
+                      ? "border-[#2459D6] bg-[#2459D6] text-white"
+                      : "border-[#CCD3E1] bg-white text-[#565D6D]"
+                  }`}
+                >
+                  {page}
+                </button>
+              ))}
+              <button
+                type="button"
+                className="h-[43px] min-w-[43px] shrink-0 rounded-[8px] border border-[#CCD3E1] bg-white text-[16px] text-[#565D6D]"
+              >
+                ...
+              </button>
+              <button
+                type="button"
+                className="h-[43px] min-w-[43px] shrink-0 rounded-[8px] border border-[#CCD3E1] bg-white text-[16px] text-[#565D6D]"
+              >
+                10
+              </button>
+              <button
+                type="button"
+                disabled={currentPage === totalPages}
+                onClick={() =>
+                  setCurrentPage((page) => Math.min(totalPages, page + 1))
+                }
+                className="h-[43px] w-[43px] shrink-0 rounded-[8px] border border-[#CCD3E1] bg-white flex items-center justify-center text-[#747782] disabled:opacity-50"
+              >
+                <ChevronRight size={22} />
+              </button>
+            </div>
+          </div>
+        </section>
+      </section>
+    </div>
   );
 };
 

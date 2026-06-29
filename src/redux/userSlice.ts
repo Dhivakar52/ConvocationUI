@@ -18,6 +18,11 @@ const initialState: INITIAL_STATE = {
   Qr: "",
   student_Detail: undefined,
   department_name: "",
+  emp_id: "",
+  ref_id: "",
+  last_name: "",
+  dob: "",
+  dataset_name: "",
 };
 
 const authSlice = createSlice({

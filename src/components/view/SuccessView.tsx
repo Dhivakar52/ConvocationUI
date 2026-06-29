@@ -5,7 +5,7 @@ import { useDispatch, useSelector } from "react-redux";
 import type { RootState } from "../../redux/store";
 
 // import { v1 as uuidv1 } from "uuid";
-import { ApiClient } from "../../utils/api";
+import { ApiClient, redirect_url } from "../../utils/api";
 import { useEffect, useState } from "react";
 import { resetUser, setImage } from "../../redux/userSlice";
 
@@ -20,6 +20,10 @@ const SuccessView = () => {
   const client = new ApiClient();
   const dispatch = useDispatch();
   const [searchParams] = useSearchParams();
+  const baseRedirectUrl = redirect_url({ type: "old" });
+  // const baseRedirectUrl = "https://neccampus.srmtech.com/stepper/success"; //old url
+  // const baseRedirectUrl =
+  //   "https://campustrust.srmnec.com/stepper/success"; //new url
 
   // Parse query parameters from window.location.search
 
@@ -28,7 +32,6 @@ const SuccessView = () => {
   const code = searchParams.get("code");
   const state = searchParams.get("state");
   const error = searchParams.get("error");
-
   console.log(
     session_state,
     "----",
@@ -43,12 +46,18 @@ const SuccessView = () => {
 
   const onPageInit = async () => {
     if (!code) return;
-    const baseRedirectUrl = "https://neccampus.srmtech.com/stepper/success";
     const payload = {
       code: code,
       redirectURL: baseRedirectUrl,
       // eslint-disable-next-line no-constant-binary-expression
       studentId: Number(authSlice?.student_id) ?? 0,
+      facultyId: 0,
+      referenceId: authSlice?.ref_id,
+      firstName: authSlice?.first_name,
+      lastName: authSlice?.last_name,
+      dob: authSlice?.dob,
+      gender: "M",
+      dataset_name: authSlice?.dataset_name,
     };
 
     let payload_enroll = {
@@ -95,6 +104,81 @@ const SuccessView = () => {
     }
   };
 
+  const onPageInit_faculty = async () => {
+    if (!code) return;
+
+    const payload = {
+      code: code,
+      redirectURL: baseRedirectUrl,
+      // eslint-disable-next-line no-constant-binary-expression
+      studentId: 0,
+      facultyId: Number(authSlice?.emp_id) ?? 0,
+      referenceId: authSlice?.ref_id,
+      firstName: authSlice?.first_name,
+      lastName: authSlice?.last_name,
+      dob: authSlice?.dob ?? "",
+      gender: "M",
+      dataset_name: authSlice?.dataset_name,
+    };
+
+    let payload_enroll = {
+      student_id: authSlice?.student_id ?? "",
+      enrol_status_id: 1,
+      status_remarks: "test",
+      status_response: "test",
+      submitted_by: authSlice?.student_id ?? "",
+    };
+    let acs_payload = {
+      referenceId: authSlice?.ref_id,
+      firstName: authSlice?.first_name,
+      lastName: authSlice?.last_name ?? "",
+      displayName:
+        authSlice?.first_name && authSlice?.first_name + authSlice?.last_name,
+      dob: authSlice?.dob ?? "",
+      gender: "string",
+      faceImage: authSlice?.prof_photo_path ?? "",
+    };
+    try {
+      const response = await client.postMethod(
+        "facultyexchangecode",
+        payload,
+        authSlice.token,
+      );
+      console.log(response, "facultyexchangecode-----");
+
+      if (response) {
+        // Clean the base64 string by removing all whitespace and line breaks
+        const cleanBase64 = response?.photoBase64?.replace(/\s/g, "");
+        setImageUrl(`data:image/jpeg;base64,${cleanBase64}`);
+        // eslint-disable-next-line no-constant-binary-expression
+        setPhotoStatus(Number(response?.photoSavedStatus) ?? 0);
+        // dispatch(setImage(`data:image/jpeg;base64,${cleanBase64}`));
+        if (Number(response?.photoSavedStatus) === 1) {
+          payload_enroll = { ...payload_enroll, enrol_status_id: 2 };
+          const res = await client.postMethod(
+            "enrollmentstatus",
+            payload_enroll,
+            authSlice.token,
+          );
+          const acs_res = await client.postMethod(
+            "acspersonenrollment",
+            acs_payload,
+            authSlice.token,
+          );
+          console.log(acs_res, "<--acs  student-->", res);
+        } else {
+          const res = await client.postMethod(
+            "enrollmentstatus",
+            payload_enroll,
+            authSlice.token,
+          );
+          console.log(res, "enrollmentstatus----- 1");
+        }
+      }
+    } catch (error) {
+      console.log(error);
+    }
+  };
   // const reCall = () => {
   //   const baseRedirectUrl = "https://neccampus.srmtech.com/#/stepper/success";
   //   const encodedRedirectUrl = encodeURIComponent(baseRedirectUrl);
@@ -105,7 +189,11 @@ const SuccessView = () => {
   useEffect(() => {
     if (code) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      onPageInit();
+      if (authSlice?.usertype?.toLowerCase() === "faculty") {
+        onPageInit_faculty();
+      } else {
+        onPageInit();
+      }
     }
   }, [code]);
 
@@ -166,8 +254,16 @@ const SuccessView = () => {
         <ButtonField
           containerStyle="mt-3"
           className={Styles.btn}
-          title={"Initiate Credentials"}
-          onClick={() => navigate("/stepper/qr")}
+          title={
+            authSlice.usertype?.toLowerCase() === "faculty"
+              ? "Go to Dashboard"
+              : "Initiate Credentials"
+          }
+          onClick={() =>
+            authSlice.usertype?.toLowerCase() === "faculty"
+              ? navigate("/faculty/dashboard")
+              : navigate("/stepper/qr")
+          }
         />
       </section>
     </div>

@@ -7,7 +7,7 @@ import InputField from "../components/field/InputField";
 import ButtonField from "../components/field/ButtonField";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
-import { ApiClient } from "../utils/api";
+import { ApiClient, redirect_url } from "../utils/api";
 import { useDispatch } from "react-redux";
 import { setUser } from "../redux/userSlice";
 import { v4 as uuidv4 } from "uuid";
@@ -38,6 +38,8 @@ const LoginScreen = () => {
     faculty: boolean;
   }>({ admin: false, student: true, faculty: false });
   const [isPasswordShow, setIsPasswordShow] = useState<boolean>(true);
+  const baseRedirectUrl = redirect_url({ type: "old" });
+
   const loginInputClass =
     "h-12 md:h-11 text-[14px] w-full rounded-[10px] px-12 font-dm-sans focus:outline-none text-gray-600 border border-custom-gray placeholder:text-gray-400";
   const loginButtonClass =
@@ -108,6 +110,7 @@ const LoginScreen = () => {
             },
             "KCLogin",
           );
+
           if (Number(response?.role_id) != 4) {
             setError("This is Not a Student Credential !");
             setLoader(false);
@@ -132,14 +135,8 @@ const LoginScreen = () => {
             Number(response?.enrol_status_id) < 2 ||
             response?.enrol_status_id == null
           ) {
-            const baseRedirectUrl =
-              "https://neccampus.srmtech.com/stepper/success"; // old url
-            // const baseRedirectUrl =
-            //   "https://campustrust.srmnec.com/stepper/success"; // new url
-            // eslint-disable-next-line prefer-const
             let RDUrl = `https://idv-authserver.dev-quantum.necdp.com/realms/c771c314-6795-4e4b-b667-b25609b10352/protocol/openid-connect/auth?client_id=srmtnt&redirect_uri=${baseRedirectUrl}&response_type=code&scope=openid%20profile%20id_verification&state=${uuidv4()}&nonce=${uuidv1()}&login_hint=${response?.student_id}`;
             window.location.href = RDUrl;
-            console.log(RDUrl);
           } else if (Number(response?.enrol_status_id) === 2) {
             navigate("/stepper/success");
           } else if (Number(response?.enrol_status_id) > 2) {
@@ -203,6 +200,23 @@ const LoginScreen = () => {
             setLoader(false);
             return;
           }
+          // if (
+          //   Number(response?.enrol_status_id) < 2 ||
+          //   response?.enrol_status_id == null
+          // ) {
+          //   const cleanBase64 = response?.photo?.replace(/\s/g, "");
+          //   response = {
+          //     ...response,
+          //     role: 3,
+          //     userType: "faculty",
+          //     photo: cleanBase64 ?? "",
+          //     token: response?.access_token,
+          //     enrol_status_id: response?.enrol_status_id ?? 0,
+          //   };
+          //   dispatch(setUser(response));
+          //   let RDUrl = `https://idv-authserver.dev-quantum.necdp.com/realms/c771c314-6795-4e4b-b667-b25609b10352/protocol/openid-connect/auth?client_id=srmtnt&redirect_uri=${baseRedirectUrl}&response_type=code&scope=openid%20profile%20id_verification&state=${uuidv4()}&nonce=${uuidv1()}&login_hint=${response?.emp_id}`;
+          //   window.location.href = RDUrl;
+          // }
           const cleanBase64 = response?.photo?.replace(/\s/g, "");
           response = {
             ...response,

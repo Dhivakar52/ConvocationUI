@@ -16,7 +16,7 @@ export type AttendancePerDate = {
   periods: AttendancePeriod[];
 };
 
-type AttendancePeriod = {
+export type AttendancePeriod = {
   period_id: number;
   period: string;
   start_time: string;

@@ -91,5 +91,14 @@ class ApiClient {
     }
   }
 }
-
+export const redirect_url = ({ type }: { type: "old" | "new" }) => {
+  switch (type) {
+    case "old":
+      return "https://neccampus.srmtech.com/stepper/success";
+    case "new":
+      return "https://campustrust.srmnec.com/stepper/success";
+    default:
+      return "https://neccampus.srmtech.com/stepper/success";
+  }
+};
 export { ApiClient };

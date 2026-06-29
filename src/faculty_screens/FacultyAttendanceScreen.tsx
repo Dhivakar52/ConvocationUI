@@ -13,14 +13,14 @@ const FacultyAttendanceScreen = () => {
   const [timeSlots, setTimeSlots] = useState<string[]>([]);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [orgTime, setOrgTime] = useState<any[]>([]);
-  const { student_id } = useSelector((state: RootState) => state.authSlice);
+  const { emp_id } = useSelector((state: RootState) => state.authSlice);
   // const [filter, setFilter] = React.useState<"daily" | "weekly">("daily");
   const fetchTimeTable = async () => {
     setLoading(true);
     try {
       const client = new ApiClient();
       const response = await client.getMethod(
-        `facultytimetable?professorID=${student_id}`,
+        `facultytimetable?professorID=${emp_id}`,
         token,
       );
       const timeSlot = response?.timeSlots

@@ -9,9 +9,7 @@ import type { FacultyAttendanceResponse } from "../constants/FacultyAttendanceTy
 import weekday from "dayjs/plugin/weekday";
 
 const WeeklyAttendance = () => {
-  const { student_id, token } = useSelector(
-    (state: RootState) => state.authSlice,
-  );
+  const { emp_id, token } = useSelector((state: RootState) => state.authSlice);
   const [facultyResponse, setFacultyResponse] =
     useState<FacultyAttendanceResponse>();
   const [dateRange, setDateRange] = useState<any[]>([]);
@@ -39,9 +37,10 @@ const WeeklyAttendance = () => {
   }) => {
     try {
       const response = await client.getMethod(
-        `facultyattendance/${student_id}?fromDate=${start_date}&toDate=${end_date}`,
+        `facultyattendance/${emp_id}?fromDate=${start_date}&toDate=${end_date}`,
         token,
       );
+      console.log(response, "fac---------");
       setFacultyResponse(response);
     } catch (error) {
       console.log(error);

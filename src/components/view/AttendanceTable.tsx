@@ -1,26 +1,42 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 import React, { useState } from "react";
+import { Drawer } from "antd";
+import { Eye } from "lucide-react";
 import PeopleIcon from "../../assets/icons/PeopleIcon";
 import type { AttendancePerDate } from "../../constants/FacultyAttendanceType";
 
-// Helper function to format duration (if needed)
-// const formatDuration = (duration: string | null) => {
-//   if (!duration) return "-";
-//   return duration;
-// };
+const getStatusColor = (status: string) =>
+  status === "Present"
+    ? "bg-green-100 text-green-800"
+    : status === "Late"
+      ? "bg-yellow-100 text-yellow-800"
+      : "bg-red-100 text-red-800";
 
 const AttendanceTable: React.FC<{ data: AttendancePerDate[] }> = ({ data }) => {
   const [searchTerm, setSearchTerm] = useState("");
+  const [selectedDate, setSelectedDate] = useState<AttendancePerDate | null>(
+    null,
+  );
 
-  // Filter data based on search term (course name or date)
-  const filteredData = data?.filter((item) => {
-    const courseName = item.periods?.at(0)?.course || "";
-    const date = item.attendance_date;
-    return (
-      courseName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      date.includes(searchTerm)
-    );
-  });
+  const filteredData = data.filter((item) =>
+    [
+      item.attendance_date,
+      item.day_name,
+      item.day_total_classes,
+      item.day_total_att_percentage,
+      item.day_total_present_duration,
+      ...item.periods.flatMap((period) => [
+        period.course,
+        period.period,
+        period.section,
+        period.room_no,
+        period.status,
+      ]),
+    ].some((value) =>
+      String(value ?? "")
+        .toLowerCase()
+        .includes(searchTerm.toLowerCase()),
+    ),
+  );
 
   return (
     <div className="w-full max-w-7xl mx-auto p-4 bg-white rounded-lg shadow-md">
@@ -35,7 +51,7 @@ const AttendanceTable: React.FC<{ data: AttendancePerDate[] }> = ({ data }) => {
         <div className="relative">
           <input
             type="text"
-            placeholder="Search by course or date..."
+            placeholder="Search attendance..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pl-10 pr-4 text-sm py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-none focus:border-transparent"
@@ -62,77 +78,70 @@ const AttendanceTable: React.FC<{ data: AttendancePerDate[] }> = ({ data }) => {
           <thead className="bg-gray-50">
             <tr>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Subject
+                Date
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Status
+                Day
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Check-In
+                Total Classes
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Check-Out
+                Attendance %
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Duration
+                Present Duration
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Periods
               </th>
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
             {filteredData.length > 0 ? (
-              filteredData.map((item, idx) => {
-                // Get period details
-                const period = item.periods[0];
-                const status = period?.status || "Absent";
-                const checkIn = period?.first_check_in;
-                const checkOut = period?.last_check_out;
-                const duration = period?.spent_duration;
-                const subject = period?.course;
-
-                // Determine status badge color
-                const statusColor =
-                  status === "Present"
-                    ? "bg-green-100 text-green-800"
-                    : status === "Late"
-                      ? "bg-yellow-100 text-yellow-800"
-                      : "bg-red-100 text-red-800";
-
-                return (
-                  <tr
-                    key={`${item.attendance_date}-${idx}`}
-                    className="hover:bg-gray-50"
-                  >
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-medium text-gray-900">
-                        {/* You can replace this with actual student name if available */}
-                        {subject}
-                      </div>
-                      <div className="text-xs text-gray-500">
-                        {item.attendance_date}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span
-                        className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${statusColor}`}
-                      >
-                        {status}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {checkIn || "-:-"}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {checkOut || "-:-"}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {duration || "-:-"}
-                    </td>
-                  </tr>
-                );
-              })
+              filteredData.map((item) => (
+                <tr
+                  key={item.attendance_date}
+                  className="hover:bg-gray-50 cursor-pointer"
+                  onClick={() => setSelectedDate(item)}
+                >
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="text-sm font-medium text-gray-900">
+                      {item.attendance_date}
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {item.day_name}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {item.day_total_classes}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
+                      {item.day_total_att_percentage}%
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {item.day_total_present_duration || "-"}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <button
+                      type="button"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setSelectedDate(item);
+                      }}
+                      className="h-8 w-8 inline-flex items-center justify-center rounded-md border border-gray-300 text-gray-600 hover:bg-gray-50"
+                      aria-label={`View periods for ${item.attendance_date}`}
+                    >
+                      <Eye size={16} />
+                    </button>
+                  </td>
+                </tr>
+              ))
             ) : (
               <tr>
-                <td colSpan={5} className="px-6 py-12 text-center">
+                <td colSpan={6} className="px-6 py-12 text-center">
                   <div className="flex flex-col items-center justify-center">
                     <svg
                       className="h-12 w-12 text-gray-400 mb-4"
@@ -159,7 +168,7 @@ const AttendanceTable: React.FC<{ data: AttendancePerDate[] }> = ({ data }) => {
       {/* Footer with pagination (optional) */}
       <div className="flex justify-between items-center mt-4">
         <div className="text-sm text-gray-500">
-          Showing {filteredData.length} of {data?.length} records
+          Showing {filteredData.length} of {data.length} records
         </div>
         <div className="flex space-x-2">
           <button
@@ -176,6 +185,81 @@ const AttendanceTable: React.FC<{ data: AttendancePerDate[] }> = ({ data }) => {
           </button>
         </div>
       </div>
+
+      <Drawer
+        title={
+          selectedDate
+            ? `${selectedDate.attendance_date}, ${selectedDate.day_name}`
+            : "Periods"
+        }
+        placement="right"
+        width={620}
+        open={Boolean(selectedDate)}
+        onClose={() => setSelectedDate(null)}
+      >
+        <div className="space-y-3">
+          {selectedDate?.periods.length ? (
+            selectedDate.periods.map((period) => (
+              <div
+                key={`${selectedDate.attendance_date}-${period.period_id}`}
+                className="border border-gray-200 rounded-lg p-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h6 className="text-sm font-semibold text-gray-900">
+                      {period.course}
+                    </h6>
+                    <p className="text-xs text-gray-500 mt-1">
+                      {period.period} | {period.section} | Room {period.room_no}
+                    </p>
+                  </div>
+                  <span
+                    className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusColor(period.status)}`}
+                  >
+                    {period.status}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-3 gap-3 mt-4">
+                  <div>
+                    <p className="text-xs text-gray-500">Time</p>
+                    <p className="text-sm text-gray-900">
+                      {period.start_time?.slice(0, 5)} -{" "}
+                      {period.end_time?.slice(0, 5)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-500">Check-In</p>
+                    <p className="text-sm text-gray-900">
+                      {period.first_check_in?.slice(0, 5) || "-"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-500">Check-Out</p>
+                    <p className="text-sm text-gray-900">
+                      {period.last_check_out?.slice(0, 5) || "-"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-500">Duration</p>
+                    <p className="text-sm text-gray-900">
+                      {period.spent_duration || "-"}
+                    </p>
+                  </div>
+                  <div className="col-span-2">
+                    <p className="text-xs text-gray-500">Program</p>
+                    <p className="text-sm text-gray-900">
+                      {period.dept_program || "-"}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ))
+          ) : (
+            <p className="text-sm text-gray-500">No periods found.</p>
+          )}
+        </div>
+      </Drawer>
     </div>
   );
 };
