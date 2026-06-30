@@ -1,8 +1,8 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Drawer } from "antd";
-import { Eye } from "lucide-react";
 import PeopleIcon from "../../assets/icons/PeopleIcon";
 import type { AttendancePerDate } from "../../constants/FacultyAttendanceType";
+import { RxHamburgerMenu } from "react-icons/rx";
 
 const getStatusColor = (status: string) =>
   status === "Present"
@@ -37,6 +37,25 @@ const AttendanceTable: React.FC<{ data: AttendancePerDate[] }> = ({ data }) => {
         .includes(searchTerm.toLowerCase()),
     ),
   );
+
+  useEffect(() => {
+    const copy = selectedDate;
+    copy?.periods?.push({
+      period_id: 1,
+      period: "1",
+      start_time: "08:00",
+      end_time: "09:00",
+      course: "Digital Marketing Fundamentals",
+      section: "G",
+      room_no: "503",
+      dept_program: "-",
+      first_check_in: null,
+      last_check_out: null,
+      status: "Absent",
+      spent_duration: null,
+    });
+    setSelectedDate(copy);
+  }, [filteredData]);
 
   return (
     <div className="w-full max-w-7xl mx-auto p-4 bg-white rounded-lg shadow-md">
@@ -87,12 +106,6 @@ const AttendanceTable: React.FC<{ data: AttendancePerDate[] }> = ({ data }) => {
                 Total Classes
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Attendance %
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Present Duration
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Periods
               </th>
             </tr>
@@ -116,14 +129,7 @@ const AttendanceTable: React.FC<{ data: AttendancePerDate[] }> = ({ data }) => {
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {item.day_total_classes}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
-                      {item.day_total_att_percentage}%
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {item.day_total_present_duration || "-"}
-                  </td>
+
                   <td className="px-6 py-4 whitespace-nowrap">
                     <button
                       type="button"
@@ -131,10 +137,10 @@ const AttendanceTable: React.FC<{ data: AttendancePerDate[] }> = ({ data }) => {
                         event.stopPropagation();
                         setSelectedDate(item);
                       }}
-                      className="h-8 w-8 inline-flex items-center justify-center rounded-md border border-gray-300 text-gray-600 hover:bg-gray-50"
+                      className="h-8 w-8 inline-flex cursor-pointer items-center justify-center rounded-md border border-gray-300 text-gray-600 hover:bg-gray-50"
                       aria-label={`View periods for ${item.attendance_date}`}
                     >
-                      <Eye size={16} />
+                      <RxHamburgerMenu size={16} />
                     </button>
                   </td>
                 </tr>
@@ -193,70 +199,74 @@ const AttendanceTable: React.FC<{ data: AttendancePerDate[] }> = ({ data }) => {
             : "Periods"
         }
         placement="right"
-        width={620}
+        width={560}
         open={Boolean(selectedDate)}
         onClose={() => setSelectedDate(null)}
       >
-        <div className="space-y-3">
+        <div className="overflow-x-auto rounded-lg border border-gray-200">
           {selectedDate?.periods.length ? (
-            selectedDate.periods.map((period) => (
-              <div
-                key={`${selectedDate.attendance_date}-${period.period_id}`}
-                className="border border-gray-200 rounded-lg p-4"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h6 className="text-sm font-semibold text-gray-900">
-                      {period.course}
-                    </h6>
-                    <p className="text-xs text-gray-500 mt-1">
-                      {period.period} | {period.section} | Room {period.room_no}
-                    </p>
-                  </div>
-                  <span
-                    className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusColor(period.status)}`}
-                  >
-                    {period.status}
-                  </span>
-                </div>
+            <table className="min-w-full divide-y divide-gray-200 text-left">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-3 py-2 text-xs font-medium uppercase text-gray-500">
+                    Subject
+                  </th>
+                  <th className="px-3 py-2 text-xs font-medium uppercase text-gray-500">
+                    Semester
+                  </th>
 
-                <div className="grid grid-cols-3 gap-3 mt-4">
-                  <div>
-                    <p className="text-xs text-gray-500">Time</p>
-                    <p className="text-sm text-gray-900">
-                      {period.start_time?.slice(0, 5)} -{" "}
-                      {period.end_time?.slice(0, 5)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-gray-500">Check-In</p>
-                    <p className="text-sm text-gray-900">
+                  <th className="px-3 py-2 text-xs font-medium uppercase text-gray-500">
+                    Status
+                  </th>
+                  <th className="px-3 py-2 text-xs font-medium uppercase text-gray-500">
+                    In
+                  </th>
+                  <th className="px-3 py-2 text-xs font-medium uppercase text-gray-500">
+                    Out
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-200 bg-white">
+                {selectedDate.periods.map((period) => (
+                  <tr
+                    key={`${selectedDate.attendance_date}-${period.period_id}`}
+                  >
+                    <td className="px-3 py-3 align-top">
+                      {/* <p className="text-sm font-medium text-gray-900">
+                        {period.period}
+                      </p> */}
+                      <p className="mt-1 text-xs text-gray-500">
+                        {period.course}
+                      </p>
+
+                      <p className="mt-1 text-xs text-gray-500">
+                        Section - {period.section} | Room - {period.room_no} |{" "}
+                        {period.start_time?.slice(0, 5)} -{" "}
+                        {period.end_time?.slice(0, 5)}
+                      </p>
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3 text-sm text-gray-600">
+                      3
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3">
+                      <span
+                        className={`inline-flex rounded-full px-2 py-1 text-xs font-semibold ${getStatusColor(period.status)}`}
+                      >
+                        {period.status}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3 text-sm text-gray-600">
                       {period.first_check_in?.slice(0, 5) || "-"}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-gray-500">Check-Out</p>
-                    <p className="text-sm text-gray-900">
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3 text-sm text-gray-600">
                       {period.last_check_out?.slice(0, 5) || "-"}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-gray-500">Duration</p>
-                    <p className="text-sm text-gray-900">
-                      {period.spent_duration || "-"}
-                    </p>
-                  </div>
-                  <div className="col-span-2">
-                    <p className="text-xs text-gray-500">Program</p>
-                    <p className="text-sm text-gray-900">
-                      {period.dept_program || "-"}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            ))
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           ) : (
-            <p className="text-sm text-gray-500">No periods found.</p>
+            <p className="p-4 text-sm text-gray-500">No periods found.</p>
           )}
         </div>
       </Drawer>

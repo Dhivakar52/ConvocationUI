@@ -50,26 +50,26 @@ const QRView = () => {
     }
   };
 
-  const callEnrollment = async () => {
-    try {
-      const payload = {
-        student_id: authSlice?.student_id ?? "",
-        enrol_status_id: 3,
-        status_remarks: "test",
-        status_response: "test",
-        submitted_by: authSlice?.student_id ?? "",
-      };
-      const response = await client.postMethod(
-        "enrollmentstatus",
-        payload,
-        authSlice.token,
-      );
+  // const callEnrollment = async () => {
+  //   try {
+  //     const payload = {
+  //       student_id: authSlice?.student_id ?? "",
+  //       enrol_status_id: 3,
+  //       status_remarks: "test",
+  //       status_response: "test",
+  //       submitted_by: authSlice?.student_id ?? "",
+  //     };
+  //     const response = await client.postMethod(
+  //       "enrollmentstatus",
+  //       payload,
+  //       authSlice.token,
+  //     );
 
-      console.log("update enrolment status on Qr------", response);
-    } catch (error) {
-      console.log(error, "enrollmentstatus error on Qr------");
-    }
-  };
+  //     console.log("update enrolment status on Qr------", response);
+  //   } catch (error) {
+  //     console.log(error, "enrollmentstatus error on Qr------");
+  //   }
+  // };
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -80,7 +80,7 @@ const QRView = () => {
     if (data?.mdoc_credential === null) {
       return;
     } else if (data?.mdoc_credential?.length > 0) {
-      callEnrollment();
+      // callEnrollment();
       const img_tag = data?.mdoc_credential?.at(0)?.credentials;
       const final = JSON.parse(img_tag);
       dispatch(setStudentInfo(final));

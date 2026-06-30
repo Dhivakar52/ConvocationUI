@@ -6,16 +6,12 @@ import FacultyTableView, {
 import { useSelector } from "react-redux";
 import type { RootState } from "../redux/store";
 
-// export const FacultyHeader = ({ filter, setFilter }: any) => {
 // eslint-disable-next-line no-empty-pattern
-export const FacultyHeader = ({}: { onChange?: (date: string) => void }) => {
-  // const _dateFormat = "DD-MM-YYYY";
-  return (
-    <section className="flex items-center justify-between ">
-      <h5 className="text-lg ">Timetable</h5>
-    </section>
-  );
-};
+export const FacultyHeader = ({}: { onChange?: (date: string) => void }) => (
+  <section className="flex items-center justify-between ">
+    <h5 className="text-lg ">Timetable</h5>
+  </section>
+);
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const FacultyScreen = ({
@@ -46,7 +42,6 @@ const FacultyScreen = ({
   };
   return (
     <div className="py-2">
-      <FacultyHeader />
       <FacultyTableView
         timeTables={timeTables}
         onNavigate={onNavigate}

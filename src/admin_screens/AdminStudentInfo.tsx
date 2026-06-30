@@ -1,13 +1,11 @@
 /* eslint-disable react-hooks/exhaustive-deps */
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import { ApiClient } from "../utils/api";
 import { useSelector } from "react-redux";
 import type { RootState } from "../redux/store";
 import {
-  Bell,
   ChevronLeft,
   ChevronRight,
-  Download,
   Filter,
   MoreHorizontal,
   Search,
@@ -142,8 +140,11 @@ const AdminStudentInfo = () => {
   const [search, setSearch] = useState<string>("");
   const [totalCount, setTotalCount] = useState<number>(0);
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [jumpPage, setJumpPage] = useState<string>("1");
+  const [serverTotalPages, setServerTotalPages] = useState<number>(1);
   const pageSize = 10;
-  const [filterAnchor, setFilterAnchor] = useState<HTMLElement | null>(null);
+  const [isFilterDrawerOpen, setIsFilterDrawerOpen] =
+    useState<boolean>(false);
   const [filters, setFilters] = useState<{
     campus: string[];
     degree: string[];
@@ -166,9 +167,6 @@ const AdminStudentInfo = () => {
     program: [],
     academic_year: [],
   });
-  const filterMenuRef = useRef<HTMLDivElement>(null);
-  const filterButtonRef = useRef<HTMLButtonElement>(null);
-
   const openDrawer = (record: ManipulatedStudentData) => {
     setSelectedRow(record);
     setIsDrawerOpen(true);
@@ -178,11 +176,11 @@ const AdminStudentInfo = () => {
     setIsDrawerOpen(false);
   };
 
-  const getStudentDetail = async () => {
+  const getStudentDetail = async (pageNo = currentPage) => {
     try {
       setLoader(true);
       const response: StudentDataResponse = await client.getMethod(
-        `studentdetailwithcredential?page=3`,
+        `studentdetailwithcredential?pageNo=${pageNo}&recordCount=${pageSize}`,
         token,
       );
       const manipulated =
@@ -195,6 +193,15 @@ const AdminStudentInfo = () => {
           phone_number: "--",
         })) ?? [];
       setTotalCount(response?.total_count ?? manipulated?.length ?? 0);
+      setServerTotalPages(
+        response?.total_pages ??
+          Math.max(
+            1,
+            Math.ceil(
+              (response?.total_count ?? manipulated?.length ?? 0) / pageSize,
+            ),
+          ),
+      );
       setData(manipulated);
 
       const uniqueCampuses = [
@@ -224,24 +231,16 @@ const AdminStudentInfo = () => {
   };
 
   useEffect(() => {
-    getStudentDetail();
-  }, []);
+    getStudentDetail(currentPage);
+  }, [currentPage, token]);
 
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        filterAnchor &&
-        filterButtonRef.current &&
-        filterMenuRef.current &&
-        !filterButtonRef.current.contains(event.target as Node) &&
-        !filterMenuRef.current.contains(event.target as Node)
-      ) {
-        setFilterAnchor(null);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [filterAnchor]);
+    setJumpPage(String(currentPage));
+  }, [currentPage]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, selectedFilters]);
 
   useEffect(() => {
     const filterDetail = data?.filter((itm) => {
@@ -280,7 +279,6 @@ const AdminStudentInfo = () => {
       );
     });
     setStudentData(filterDetail);
-    setCurrentPage(1);
   }, [search, data, selectedFilters]);
 
   useEffect(() => {
@@ -310,52 +308,51 @@ const AdminStudentInfo = () => {
   }, [isDrawerOpen]);
 
   const filteredStudents = studentStateData ?? [];
-  const totalStudents =
-    search || Object.values(selectedFilters).some((arr) => arr.length > 0)
-      ? filteredStudents.length
-      : totalCount;
-  const totalPages = Math.max(1, Math.ceil(filteredStudents.length / pageSize));
+  const hasLocalCriteria =
+    search.trim().length > 0 ||
+    Object.values(selectedFilters).some((arr) => arr.length > 0);
+  const totalStudents = hasLocalCriteria ? filteredStudents.length : totalCount;
+  const totalPages = hasLocalCriteria
+    ? Math.max(1, Math.ceil(filteredStudents.length / pageSize))
+    : Math.max(1, serverTotalPages);
   const startIndex = filteredStudents.length ? (currentPage - 1) * pageSize : 0;
-  const endIndex = Math.min(startIndex + pageSize, filteredStudents.length);
-  const visibleStudents = filteredStudents.slice(startIndex, endIndex);
+  const visibleStudents = hasLocalCriteria
+    ? filteredStudents.slice(startIndex, startIndex + pageSize)
+    : filteredStudents;
+  const endIndex = hasLocalCriteria
+    ? Math.min(startIndex + pageSize, filteredStudents.length)
+    : filteredStudents.length
+      ? startIndex + filteredStudents.length
+      : 0;
 
-  const pageNumbers = [1, 2, 3].filter((page) => page <= totalPages);
+  const pageNumbers = Array.from(
+    { length: Math.min(3, totalPages) },
+    (_, index) =>
+      Math.max(1, Math.min(currentPage - 1, totalPages - 2)) + index,
+  ).filter((page, index, pages) => pages.indexOf(page) === index);
+  const lastVisiblePage = pageNumbers[pageNumbers.length - 1] ?? 1;
+  const shouldShowEllipsis = lastVisiblePage < totalPages - 1;
+  const shouldShowLastPage = !pageNumbers.includes(totalPages);
   const activeFilterCount = Object.values(selectedFilters).reduce(
     (sum, arr) => sum + arr.length,
     0,
   );
+  const goToPage = () => {
+    const page = Number(jumpPage);
+
+    if (!Number.isFinite(page)) {
+      setJumpPage(String(currentPage));
+      return;
+    }
+
+    const nextPage = Math.min(totalPages, Math.max(1, Math.floor(page)));
+    setCurrentPage(nextPage);
+    setJumpPage(String(nextPage));
+  };
+
   return (
     <div className="relative min-h-full bg-[#F4F5F7]">
-      <header className="h-[96px] border-b border-[#D9DDE5] bg-white px-4 md:px-8 flex items-center justify-between">
-        <div>
-          <h1 className="text-[24px] leading-tight font-semibold text-[#080B12]">
-            Student Information
-          </h1>
-          <p className="mt-1 text-[16px] text-[#62666F]">
-            Academic Year 2026-27
-          </p>
-        </div>
-
-        <div className="flex items-center gap-4">
-          <button
-            type="button"
-            className="relative h-[44px] w-[44px] rounded-full border border-[#CCD3E1] bg-white flex items-center justify-center text-[#111827]"
-            aria-label="Notifications"
-          >
-            <Bell size={21} strokeWidth={2} />
-            <span className="absolute right-[12px] top-[12px] h-[7px] w-[7px] rounded-full bg-[#F04438]" />
-          </button>
-          <button
-            type="button"
-            className="h-[44px] rounded-[7px] border border-[#CCD3E1] bg-white px-4 flex items-center gap-2 text-[15px] font-semibold text-[#111827]"
-          >
-            <Download size={21} strokeWidth={2.3} />
-            Export
-          </button>
-        </div>
-      </header>
-
-      <main className="p-4">
+      <main className="p-0">
         <section className="w-full overflow-hidden rounded-[12px] border border-[#E0E4ED] bg-white">
           <div className="h-[92px] px-5 md:px-8 flex items-center justify-between">
             <h2 className="text-[22px] font-semibold text-black">
@@ -375,12 +372,7 @@ const AdminStudentInfo = () => {
               </label>
               <button
                 type="button"
-                ref={filterButtonRef}
-                onClick={() =>
-                  setFilterAnchor((prev) =>
-                    prev ? null : filterButtonRef.current,
-                  )
-                }
+                onClick={() => setIsFilterDrawerOpen(true)}
                 className="h-[44px] rounded-[7px] border border-[#CCD3E1] bg-white px-4 flex items-center gap-2 text-[15px] font-semibold text-[#111827]"
               >
                 <Filter size={20} strokeWidth={2.2} />
@@ -394,100 +386,7 @@ const AdminStudentInfo = () => {
             </div>
           </div>
 
-          {filterAnchor && (
-            <div
-              ref={filterMenuRef}
-              className="absolute z-50 mt-[-10px] w-[300px] right-[72px] bg-white border border-[#E0E4ED] rounded-[12px] shadow-lg px-4 py-3"
-            >
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-[16px] font-semibold text-black">
-                  Filters
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setFilterAnchor(null)}
-                  className="text-[#7A8499] hover:text-black"
-                >
-                  <X size={20} strokeWidth={2} />
-                </button>
-              </div>
-
-              <FilterSection
-                title="Campus"
-                options={filters.campus}
-                selected={selectedFilters.campus}
-                onChange={(value) =>
-                  setSelectedFilters((prev) => ({
-                    ...prev,
-                    campus: prev.campus.includes(value)
-                      ? prev.campus.filter((v) => v !== value)
-                      : [...prev.campus, value],
-                  }))
-                }
-              />
-
-              <FilterSection
-                title="Department"
-                options={filters.degree}
-                selected={selectedFilters.degree}
-                onChange={(value) =>
-                  setSelectedFilters((prev) => ({
-                    ...prev,
-                    degree: prev.degree.includes(value)
-                      ? prev.degree.filter((v) => v !== value)
-                      : [...prev.degree, value],
-                  }))
-                }
-              />
-
-              <FilterSection
-                title="Program"
-                options={filters.program}
-                selected={selectedFilters.program}
-                onChange={(value) =>
-                  setSelectedFilters((prev) => ({
-                    ...prev,
-                    program: prev.program.includes(value)
-                      ? prev.program.filter((v) => v !== value)
-                      : [...prev.program, value],
-                  }))
-                }
-              />
-
-              <FilterSection
-                title="Academic Year"
-                options={filters.academic_year}
-                selected={selectedFilters.academic_year}
-                onChange={(value) =>
-                  setSelectedFilters((prev) => ({
-                    ...prev,
-                    academic_year: prev.academic_year.includes(value)
-                      ? prev.academic_year.filter((v) => v !== value)
-                      : [...prev.academic_year, value],
-                  }))
-                }
-              />
-
-              {Object.values(selectedFilters).some((arr) => arr.length > 0) && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setSelectedFilters({
-                      campus: [],
-                      degree: [],
-                      program: [],
-                      academic_year: [],
-                    })
-                  }
-                  className="w-full mt-3 h-[40px] rounded-[7px] border border-[#2459D6] bg-white text-[14px] font-medium text-[#2459D6] hover:bg-[#EFF5FF]"
-                >
-                  Clear All Filters
-                </button>
-              )}
-            </div>
-          )}
-
-          <div className="grid grid-cols-[minmax(180px,1.05fr)_minmax(260px,1.45fr)_minmax(190px,1.05fr)_minmax(170px,0.95fr)_minmax(130px,0.75fr)_80px] h-[48px] items-center gap-4 border-y border-[#EAECEF] bg-[#FAFAFB] px-5 md:px-8 text-[13px] font-semibold uppercase tracking-[0.03em] text-[#747782]">
+          <div className="grid grid-cols-[minmax(180px,1.05fr)_minmax(260px,1.45fr)_minmax(190px,1.05fr)_minmax(170px,0.95fr)_minmax(130px,0.75fr)_80px] h-[44px] items-center gap-3 border-y border-[#EAECEF] bg-[#FAFAFB] px-4 md:px-6 text-[13px] font-semibold uppercase tracking-[0.03em] text-[#747782]">
             <span className="min-w-0 truncate">Student ID</span>
             <span className="min-w-0 truncate">Name</span>
             <span className="min-w-0 truncate">Email</span>
@@ -505,7 +404,7 @@ const AdminStudentInfo = () => {
               visibleStudents.map((student) => (
                 <div
                   key={student.id}
-                  className="grid grid-cols-[minmax(180px,1.05fr)_minmax(260px,1.45fr)_minmax(190px,1.05fr)_minmax(170px,0.95fr)_minmax(130px,0.75fr)_80px] h-[70px] items-center gap-4 border-b border-[#EAECEF] px-5 md:px-8 text-[14px] text-[#202124]"
+                  className="grid grid-cols-[minmax(180px,1.05fr)_minmax(260px,1.45fr)_minmax(190px,1.05fr)_minmax(170px,0.95fr)_minmax(130px,0.75fr)_80px] h-[58px] items-center gap-3 border-b border-[#EAECEF] px-4 md:px-6 text-[14px] text-[#202124]"
                 >
                   <span
                     className="min-w-0 truncate"
@@ -598,15 +497,16 @@ const AdminStudentInfo = () => {
                   {page}
                 </button>
               ))}
-              {totalPages > 4 && (
+              {shouldShowEllipsis && (
                 <button
                   type="button"
+                  disabled
                   className="h-[36px] min-w-[36px] rounded-[8px] border border-[#CCD3E1] bg-white text-[14px] text-[#565D6D]"
                 >
                   ...
                 </button>
               )}
-              {totalPages > 3 && (
+              {shouldShowLastPage && (
                 <button
                   type="button"
                   onClick={() => setCurrentPage(totalPages)}
@@ -629,10 +529,155 @@ const AdminStudentInfo = () => {
               >
                 <ChevronRight size={18} />
               </button>
+              <div className="ml-2 flex items-center gap-2 text-[14px] text-[#697386]">
+                <span>Go to</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={totalPages}
+                  value={jumpPage}
+                  onChange={(event) => setJumpPage(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      goToPage();
+                    }
+                  }}
+                  onBlur={() => {
+                    if (!jumpPage) {
+                      setJumpPage(String(currentPage));
+                    }
+                  }}
+                  className="h-[36px] w-[70px] rounded-[8px] border border-[#CCD3E1] bg-white px-2 text-center text-[14px] text-[#202124] outline-none focus:border-[#2459D6]"
+                  aria-label="Go to page"
+                />
+                <span>of {totalPages}</span>
+                <button
+                  type="button"
+                  onClick={goToPage}
+                  className="h-[36px] rounded-[8px] border border-[#2459D6] bg-white px-3 text-[14px] font-semibold text-[#2459D6]"
+                >
+                  Go
+                </button>
+              </div>
             </div>
           </div>
         </section>
       </main>
+
+      {isFilterDrawerOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end overflow-hidden">
+          <button
+            type="button"
+            aria-label="Close filters overlay"
+            className="absolute inset-0 cursor-default bg-black/25"
+            onClick={() => setIsFilterDrawerOpen(false)}
+          />
+
+          <aside className="relative z-10 flex h-full w-full max-w-[360px] flex-col bg-white shadow-2xl">
+            <div className="h-[72px] border-b border-[#D9DDE5] bg-[#F7F8FB] px-6 flex items-center justify-between">
+              <div>
+                <h2 className="text-[20px] font-semibold text-[#101218]">
+                  Filters
+                </h2>
+                <p className="mt-0.5 text-[13px] text-[#697386]">
+                  {activeFilterCount} selected
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsFilterDrawerOpen(false)}
+                className="text-[#101218]"
+                aria-label="Close filters"
+              >
+                <X size={24} strokeWidth={2.2} />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-6 py-5">
+              <FilterSection
+                title="Campus"
+                options={filters.campus}
+                selected={selectedFilters.campus}
+                onChange={(value) =>
+                  setSelectedFilters((prev) => ({
+                    ...prev,
+                    campus: prev.campus.includes(value)
+                      ? prev.campus.filter((v) => v !== value)
+                      : [...prev.campus, value],
+                  }))
+                }
+              />
+
+              <FilterSection
+                title="Department"
+                options={filters.degree}
+                selected={selectedFilters.degree}
+                onChange={(value) =>
+                  setSelectedFilters((prev) => ({
+                    ...prev,
+                    degree: prev.degree.includes(value)
+                      ? prev.degree.filter((v) => v !== value)
+                      : [...prev.degree, value],
+                  }))
+                }
+              />
+
+              <FilterSection
+                title="Program"
+                options={filters.program}
+                selected={selectedFilters.program}
+                onChange={(value) =>
+                  setSelectedFilters((prev) => ({
+                    ...prev,
+                    program: prev.program.includes(value)
+                      ? prev.program.filter((v) => v !== value)
+                      : [...prev.program, value],
+                  }))
+                }
+              />
+
+              <FilterSection
+                title="Academic Year"
+                options={filters.academic_year}
+                selected={selectedFilters.academic_year}
+                onChange={(value) =>
+                  setSelectedFilters((prev) => ({
+                    ...prev,
+                    academic_year: prev.academic_year.includes(value)
+                      ? prev.academic_year.filter((v) => v !== value)
+                      : [...prev.academic_year, value],
+                  }))
+                }
+              />
+            </div>
+
+            <div className="border-t border-[#E2E4EA] px-6 py-4 flex items-center justify-between gap-3">
+              <button
+                type="button"
+                disabled={activeFilterCount === 0}
+                onClick={() =>
+                  setSelectedFilters({
+                    campus: [],
+                    degree: [],
+                    program: [],
+                    academic_year: [],
+                  })
+                }
+                className="h-[40px] flex-1 rounded-[7px] border border-[#CCD3E1] bg-white text-[14px] font-semibold text-[#1F2430] disabled:opacity-50"
+              >
+                Clear All
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsFilterDrawerOpen(false)}
+                className="h-[40px] flex-1 rounded-[7px] border border-[#2459D6] bg-[#2459D6] text-[14px] font-semibold text-white"
+              >
+                Done
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
 
       {isDrawerVisible && selectedRow && (
         <div className="fixed inset-0 z-40 flex justify-end overflow-hidden">

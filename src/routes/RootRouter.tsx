@@ -41,6 +41,7 @@ import { CgNotes } from "react-icons/cg";
 import { SlCalender } from "react-icons/sl";
 import { CiWavePulse1 } from "react-icons/ci";
 import { ImTable2 } from "react-icons/im";
+import AttendanceSummary from "../screens/AttendanceSummary";
 // Lazy load screens
 const LoginScreen = lazy(() => import("../screens/LoginScreen"));
 const DashboardScreen = lazy(() => import("../screens/DashboardScreen"));
@@ -331,6 +332,10 @@ const RootRouter: React.FC = () => {
               <Route path="wallet" element={<WalletView />} />
               <Route path="checkin" element={<CheckinView />} />
               <Route path="timetable" element={<TimeTableScreen />} />
+              <Route
+                path="attendance-summary"
+                element={<AttendanceSummary />}
+              />
             </Route>
 
             {/* Admin Dashboard */}

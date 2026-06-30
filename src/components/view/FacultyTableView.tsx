@@ -50,6 +50,28 @@ const slotColors = [
   { bg: "#FDECEF", border: "#EC407A" },
 ];
 
+const getTimeLabelForPeriod = (periodId: number, orgTime?: any[]) => {
+  const timeLabel = orgTime?.find((item) => item[periodId]);
+
+  if (timeLabel) {
+    return Object.values(timeLabel)?.toString();
+  }
+
+  const fallbackTimes: Record<number, string> = {
+    1: "09:00–10:00",
+    2: "10:00–11:00",
+    3: "11:00–12:00",
+    4: "12:00–01:00",
+    5: "02:00–03:00",
+    6: "03:00–04:00",
+  };
+
+  return fallbackTimes[periodId] || `Period ${periodId}`;
+};
+
+const normalizeTimeLabel = (label: string) =>
+  label.replace(/\s+/g, "").replace(/[–—]/g, "-").toLowerCase();
+
 const Card: React.FC<Slot> = (props) => {
   const { location, professor, type, student_count, program } = props;
 
@@ -103,9 +125,35 @@ const FacultyTableView: React.FC<{
     const maxPeriod = Math.max(
       ...timeTables.map((item) => Number(item.period_id || 0)),
     );
+    const periodByTimeLabel = new Map<string, number>();
 
-    return Array.from({ length: maxPeriod }, (_, index) => index + 1);
-  }, [timeTables]);
+    Array.from({ length: maxPeriod }, (_, index) => index + 1).forEach(
+      (periodId) => {
+        const labelKey = normalizeTimeLabel(
+          getTimeLabelForPeriod(periodId, orgTime),
+        );
+        const existingPeriodId = periodByTimeLabel.get(labelKey);
+
+        if (!existingPeriodId) {
+          periodByTimeLabel.set(labelKey, periodId);
+          return;
+        }
+
+        const existingHasClass = timeTables.some(
+          (item) => Number(item.period_id) === Number(existingPeriodId),
+        );
+        const currentHasClass = timeTables.some(
+          (item) => Number(item.period_id) === Number(periodId),
+        );
+
+        if (!existingHasClass && currentHasClass) {
+          periodByTimeLabel.set(labelKey, periodId);
+        }
+      },
+    );
+
+    return Array.from(periodByTimeLabel.values()).sort((a, b) => a - b);
+  }, [timeTables, orgTime]);
 
   useEffect(() => {
     const result = dayOrder.map((day) => {
@@ -164,26 +212,11 @@ const FacultyTableView: React.FC<{
   };
 
   const getTimeLabel = (periodId: number) => {
-    const timeLabel = orgTime?.find((item) => item[periodId]);
-
-    if (timeLabel) {
-      return Object.values(timeLabel)?.toString();
-    }
-
-    const fallbackTimes: Record<number, string> = {
-      1: "09:00–10:00",
-      2: "10:00–11:00",
-      3: "11:00–12:00",
-      4: "12:00–01:00",
-      5: "02:00–03:00",
-      6: "03:00–04:00",
-    };
-
-    return fallbackTimes[periodId] || `Period ${periodId}`;
+    return getTimeLabelForPeriod(periodId, orgTime);
   };
 
   return (
-    <div className="w-full overflow-x-auto bg-[#F5F5F7] p-4">
+    <div className="max-h-[calc(100vh-170px)] w-full overflow-auto bg-[#F5F5F7] p-4 scroll-visible">
       <div className="min-w-[920px] border border-[#E5E7EB] bg-white">
         <div
           className="grid"
@@ -191,12 +224,16 @@ const FacultyTableView: React.FC<{
             gridTemplateColumns: "120px repeat(5, minmax(160px, 1fr))",
           }}
         >
-          <div className="h-[60px] border-b border-r border-[#E5E7EB] bg-white" />
+          <div
+            style={{ top: -10 }}
+            className="sticky top-0 z-20 h-[60px] border-b border-r border-[#E5E7EB] bg-white"
+          />
 
           {data.map((day) => (
             <div
               key={day.day}
-              className={`h-[60px]  flex items-center justify-center border-b border-r border-[#E5E7EB] bg-white text-[15px] font-semibold ${
+              style={{ top: -10 }}
+              className={`sticky top-0 z-20 h-[60px] flex items-center justify-center border-b border-r border-[#E5E7EB] bg-white text-[15px] font-semibold shadow-[0_1px_0_#E5E7EB] ${
                 day.day === "Tuesday" ? "text-[#1857D6]" : "text-[#5F6368]"
               }`}
             >

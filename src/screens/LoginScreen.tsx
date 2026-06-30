@@ -200,34 +200,36 @@ const LoginScreen = () => {
             setLoader(false);
             return;
           }
-          // if (
-          //   Number(response?.enrol_status_id) < 2 ||
-          //   response?.enrol_status_id == null
-          // ) {
-          //   const cleanBase64 = response?.photo?.replace(/\s/g, "");
-          //   response = {
-          //     ...response,
-          //     role: 3,
-          //     userType: "faculty",
-          //     photo: cleanBase64 ?? "",
-          //     token: response?.access_token,
-          //     enrol_status_id: response?.enrol_status_id ?? 0,
-          //   };
-          //   dispatch(setUser(response));
-          //   let RDUrl = `https://idv-authserver.dev-quantum.necdp.com/realms/c771c314-6795-4e4b-b667-b25609b10352/protocol/openid-connect/auth?client_id=srmtnt&redirect_uri=${baseRedirectUrl}&response_type=code&scope=openid%20profile%20id_verification&state=${uuidv4()}&nonce=${uuidv1()}&login_hint=${response?.emp_id}`;
-          //   window.location.href = RDUrl;
-          // }
-          const cleanBase64 = response?.photo?.replace(/\s/g, "");
-          response = {
-            ...response,
-            role: 3,
-            userType: "faculty",
-            photo: cleanBase64 ?? "",
-            token: response?.access_token,
-            enrol_status_id: response?.enrol_status_id ?? 0,
-          };
-          dispatch(setUser(response));
-          navigate("/faculty/dashboard");
+          if (
+            Number(response?.enrol_status_id) < 2 ||
+            response?.enrol_status_id == null
+          ) {
+            const cleanBase64 = response?.photo?.replace(/\s/g, "");
+            response = {
+              ...response,
+              role: 3,
+              userType: "faculty",
+              photo: cleanBase64 ?? "",
+              token: response?.access_token,
+              enrol_status_id: response?.enrol_status_id ?? 0,
+            };
+            dispatch(setUser(response));
+            let RDUrl = `https://idv-authserver.dev-quantum.necdp.com/realms/c771c314-6795-4e4b-b667-b25609b10352/protocol/openid-connect/auth?client_id=srmtnt&redirect_uri=${baseRedirectUrl}&response_type=code&scope=openid%20profile%20id_verification&state=${uuidv4()}&nonce=${uuidv1()}&login_hint=${response?.emp_id}`;
+            window.location.href = RDUrl;
+          } else {
+            const cleanBase64 = response?.photo?.replace(/\s/g, "");
+            response = {
+              ...response,
+              role: 3,
+              userType: "faculty",
+              photo: cleanBase64 ?? "",
+              token: response?.access_token,
+              enrol_status_id: response?.enrol_status_id ?? 0,
+            };
+            dispatch(setUser(response));
+            navigate("/faculty/dashboard");
+          }
+
           // if (
           //   Number(authSlice?.enrol_status_id) === 1 &&
           //   response?.photo_saved

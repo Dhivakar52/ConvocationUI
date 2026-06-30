@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Clock3 } from "lucide-react";
 import type {
   AttendanceResponse,
   PeriodSection,
@@ -6,14 +6,17 @@ import type {
 import Loader from "../Loader/Loader";
 
 type AttendanceRow = {
+  id: string;
   subject: string;
-  code: string;
   timing: string;
   faculty: string;
-  checkInRoom: string;
-  checkOutRoom: string;
-  checkIn: string;
-  checkOut: string;
+  room: string;
+  checkIn: string | null;
+  checkOut: string | null;
+};
+
+type AttendanceDay = AttendanceResponse["per_date"][number] & {
+  periods?: PeriodSection[];
 };
 
 function AttendanceDetails({
@@ -23,117 +26,85 @@ function AttendanceDetails({
   attendanceData: AttendanceResponse;
   loader: boolean;
 }) {
-  const [attendanceRows, setAttendanceRows] = useState<AttendanceRow[]>([]);
-  useEffect(() => {
-    if (attendanceData?.per_date) {
-      const rows: PeriodSection[] = attendanceData.per_date.flatMap(
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (item: any) => item?.periods || [],
-      );
+  if (loader) return <Loader />;
 
-      const manipulate: AttendanceRow[] = rows.map((section) => ({
-        subject: section.course,
-        code: section.semester_code,
-        timing: `${section.start_time} - ${section.end_time}`,
-        faculty: section.professor,
-        checkInRoom: section.room,
-        checkOutRoom: section.room,
-        checkIn: section.first_check_in ?? "-:-",
-        checkOut: section.last_check_out ?? "-:-",
+  const attendanceRows: AttendanceRow[] =
+    attendanceData?.per_date?.flatMap((item) => {
+      const day = item as AttendanceDay;
+      const periods = Array.isArray(day?.period_section)
+        ? day.period_section
+        : Array.isArray(day?.periods)
+          ? day.periods
+        : [];
+
+      return periods.map((section: PeriodSection) => ({
+        id: String(section.period_sec_id),
+        subject: section.course_name || section.course || "-",
+        timing: `${section.start_time?.slice(0, 5) || "-"} - ${
+          section.end_time?.slice(0, 5) || "-"
+        }`,
+        faculty: section.professor || "-",
+        room: section.room || "-",
+        checkIn: section.first_check_in,
+        checkOut: section.last_check_out,
       }));
+    }) ?? [];
 
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setAttendanceRows(manipulate);
-    }
-  }, [attendanceData]);
-  if (loader) {
-    return <Loader />;
-  }
+  const getRoomLabel = (room: string) => {
+    if (!room || room === "-") return "Hall -";
+    return room.toLowerCase().includes("hall") ? room : `Hall ${room}`;
+  };
+
+  const formatPunch = (value: string | null) => value?.slice(0, 5) || "-";
+
   return (
-    <div className="bg-[#f4f5fb]">
-      <div className="mx-auto  overflow-hidden rounded-[20px] border border-[#d9dce3] bg-white shadow-sm">
-        <div className="grid grid-cols-1 items-center gap-6 border-b border-[#d9dce3] bg-[#ecf3ff] px-2 py-4 md:grid-cols-[1fr_auto_auto_auto] md:px-12">
-          <h2 className="text-[20px] md:text-[16px] font-medium text-[#0f4c8a]">
-            {attendanceData?.per_date?.at(0)?.day_name +
-              " " +
-              attendanceData?.per_date?.at(0)?.attendance_date ||
-              "Date Not Available"}
-          </h2>
+    <div className="overflow-hidden rounded-xl border border-[#dfe3eb] bg-white shadow-sm">
+      <div className="flex h-[86px] items-center gap-3 border-b border-[#dfe3eb] px-9">
+        <Clock3 size={22} className="text-[#2563eb]" />
+        <h2 className="text-[24px] font-semibold text-[#050816]">
+          Day Attendance
+        </h2>
+      </div>
 
-          <div className="text-center md:border-l md:border-[#bfc7d4] md:pl-10">
-            <p className="text-[16px] font-medium leading-none text-[#0f4c8a]">
-              {attendanceData?.date_range_summary?.attendance_avg ?? 0}%
-            </p>
-            <p className="mt-2 text-[16px] text-[#525a68]">Attendance</p>
-          </div>
-
-          <div className="text-center md:border-l md:border-[#bfc7d4] md:pl-10">
-            <p className="text-[16px] font-medium leading-none text-[#0f4c8a]">
-              {`${attendanceData?.date_range_summary?.total_present?.toString()} / ${attendanceData?.date_range_summary?.total_periods?.toString()}`}
-            </p>
-            <p className="mt-2 text-[16px] text-[#525a68]">Classes</p>
-          </div>
-
-          <div className="text-center md:border-l md:border-[#bfc7d4] md:pl-10">
-            <p className="text-[16px] font-medium leading-none text-[#0f4c8a]">
-              {attendanceData?.date_range_summary?.total_spent_duration
-                ?.length == 0
-                ? "-:-"
-                : attendanceData?.date_range_summary?.total_spent_duration}
-            </p>
-            <p className="mt-2 text-[16px] text-[#525a68]">In Class</p>
-          </div>
-        </div>
-
-        <div className="divide-y divide-[#d9dce3]">
-          {attendanceRows.map((row) => (
+      <div className="divide-y divide-[#dfe3eb]">
+        {attendanceRows.length > 0 ? (
+          attendanceRows.map((row, index) => (
             <div
-              key={row.subject}
-              className="grid grid-cols-1 gap-8 px-6 py-4 md:px-12 lg:grid-cols-[1fr_400px]"
+              key={`${row.id}-${index}`}
+              className="grid min-h-[124px] grid-cols-1 items-center gap-5 px-9 py-7 lg:grid-cols-[220px_1fr_300px]"
             >
-              <div className="w-full">
-                <span className="flex gap-2  items-center">
-                  <p className="text-[14px] text-[#111827]">{row.timing}</p>
-                  <h3 className="text-[16px] font-medium text-[#111827]">
-                    {`${row.subject}(${row.code})`} ,
-                  </h3>
-                </span>
-                <span className="flex gap-2">
-                  <p className="mt-2 text-[14px] text-blue-900">
-                    Prof :{" "}
-                    <span className="text-[#111827] font-light">
-                      {row.faculty} ,
-                    </span>
-                  </p>
-                  <p className="mt-2 text-[14px] text-blue-900">
-                    Room :{" "}
-                    <span className="text-[#111827] font-light">
-                      {row.checkInRoom}
-                    </span>
-                  </p>
-                </span>
+              <div className="text-[24px] font-medium text-[#667085]">
+                {row.timing}
               </div>
 
-              <div className="flex justify-end gap-5">
-                <div className="px-6 rounded-[14px] border border-[#dcead9] bg-[#effceb]  text-center shadow-sm flex flex-col items-center justify-center">
-                  <p className="text-[14px] text-[#111827]">Check-In</p>
-                  <p className="mt-1 text-[14px] font-medium leading-none text-[#111827]">
-                    {row?.checkIn?.slice(0, 5)}
-                  </p>
-                </div>
+              <div>
+                <h3 className="text-[24px] font-semibold leading-tight text-[#101322]">
+                  {row.subject}
+                </h3>
+                <p className="mt-3 text-[20px] text-[#667085]">
+                  {getRoomLabel(row.room)} <span className="mx-2">•</span>{" "}
+                  {row.faculty}
+                </p>
+              </div>
 
-                <div className="px-5 rounded-[14px] border border-[#dcead9] bg-[#effceb]  text-center shadow-sm flex flex-col items-center justify-center">
-                  <p className="text-[14px] text-[#111827]">Check-Out</p>
-                  <p className="mt-1 text-[14px] font-medium leading-none text-[#111827]">
-                    {row.checkOut?.slice(0, 5)}
-                  </p>
-                </div>
+              <div className="flex justify-start gap-4 lg:justify-end">
+                <span className="rounded-lg bg-[#e8fbf3] px-5 py-3 text-[22px] font-medium text-[#009b72]">
+                  In {formatPunch(row.checkIn)}
+                </span>
+                <span className="rounded-lg bg-[#fff1f4] px-5 py-3 text-[22px] font-medium text-[#e11d48]">
+                  Out {formatPunch(row.checkOut)}
+                </span>
               </div>
             </div>
-          ))}
-        </div>
+          ))
+        ) : (
+          <div className="px-9 py-16 text-center text-[18px] font-medium text-[#667085]">
+            Attendance Not Found!
+          </div>
+        )}
       </div>
     </div>
   );
 }
+
 export default AttendanceDetails;

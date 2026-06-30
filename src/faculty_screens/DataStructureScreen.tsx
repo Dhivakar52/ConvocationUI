@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import { ApiClient } from "../utils/api";
 import { useSelector } from "react-redux";
 import type { RootState } from "../redux/store";
-// import { useLocation } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import moment from "moment";
 import Loader from "../components/Loader/Loader";
 // import DataNotFound from "../components/view/DataNotFound";
@@ -16,13 +16,12 @@ import {
 import type { Dayjs } from "dayjs";
 import dayjs from "dayjs";
 import { DownOutlined } from "@ant-design/icons";
-import { Calendar1Icon, Clock } from "lucide-react";
-import { COLOR } from "../utils/colors";
 import total from "../assets/image_icons/total.png";
 import absent from "../assets/image_icons/absent.png";
 import present from "../assets/image_icons/present.png";
 import late from "../assets/image_icons/late.png";
 import PeopleIcon from "../assets/icons/PeopleIcon";
+import Attendace from "../assets/image_icons/attendace.png";
 import type { FacultyAttendanceResponse } from "../constants/FacultyAttendanceType";
 import AttendanceTable from "../components/view/AttendanceTable";
 
@@ -82,6 +81,22 @@ type AttendanceResponse = {
   overall_summary: OverallSummary;
   student_details: StudentDetail[];
 };
+
+const uniqueBy = <T,>(items: T[], getKey: (item: T) => string | number) => {
+  const seen = new Set<string | number>();
+
+  return items.filter((item) => {
+    const key = getKey(item);
+
+    if (seen.has(key)) {
+      return false;
+    }
+
+    seen.add(key);
+    return true;
+  });
+};
+
 export type PeriodSchedule = {
   emp_id: number;
   first_name: string;
@@ -122,32 +137,21 @@ const DataStructureScreen: React.FC<{
   title?: string;
   AtType?: "weekly" | "class";
   AttendaceData?: FacultyAttendanceResponse;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  dateRange?: any[];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  onDateRangeChange?: (e: any[] | null) => void;
-  currentWeekStart?: any;
-  currentWeekEnd?: any;
 }> = ({
-  title,
   AtType = "class",
-  onDateRangeChange,
   AttendaceData,
-  dateRange,
-  currentWeekStart,
-  currentWeekEnd,
 }) => {
   console.log(AttendaceData);
   const { token, emp_id } = useSelector((state: RootState) => state.authSlice);
   const [studentAttendance, setStudentAttendance] =
     useState<AttendanceResponse>();
   // const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState<boolean>(false);
   const [date, setDate] = useState<string | null>(
     moment().format("DD-MM-YYYY"),
   );
-  const [day, setday] = useState<string | null>(moment().format("dddd"));
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [courseID, setCourseID] = useState<any>("");
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -155,7 +159,27 @@ const DataStructureScreen: React.FC<{
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [sectionID, setSectionID] = useState<any>("");
   const client = new ApiClient();
-  const { RangePicker } = DatePicker;
+
+  const updateHeaderParam = (key: string, value?: string | null) => {
+    const nextParams = new URLSearchParams(searchParams);
+
+    if (value) {
+      nextParams.set(key, value);
+    } else {
+      nextParams.delete(key);
+    }
+
+    setSearchParams(nextParams);
+  };
+
+  useEffect(() => {
+    if (AtType === "class") {
+      setSearch(searchParams.get("studentSearch") ?? "");
+      if (!searchParams.get("classDate")) {
+        updateHeaderParam("classDate", date);
+      }
+    }
+  }, [AtType, searchParams]);
 
   const [courseOptions, setCourseOption] = useState<
     {
@@ -185,12 +209,11 @@ const DataStructureScreen: React.FC<{
   // const slotData = location.state?.slot;
 
   const onChange: DatePickerProps<Dayjs, false>["onChange"] = (
-    date,
+    _date,
     dateString,
   ) => {
-    const date_form_seleted = date?.format("dddd");
-    setday(date_form_seleted ?? "");
     setDate(dateString);
+    updateHeaderParam("classDate", dateString);
   };
 
   const getAllMasterData = async () => {
@@ -219,21 +242,38 @@ const DataStructureScreen: React.FC<{
 
     try {
       const response = await client.getMethod(url, token);
-      const course = response?.map((mar: PeriodSchedule) => ({
-        course: mar?.course_name,
-        course_id: mar?.course_id,
-      }));
-      const semester = response?.map((mar: PeriodSchedule) => ({
-        semester: mar?.semester_code,
-        semesterId: mar?.semester_id,
-      }));
-      const section = response?.map((mar: PeriodSchedule) => ({
-        section: mar?.section_name,
-        sectionId: mar?.section_id,
-      }));
+      const mappedCourses: { course: string; course_id: number }[] =
+        response?.map((mar: PeriodSchedule) => ({
+          course: mar?.course_name,
+          course_id: mar?.course_id,
+        })) ?? [];
+      const mappedSemesters: { semester: string; semesterId: number }[] =
+        response?.map((mar: PeriodSchedule) => ({
+          semester: mar?.semester_code,
+          semesterId: mar?.semester_id,
+        })) ?? [];
+      const mappedSections: { section: string; sectionId: number }[] =
+        response?.map((mar: PeriodSchedule) => ({
+          section: mar?.section_name,
+          sectionId: mar?.section_id,
+        })) ?? [];
+      const course = uniqueBy(
+        mappedCourses,
+        (item) => item.course_id,
+      );
+      const semester = uniqueBy(
+        mappedSemesters,
+        (item) => item.semesterId,
+      );
+      const section = uniqueBy(
+        mappedSections,
+        (item) => item.sectionId,
+      );
       setSectionOption(section);
       setSemesterOption(semester);
-      setCourseOption(course);
+      setCourseOption((prev) =>
+        api_data?.course_id && prev.length ? prev : course,
+      );
     } catch (error) {
       console.log(error);
     }
@@ -290,12 +330,6 @@ const DataStructureScreen: React.FC<{
   const summary = studentAttendance?.overall_summary;
   const student = studentAttendance?.student_details?.at(0);
   const weeklySummary = AttendaceData?.date_range_summary;
-  const weeklyRangeLabel =
-    dateRange?.length === 2
-      ? `${moment(dateRange[0]).format("DD/MM/YYYY")} - ${moment(dateRange[1]).format("DD/MM/YYYY")}`
-      : currentWeekStart && currentWeekEnd
-        ? `${moment(currentWeekStart.toDate()).format("DD/MM/YYYY")} - ${moment(currentWeekEnd.toDate()).format("DD/MM/YYYY")}`
-        : "";
 
   if (loading) return <Loader />;
   // if (
@@ -335,54 +369,29 @@ const DataStructureScreen: React.FC<{
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const selected: any = courseItems?.find((item) => item?.key == key);
     setCourseID(selected?.label);
+    updateHeaderParam("classCourse", String(selected?.label ?? ""));
     setApiData((prv) => ({ ...prv, course_id: selected?.key }));
   };
   const onSemesterClick: MenuProps["onClick"] = ({ key }) => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const selected: any = semesterItems?.find((item) => item?.key == key);
     setSemesterID(selected?.label);
+    updateHeaderParam("classSemester", String(selected?.label ?? ""));
     setApiData((prv) => ({ ...prv, semester_id: selected?.key }));
   };
   const onSectionClick: MenuProps["onClick"] = ({ key }) => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const selected: any = sectionItems?.find((item) => item?.key == key);
     setSectionID(selected?.label);
+    updateHeaderParam("classSection", String(selected?.label ?? ""));
     setApiData((prv) => ({ ...prv, section_id: selected?.key }));
   };
 
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
       {/* Header */}
-      <div className="flex justify-between items-center mb-4 ">
-        <div>
-          <h1 className="text-[17px] text-gray-600 font-semibold">
-            {AtType === "weekly" ? title : "Class Attendance"}{" "}
-            <span className="text-[14px] text-gray-500">
-              {courseID?.length > 0 ? "-" + " " + courseID : ""}
-            </span>
-          </h1>
-          <div className="text-sm text-gray-500 flex gap-2 mt-1">
-            {AtType === "class" ? (
-              <span className="flex gap-1">
-                <Calendar1Icon size={18} /> {date}, {day}
-              </span>
-            ) : (
-              <span className="flex gap-1">
-                <Calendar1Icon size={18} /> {weeklyRangeLabel}
-              </span>
-            )}
-            <span className="flex gap-1 items-center">
-              <Clock size={18} color={COLOR?.textGray} />
-              {student?.start_time?.slice(0, 5) ?? "00:00"} -{" "}
-              {student?.end_time?.slice(0, 5) ?? "00:00"}
-            </span>
-            {/* <span>
-              Building {student?.block_name ?? "-"}, Room{" "}
-              {student?.room_no ?? "-"}
-            </span> */}
-          </div>
-        </div>
-        {AtType === "class" ? (
+      {AtType === "class" && (
+        <div className="mb-4 flex items-center justify-end">
           <section className="grid grid-cols-4 gap-3 w-[55%]">
             {/* Course Dropdown */}
             <div className="flex flex-col gap-1">
@@ -459,22 +468,19 @@ const DataStructureScreen: React.FC<{
               />
             </div>
           </section>
-        ) : (
-          <RangePicker
-            defaultValue={[currentWeekStart, currentWeekEnd]}
-            onChange={(e) => onDateRangeChange && onDateRangeChange(e)}
-          />
-        )}
-        {/* <button
+          {/* <button
           style={{ display: "none" }}
           className="px-4 py-2  bg-gray-200 rounded-md"
         >
           Back
         </button> */}
-      </div>
+        </div>
+      )}
 
       {/* Stats */}
-      <div className="grid grid-cols-[1fr_1fr_1fr_1fr] gap-4 mb-4">
+      <div
+        className={`grid ${AtType === "class" ? "grid-cols-[1fr_1fr_1fr_1fr_1fr]" : "grid-cols-[1fr_1fr_1fr_1fr]"} gap-4 mb-4`}
+      >
         <div className="bg-white p-2 rounded-lg shadow flex justify-center gap-4 items-center">
           <img src={total} className="h-11 w-11 rounded-md p-1 bg-green-50" />
           <section>
@@ -521,6 +527,20 @@ const DataStructureScreen: React.FC<{
             <p className="text-gray-500 text-sm">Absent</p>
           </section>
         </div>
+        {AtType === "class" && (
+          <div className="bg-white p-2 rounded-lg shadow  flex justify-center gap-4 items-center">
+            <img
+              src={Attendace}
+              className="h-11 w-11 rounded-md p-1 bg-purple-100"
+            />
+            <section>
+              <p className="text-purple-500 text-xl font-bold text-center ">
+                {summary?.class_avg ?? 0 + "%"}
+              </p>
+              <p className="text-gray-500 text-sm">Attendance</p>
+            </section>
+          </div>
+        )}
       </div>
 
       {/* Table */}
@@ -535,13 +555,6 @@ const DataStructureScreen: React.FC<{
             </h6>
 
             <section className="flex justify-center items-center gap-2">
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                type="text"
-                placeholder="Search Student..."
-                className="h-[30px] focus:outline-none border border-gray-300 px-3 py-2 rounded-md text-sm"
-              />
               {/* <div className="border h-[30px] flex items-center justify-center border-green-500  bg-green-50 text-[14px] px-3 py-2 rounded-md ">
                 <span>IN - 09:00 AM</span>
               </div>

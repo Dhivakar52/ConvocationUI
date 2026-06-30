@@ -84,19 +84,19 @@ const SuccessView = () => {
         dispatch(setImage(`data:image/jpeg;base64,${cleanBase64}`));
         if (Number(response?.photoSavedStatus) === 1) {
           payload_enroll = { ...payload_enroll, enrol_status_id: 2 };
-          const res = await client.postMethod(
-            "enrollmentstatus",
-            payload_enroll,
-            authSlice.token,
-          );
-          console.log(res, "enrollmentstatus----- 2");
+          // const res = await client.postMethod(
+          //   "enrollmentstatus",
+          //   payload_enroll,
+          //   authSlice.token,
+          // );
+          // console.log(res, "enrollmentstatus----- 2");
         } else {
-          const res = await client.postMethod(
-            "enrollmentstatus",
-            payload_enroll,
-            authSlice.token,
-          );
-          console.log(res, "enrollmentstatus----- 1");
+          // const res = await client.postMethod(
+          //   "enrollmentstatus",
+          //   payload_enroll,
+          //   authSlice.token,
+          // );
+          // console.log(res, "enrollmentstatus----- 1");
         }
       }
     } catch (error) {
@@ -155,24 +155,24 @@ const SuccessView = () => {
         // dispatch(setImage(`data:image/jpeg;base64,${cleanBase64}`));
         if (Number(response?.photoSavedStatus) === 1) {
           payload_enroll = { ...payload_enroll, enrol_status_id: 2 };
-          const res = await client.postMethod(
-            "enrollmentstatus",
-            payload_enroll,
-            authSlice.token,
-          );
+          // const res = await client.postMethod(
+          //   "enrollmentstatus",
+          //   payload_enroll,
+          //   authSlice.token,
+          // );
           const acs_res = await client.postMethod(
             "acspersonenrollment",
             acs_payload,
             authSlice.token,
           );
-          console.log(acs_res, "<--acs  student-->", res);
+          console.log(acs_res, "<--acs  student-->");
         } else {
-          const res = await client.postMethod(
-            "enrollmentstatus",
-            payload_enroll,
-            authSlice.token,
-          );
-          console.log(res, "enrollmentstatus----- 1");
+          // const res = await client.postMethod(
+          //   "enrollmentstatus",
+          //   payload_enroll,
+          //   authSlice.token,
+          // );
+          // console.log(res, "enrollmentstatus----- 1");
         }
       }
     } catch (error) {
