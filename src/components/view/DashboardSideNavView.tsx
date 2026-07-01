@@ -1,10 +1,11 @@
-import React from "react";
+import React, { useState } from "react";
 import type { T_SIDENAV } from "../../constants/commonTypes";
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { COLOR } from "../../utils/colors";
 import { useSelector } from "react-redux";
 import type { RootState } from "../../redux/store";
 import ProfileHeaderView from "./ProfileHeaderView";
+import { ChevronDown } from "lucide-react";
 
 const DashboardSideNavView: React.FC<{
   nav_data: T_SIDENAV[];
@@ -13,6 +14,13 @@ const DashboardSideNavView: React.FC<{
   const { email, photo, student_Detail } = useSelector(
     (state: RootState) => state.authSlice,
   );
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [openMenus, setOpenMenus] = useState<Record<string, boolean>>({});
+
+  const isChildActive = (nav: T_SIDENAV) =>
+    nav.children?.some((child) => location.pathname === child.path) ?? false;
+
   return (
     <div className="w-full h-full flex flex-col justify-between">
       <div
@@ -20,6 +28,93 @@ const DashboardSideNavView: React.FC<{
         className="w-full max-w-full min-w-full h-full  py-5 px-4  flex flex-col "
       >
         {nav_data?.map((nav, i) => {
+          const hasChildren = Boolean(nav.children?.length);
+          const isParentActive = location.pathname === nav.path || isChildActive(nav);
+          const isOpen = openMenus[nav.path] ?? isChildActive(nav);
+
+          if (hasChildren) {
+            return (
+              <div key={i}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!isSideBarOpen) {
+                      navigate(nav.children?.[0]?.path ?? nav.path);
+                      return;
+                    }
+
+                    setOpenMenus((prev) => ({
+                      ...prev,
+                      [nav.path]: !isOpen,
+                    }));
+                  }}
+                  className={`flex w-full ${!isSideBarOpen ? "justify-center" : "justify-between gap-4 pl-2 pr-2"} items-center py-2 my-2 rounded-md`}
+                  style={{
+                    backgroundColor: isParentActive ? COLOR.hoverNav : "",
+                  }}
+                >
+                  <span className="flex items-center gap-4">
+                    <span>{nav.icon(isParentActive)}</span>
+                    {isSideBarOpen && (
+                      <h3
+                        style={{
+                          color: COLOR.white,
+                          opacity: isParentActive ? 1 : 0.4,
+                        }}
+                        className="font-dm-sans md:text-[14px] text-[16px]"
+                      >
+                        {nav.title}
+                      </h3>
+                    )}
+                  </span>
+                  {isSideBarOpen && (
+                    <ChevronDown
+                      size={16}
+                      className={`text-white/70 transition-transform ${
+                        isOpen ? "rotate-180" : ""
+                      }`}
+                    />
+                  )}
+                </button>
+
+                {isSideBarOpen && isOpen && (
+                  <div className="ml-8 border-l border-white/15 pl-3">
+                    {nav.children?.map((child, childIndex) => (
+                      <NavLink
+                        to={child.path}
+                        key={`${child.path}-${childIndex}`}
+                        end
+                        className={({ isActive }) =>
+                          `flex items-center gap-3 rounded-md py-2 pl-2 my-1 ${
+                            isActive ? "" : ""
+                          }`
+                        }
+                        style={({ isActive }) => ({
+                          backgroundColor: isActive ? COLOR.hoverNav : "",
+                        })}
+                      >
+                        {({ isActive }) => (
+                          <>
+                            <span>{child.icon(isActive)}</span>
+                            <h3
+                              style={{
+                                color: COLOR.white,
+                                opacity: isActive ? 1 : 0.55,
+                              }}
+                              className="font-dm-sans text-[13px]"
+                            >
+                              {child.title}
+                            </h3>
+                          </>
+                        )}
+                      </NavLink>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          }
+
           return (
             <NavLink
               to={nav.path}

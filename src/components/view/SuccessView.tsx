@@ -11,7 +11,7 @@ import { resetUser, setImage } from "../../redux/userSlice";
 
 const SuccessView = () => {
   const navigate = useNavigate();
-  const [imageUrl, setImageUrl] = useState<string>("");
+  // const [imageUrl, setImageUrl] = useState<string>("");
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [loading, _setLoading] = useState<boolean>(false);
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -78,10 +78,10 @@ const SuccessView = () => {
       if (response) {
         // Clean the base64 string by removing all whitespace and line breaks
         const cleanBase64 = response?.photoBase64?.replace(/\s/g, "");
-        setImageUrl(`data:image/jpeg;base64,${cleanBase64}`);
+        // setImageUrl(`data:image/jpeg;base64,${cleanBase64}`);
         // eslint-disable-next-line no-constant-binary-expression
         setPhotoStatus(Number(response?.photoSavedStatus) ?? 0);
-        dispatch(setImage(`data:image/jpeg;base64,${cleanBase64}`));
+        dispatch(setImage(cleanBase64));
         if (Number(response?.photoSavedStatus) === 1) {
           payload_enroll = { ...payload_enroll, enrol_status_id: 2 };
           // const res = await client.postMethod(
@@ -149,10 +149,10 @@ const SuccessView = () => {
       if (response) {
         // Clean the base64 string by removing all whitespace and line breaks
         const cleanBase64 = response?.photoBase64?.replace(/\s/g, "");
-        setImageUrl(`data:image/jpeg;base64,${cleanBase64}`);
+        // setImageUrl(`data:image/jpeg;base64,${cleanBase64}`);
         // eslint-disable-next-line no-constant-binary-expression
         setPhotoStatus(Number(response?.photoSavedStatus) ?? 0);
-        // dispatch(setImage(`data:image/jpeg;base64,${cleanBase64}`));
+        dispatch(setImage(cleanBase64));
         if (Number(response?.photoSavedStatus) === 1) {
           payload_enroll = { ...payload_enroll, enrol_status_id: 2 };
           // const res = await client.postMethod(
@@ -238,7 +238,7 @@ const SuccessView = () => {
       <section className="flex flex-col justify-center items-center gap-5 my-5">
         {/* <SuccessIcon /> */}
         <img
-          src={imageUrl}
+          src={`data:image/jpeg;base64,${authSlice?.photo}`}
           style={{ height: "100px", width: "100px", borderRadius: "50%" }}
         />
         {/* heading */}

@@ -1,8 +1,9 @@
-import React, { lazy, Suspense } from "react";
+import React, { lazy, Suspense, useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import ProtectedRoute from "./ProtectedRoute";
 import type { RootState } from "../redux/store";
 import { useSelector } from "react-redux";
+import { v1 as uuidv1, v4 as uuidv4 } from "uuid";
 import StepperScreen from "../screens/StepperScreen";
 import TermsAndConditionView from "../components/view/TermsAndConditionView";
 import InstructionView from "../components/view/InstructionView";
@@ -42,12 +43,74 @@ import { SlCalender } from "react-icons/sl";
 import { CiWavePulse1 } from "react-icons/ci";
 import { ImTable2 } from "react-icons/im";
 import AttendanceSummary from "../screens/AttendanceSummary";
+import { redirect_url } from "../utils/api";
 // Lazy load screens
 const LoginScreen = lazy(() => import("../screens/LoginScreen"));
 const DashboardScreen = lazy(() => import("../screens/DashboardScreen"));
 
+const IDV_AUTH_URL =
+  "https://idv-authserver.dev-quantum.necdp.com/realms/c771c314-6795-4e4b-b667-b25609b10352/protocol/openid-connect/auth";
+
+const IdvRedirect: React.FC<{ loginHint?: string }> = ({ loginHint }) => {
+  useEffect(() => {
+    if (!loginHint) return;
+
+    const baseRedirectUrl = redirect_url({ type: "old" });
+    const redirectUrl = `${IDV_AUTH_URL}?client_id=srmtnt&redirect_uri=${baseRedirectUrl}&response_type=code&scope=openid%20profile%20id_verification&state=${uuidv4()}&nonce=${uuidv1()}&login_hint=${loginHint}`;
+
+    window.location.href = redirectUrl;
+  }, [loginHint]);
+
+  return (
+    <div className="p-5 text-black flex justify-left items-center">
+      Loading
+      <div className="loader"></div>
+    </div>
+  );
+};
+
+const LoginRoute: React.FC<{
+  token: string | undefined;
+  userType?: "admin" | "student" | "faculty" | "";
+  enrol_status_id?: number;
+  student_id?: string;
+  emp_id?: string;
+}> = ({ token, userType, enrol_status_id, student_id, emp_id }) => {
+  if (!token) return <LoginScreen />;
+
+  if (userType === "student") {
+    if (enrol_status_id == null || Number(enrol_status_id) < 2) {
+      return <IdvRedirect loginHint={student_id} />;
+    }
+
+    if (Number(enrol_status_id) === 2 || Number(enrol_status_id) === 3) {
+      return <Navigate to="/stepper/success" replace />;
+    }
+
+    if (Number(enrol_status_id) > 3) {
+      return <Navigate to="/student/dashboard" replace />;
+    }
+  }
+
+  if (userType === "faculty") {
+    if (enrol_status_id == null || Number(enrol_status_id) < 2) {
+      return <IdvRedirect loginHint={emp_id} />;
+    }
+
+    if (Number(enrol_status_id) >= 2) {
+      return <Navigate to="/faculty/dashboard" replace />;
+    }
+  }
+
+  if (userType === "admin") {
+    return <Navigate to="/admin/dashboard" replace />;
+  }
+
+  return <LoginScreen />;
+};
+
 const RootRouter: React.FC = () => {
-  const { token, userType, enrol_status_id } = useSelector(
+  const { token, userType, enrol_status_id, student_id, emp_id } = useSelector(
     (state: RootState) => state.authSlice,
   );
   const side_nav_data_for_student: T_SIDENAV[] = [
@@ -216,20 +279,36 @@ const RootRouter: React.FC = () => {
       onClick: () => {},
       title: "Convocation",
       path: "/admin/dashboard/convocation",
-    },
-    {
-      icon: (isActive) => (
-        <>
-          <PadIcon
-            color={COLOR.white}
-            opacity={isActive ? 1 : 0.4}
-            height={19}
-          />
-        </>
-      ),
-      onClick: () => {},
-      title: "Convocation Logs",
-      path: "/admin/dashboard/convocation-log",
+      children: [
+        {
+          icon: (isActive) => (
+            <>
+              <PiStudent
+                color={COLOR.white}
+                opacity={isActive ? 1 : 0.4}
+                size={18}
+              />
+            </>
+          ),
+          onClick: () => {},
+          title: "Convocation",
+          path: "/admin/dashboard/convocation",
+        },
+        {
+          icon: (isActive) => (
+            <>
+              <PadIcon
+                color={COLOR.white}
+                opacity={isActive ? 1 : 0.4}
+                height={16}
+              />
+            </>
+          ),
+          onClick: () => {},
+          title: "Convocation Logs",
+          path: "/admin/dashboard/convocation-log",
+        },
+      ],
     },
   ];
 
@@ -290,19 +369,13 @@ const RootRouter: React.FC = () => {
           <Route
             path="/"
             element={
-              token && userType === "student" && Number(enrol_status_id) > 2 ? (
-                <Navigate to={"/student/dashboard"} />
-              ) : token &&
-                userType === "student" &&
-                Number(enrol_status_id) == 2 ? (
-                <Navigate to={"/stepper/success"} />
-              ) : token && userType == "faculty" ? (
-                <Navigate to={"/faculty/dashboard"} />
-              ) : token && userType == "admin" ? (
-                <Navigate to={"/admin/dashboard"} />
-              ) : (
-                <LoginScreen />
-              )
+              <LoginRoute
+                token={token}
+                userType={userType}
+                enrol_status_id={enrol_status_id}
+                student_id={student_id}
+                emp_id={emp_id}
+              />
             }
           />
 

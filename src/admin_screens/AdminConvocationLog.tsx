@@ -1,13 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
-import {
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  MoreHorizontal,
-  Search,
-  Wifi,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, MoreHorizontal, Wifi } from "lucide-react";
 import { ApiClient } from "../utils/api";
 import type { ConvocationListProps } from "../constants/commonTypes";
 import type { RootState } from "../redux/store";
@@ -142,7 +135,7 @@ const AdminConvocationLog: React.FC<ConvocationListProps> = ({
   const { token } = useSelector((state: RootState) => state.authSlice);
   const client = new ApiClient();
   const [rows, setRows] = useState<ConvocationLogRow[]>(fallbackRows);
-  const [search, setSearch] = useState("");
+  const [search] = useState("");
   const [totalRecords, setTotalRecords] = useState(18);
   const [verifiedCount, setVerifiedCount] = useState(16);
   const [currentPage, setCurrentPage] = useState(1);
@@ -200,9 +193,7 @@ const AdminConvocationLog: React.FC<ConvocationListProps> = ({
   }, [rows, search]);
 
   const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
-  const startIndex = filteredRows.length
-    ? (currentPage - 1) * pageSize
-    : 0;
+  const startIndex = filteredRows.length ? (currentPage - 1) * pageSize : 0;
   const endIndex = Math.min(startIndex + pageSize, filteredRows.length);
   const visibleRows = filteredRows.slice(startIndex, endIndex);
   const pageNumbers = [1, 2, 3].filter((page) => page <= totalPages);
@@ -239,7 +230,7 @@ const AdminConvocationLog: React.FC<ConvocationListProps> = ({
         </section>
 
         <section className="mt-3 overflow-hidden rounded-[10px] border border-[#E0E4ED] bg-white">
-          <div className="min-h-[99px] px-4 py-4 sm:px-6 lg:px-9 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between border-b border-[#E0E4ED]">
+          {/* <div className="min-h-[99px] px-4 py-4 sm:px-6 lg:px-9 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between border-b border-[#E0E4ED]">
             <h2 className="text-[20px] font-semibold text-black">
               Student List
             </h2>
@@ -268,7 +259,7 @@ const AdminConvocationLog: React.FC<ConvocationListProps> = ({
                 </button>
               ))}
             </div>
-          </div>
+          </div> */}
 
           <div className="xl:hidden p-4 space-y-3">
             {visibleRows.map((row, index) => (
@@ -426,8 +417,7 @@ const AdminConvocationLog: React.FC<ConvocationListProps> = ({
               <span className="text-[#202124]">
                 {filteredRows.length ? startIndex + 1 : 0}-{endIndex}
               </span>{" "}
-              of <span className="text-[#202124]">{totalRecords}</span>{" "}
-              students
+              of <span className="text-[#202124]">{totalRecords}</span> students
             </p>
 
             <div className="flex flex-wrap items-center gap-3">

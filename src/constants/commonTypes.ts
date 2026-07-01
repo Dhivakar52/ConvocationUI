@@ -28,6 +28,7 @@ type T_SIDENAV = {
   title: string;
   path: string;
   onClick: () => void;
+  children?: T_SIDENAV[];
 };
 const USER_TYPE = {
   admin: "admin",

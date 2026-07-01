@@ -1,10 +1,9 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   ChevronLeft,
   ChevronRight,
-  Filter,
   MoreHorizontal,
-  Search,
 } from "lucide-react";
 
 interface ConvocationStudent {
@@ -155,9 +154,14 @@ const Pill = ({
 };
 
 const ConvacationScreen: React.FC = () => {
-  const [search, setSearch] = useState("");
+  const [searchParams] = useSearchParams();
+  const search = searchParams.get("convocationSearch") ?? "";
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search]);
 
   const filteredStudents = useMemo(() => {
     if (!search.trim()) return students;
@@ -212,34 +216,6 @@ const ConvacationScreen: React.FC = () => {
           </section>
 
           <section className="overflow-hidden rounded-[10px] border border-[#E0E4ED] bg-white">
-            <div className="min-h-[99px] px-4 py-4 sm:px-6 lg:px-9 flex flex-col gap-4 md:flex-row md:items-center md:justify-between border-b border-[#E0E4ED]">
-              <h2 className="text-[20px] font-semibold text-black">
-                Student List
-              </h2>
-              <div className="w-full md:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                <label className="h-[48px] w-full sm:w-[292px] rounded-[7px] border border-[#CCD3E1] px-4 flex items-center gap-3 text-[#7A8499]">
-                  <Search size={24} strokeWidth={2} />
-                  <input
-                    value={search}
-                    onChange={(event) => {
-                      setSearch(event.target.value);
-                      setCurrentPage(1);
-                    }}
-                    className="h-full w-full bg-transparent text-[16px] text-black outline-none placeholder:text-[#7A8499]"
-                    placeholder="Search Student..."
-                    type="text"
-                  />
-                </label>
-                <button
-                  type="button"
-                  className="h-[48px] rounded-[7px] border border-[#CCD3E1] bg-white px-5 flex items-center gap-3 text-[16px] text-[#111827]"
-                >
-                  <Filter size={24} strokeWidth={2.2} />
-                  Filter
-                </button>
-              </div>
-            </div>
-
             <div className="xl:hidden p-4 space-y-3">
               {visibleStudents.map((student) => (
                 <div

@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronLeft,
   Download,
+  Filter,
   LogOut,
   Search,
 } from "lucide-react";
@@ -37,6 +38,10 @@ const DashboardNavbarView = ({
     location.pathname === "/student/dashboard/attendance-summary";
   const isAdminStudentInfo =
     location.pathname === "/admin/dashboard/studentInfo";
+  const isAdminConvocation =
+    location.pathname === "/admin/dashboard/convocation";
+  const isAdminConvocationLog =
+    location.pathname === "/admin/dashboard/convocation-log";
   const isFacultyDashboard = location.pathname === "/faculty/dashboard";
   const isFacultyDataStructure =
     location.pathname === "/faculty/dashboard/data-structure";
@@ -44,8 +49,11 @@ const DashboardNavbarView = ({
     location.pathname === "/faculty/dashboard/weekly-attendance";
   const selectedDate = searchParams.get("attendanceDate");
   const studentSearch = searchParams.get("studentSearch") ?? "";
+  const convocationSearch = searchParams.get("convocationSearch") ?? "";
+  const convocationLogSearch = searchParams.get("convocationLogSearch") ?? "";
   const weeklyFrom =
-    searchParams.get("weeklyFrom") ?? dayjs().startOf("week").format("YYYY-MM-DD");
+    searchParams.get("weeklyFrom") ??
+    dayjs().startOf("week").format("YYYY-MM-DD");
   const weeklyTo =
     searchParams.get("weeklyTo") ?? dayjs().endOf("week").format("YYYY-MM-DD");
   const classDate = searchParams.get("classDate") ?? "";
@@ -135,6 +143,7 @@ const DashboardNavbarView = ({
           </div>
 
           <button
+            onClick={handleLogout}
             type="button"
             className="flex h-[42px] items-center gap-3 rounded-[7px] border border-[#CCD3E1] bg-white px-4 text-[15px] font-semibold text-[#111827]"
           >
@@ -260,6 +269,103 @@ const DashboardNavbarView = ({
               <Download size={20} strokeWidth={2.4} />
               Export
             </button>
+          </div>
+        </section>
+      )}
+
+      {isAdminConvocation && (
+        <section
+          className="flex w-full items-center justify-between gap-4"
+          style={{
+            paddingLeft: isSidebarOpen
+              ? "calc(17% + 20px)"
+              : "calc(5.2% + 20px)",
+            transition: "padding-left 200ms ease-in-out",
+          }}
+        >
+          <h1 className="text-[21px] font-semibold leading-tight text-[#080B12]">
+            Student List
+          </h1>
+
+          <div className="flex items-center gap-3">
+            <label className="flex h-[42px] w-[300px] items-center gap-3 rounded-[7px] border border-[#CCD3E1] bg-white px-4 text-[#8E96AA]">
+              <Search size={20} strokeWidth={2.2} />
+              <input
+                value={convocationSearch}
+                onChange={(event) => {
+                  const nextParams = new URLSearchParams(searchParams);
+                  const value = event.target.value;
+
+                  if (value) {
+                    nextParams.set("convocationSearch", value);
+                  } else {
+                    nextParams.delete("convocationSearch");
+                  }
+
+                  setSearchParams(nextParams);
+                }}
+                type="text"
+                placeholder="Search Student..."
+                className="h-full w-full bg-transparent text-[15px] text-[#111827] outline-none placeholder:text-[#8E96AA]"
+              />
+            </label>
+            <button
+              type="button"
+              className="flex h-[42px] items-center gap-2 rounded-[7px] border border-[#CCD3E1] bg-white px-4 text-[15px] font-semibold text-[#111827]"
+            >
+              <Filter size={20} strokeWidth={2.2} />
+              Filter
+            </button>
+          </div>
+        </section>
+      )}
+
+      {isAdminConvocationLog && (
+        <section
+          className="flex w-full items-center justify-between gap-4"
+          style={{
+            paddingLeft: isSidebarOpen
+              ? "calc(17% + 20px)"
+              : "calc(5.2% + 20px)",
+            transition: "padding-left 200ms ease-in-out",
+          }}
+        >
+          <h1 className="text-[21px] font-semibold leading-tight text-[#080B12]">
+            Student List
+          </h1>
+
+          <div className="flex items-center gap-3">
+            <label className="flex h-[42px] w-[300px] items-center gap-3 rounded-[7px] border border-[#CCD3E1] bg-white px-4 text-[#8E96AA]">
+              <Search size={20} strokeWidth={2.2} />
+              <input
+                value={convocationLogSearch}
+                onChange={(event) => {
+                  const nextParams = new URLSearchParams(searchParams);
+                  const value = event.target.value;
+
+                  if (value) {
+                    nextParams.set("convocationLogSearch", value);
+                  } else {
+                    nextParams.delete("convocationLogSearch");
+                  }
+
+                  setSearchParams(nextParams);
+                }}
+                type="text"
+                placeholder="Search Student..."
+                className="h-full w-full bg-transparent text-[15px] text-[#111827] outline-none placeholder:text-[#8E96AA]"
+              />
+            </label>
+            {["All Gate", "All Status"].map((label) => (
+              <button
+                type="button"
+                key={label}
+                className="flex h-[42px] min-w-[148px] items-center justify-between gap-4 rounded-[7px] border border-[#CCD3E1] bg-white px-4 text-[15px] font-semibold text-[#111827]"
+              >
+                {label}
+                <ChevronDown size={18} strokeWidth={2} />
+              </button>
+            ))}
           </div>
         </section>
       )}

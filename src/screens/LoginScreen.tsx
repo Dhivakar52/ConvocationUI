@@ -5,13 +5,10 @@ import { LockIcon, UserIcon } from "../assets/icons";
 import MainLogo from "../assets/image_icons/loginIcon.png";
 import InputField from "../components/field/InputField";
 import ButtonField from "../components/field/ButtonField";
-import { useNavigate } from "react-router-dom";
 import { useState } from "react";
-import { ApiClient, redirect_url } from "../utils/api";
+import { ApiClient } from "../utils/api";
 import { useDispatch } from "react-redux";
 import { setUser } from "../redux/userSlice";
-import { v4 as uuidv4 } from "uuid";
-import { v1 as uuidv1 } from "uuid";
 // import type { RootState } from "../redux/store";
 
 // type T_PAYLOAD = {
@@ -23,7 +20,6 @@ import { v1 as uuidv1 } from "uuid";
 
 const LoginScreen = () => {
   const dispatch = useDispatch();
-  const navigate = useNavigate();
   // const { authSlice } = useSelector((state: RootState) => state);
   const [userDetails, setUserDetails] = useState<{
     userName: string;
@@ -38,7 +34,6 @@ const LoginScreen = () => {
     faculty: boolean;
   }>({ admin: false, student: true, faculty: false });
   const [isPasswordShow, setIsPasswordShow] = useState<boolean>(true);
-  const baseRedirectUrl = redirect_url({ type: "old" });
 
   const loginInputClass =
     "h-12 md:h-11 text-[14px] w-full rounded-[10px] px-12 font-dm-sans focus:outline-none text-gray-600 border border-custom-gray placeholder:text-gray-400";
@@ -131,17 +126,7 @@ const LoginScreen = () => {
             enrol_status_id: response?.enrol_status_id ?? 0,
           };
           dispatch(setUser(response));
-          if (
-            Number(response?.enrol_status_id) < 2 ||
-            response?.enrol_status_id == null
-          ) {
-            let RDUrl = `https://idv-authserver.dev-quantum.necdp.com/realms/c771c314-6795-4e4b-b667-b25609b10352/protocol/openid-connect/auth?client_id=srmtnt&redirect_uri=${baseRedirectUrl}&response_type=code&scope=openid%20profile%20id_verification&state=${uuidv4()}&nonce=${uuidv1()}&login_hint=${response?.student_id}`;
-            window.location.href = RDUrl;
-          } else if (Number(response?.enrol_status_id) === 2) {
-            navigate("/stepper/success");
-          } else if (Number(response?.enrol_status_id) > 2) {
-            navigate("/student/dashboard");
-          }
+
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
         } catch (error: any) {
           setLoader(false);
@@ -178,7 +163,6 @@ const LoginScreen = () => {
           enrol_status_id: response?.enrol_status_id ?? 0,
         };
         dispatch(setUser(response));
-        navigate("/admin/dashboard");
       } else if (logintype?.faculty) {
         try {
           let response = await client.login(
@@ -214,9 +198,7 @@ const LoginScreen = () => {
               enrol_status_id: response?.enrol_status_id ?? 0,
             };
             dispatch(setUser(response));
-            let RDUrl = `https://idv-authserver.dev-quantum.necdp.com/realms/c771c314-6795-4e4b-b667-b25609b10352/protocol/openid-connect/auth?client_id=srmtnt&redirect_uri=${baseRedirectUrl}&response_type=code&scope=openid%20profile%20id_verification&state=${uuidv4()}&nonce=${uuidv1()}&login_hint=${response?.emp_id}`;
-            window.location.href = RDUrl;
-          } else {
+          } else if (Number(response?.enrol_status_id) >= 2) {
             const cleanBase64 = response?.photo?.replace(/\s/g, "");
             response = {
               ...response,
@@ -227,7 +209,6 @@ const LoginScreen = () => {
               enrol_status_id: response?.enrol_status_id ?? 0,
             };
             dispatch(setUser(response));
-            navigate("/faculty/dashboard");
           }
 
           // if (
@@ -348,20 +329,20 @@ const LoginScreen = () => {
             <label className="font-dm-sans opacity-60 font-thin flex items-center gap-1">
               <input
                 type="radio"
-                checked={logintype.admin}
-                onChange={(e) => handleTypeSelect(e)}
-                value={"admin"}
-              />
-              Admin
-            </label>
-            <label className="font-dm-sans opacity-60 font-thin flex items-center gap-1">
-              <input
-                type="radio"
                 checked={logintype.faculty}
                 onChange={(e) => handleTypeSelect(e)}
                 value={"faculty"}
               />
               Faculty
+            </label>
+            <label className="font-dm-sans opacity-60 font-thin flex items-center gap-1">
+              <input
+                type="radio"
+                checked={logintype.admin}
+                onChange={(e) => handleTypeSelect(e)}
+                value={"admin"}
+              />
+              Admin
             </label>
           </div>
 
