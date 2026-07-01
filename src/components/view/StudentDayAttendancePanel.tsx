@@ -88,7 +88,7 @@ const StudentDayAttendancePanel = ({
       icon: UsersRound,
     },
     {
-      label: "Classes Attended",
+      label: "Present",
       value: summary?.total_present ?? 0,
       border: "border-t-[#1557a7]",
       text: "text-[#1557a7]",
@@ -97,7 +97,16 @@ const StudentDayAttendancePanel = ({
       icon: Activity,
     },
     {
-      label: "Classes Missed",
+      label: "Late",
+      value: summary?.total_late ?? 0,
+      border: "border-t-[#d97706]", // Changed to amber/orange
+      text: "text-[#b45309]", // Changed to amber/dark orange
+      iconBg: "bg-[#fffbeb]", // Changed to amber light background
+      iconColor: "#d97706",
+      icon: CalendarX2,
+    },
+    {
+      label: "Absent",
       value: summary?.total_absent ?? 0,
       border: "border-t-[#e11d48]",
       text: "text-[#e11d48]",
@@ -105,11 +114,23 @@ const StudentDayAttendancePanel = ({
       iconColor: "#e11d48",
       icon: CalendarX2,
     },
+
+    {
+      label: "Total Duration",
+      value: summary?.total_spent_duration?.length
+        ? summary.total_spent_duration
+        : "0 hour 0 min",
+      border: "border-t-[#059669]", // Changed to emerald/green
+      text: "text-[#065f46]", // Changed to emerald dark
+      iconBg: "bg-[#ecfdf5]", // Changed to emerald light background
+      iconColor: "#059669",
+      icon: CalendarX2,
+    },
   ];
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-[1fr_1fr_1fr_1fr_1fr_1fr] gap-4 md:grid-cols-[1fr_1fr_1fr_1fr_1fr_1fr]  xl:grid-cols-[1fr_1fr_1fr_1fr_1fr_1fr] ">
         {cards.map((card) => {
           const Icon = card.icon;
           return (

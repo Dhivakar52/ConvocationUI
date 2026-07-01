@@ -10,6 +10,8 @@
   --color-text-gray: #888888;
   --color-table-hover: #eff6ff;
   --table-header-color: #e1efff;
+  --table-font-size: 14px;
+  --table-text-color: #202124;
 }
 * {
   box-sizing: border-box;
@@ -140,4 +142,15 @@ body::-webkit-scrollbar {
 }
 .custom-table .ant-table-thead > tr > th {
   background-color: var(--table-header-color) !important;
+}
+
+table th,
+table td,
+.ant-table-wrapper .ant-table,
+.ant-table-wrapper .ant-table-thead > tr > th,
+.ant-table-wrapper .ant-table-tbody > tr > td,
+.ant-table-wrapper .ant-pagination {
+  color: var(--table-text-color) !important;
+  font-family: "DM Sans", sans-serif !important;
+  font-size: var(--table-font-size) !important;
 }

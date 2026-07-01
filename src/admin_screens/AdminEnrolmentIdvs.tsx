@@ -9,6 +9,7 @@ import {
   X,
   Check,
 } from "lucide-react";
+import { Drawer } from "antd";
 import { ApiClient } from "../utils/api";
 import type { RootState } from "../redux/store";
 
@@ -25,7 +26,30 @@ interface StudentData {
   degree: string;
   program: string;
   callback_credential: string | null;
-  mdoc_credential: string | null;
+  mdoc_credential:
+    | string
+    | Array<{
+        credentials?: string;
+      }>
+    | null;
+}
+
+interface MdocCredentialData {
+  portrait?: string;
+  given_name?: string;
+  family_name?: string;
+  student_id?: string;
+  program?: string;
+  issue_date?: string;
+  academic_year?: string;
+  gender?: string;
+  date_of_birth?: string;
+  address?: string;
+  city?: string;
+  campus?: string;
+  degree?: string;
+  registration_no?: string;
+  graduation_type?: string;
 }
 
 interface StudentDataResponse {
@@ -143,6 +167,40 @@ const formatStudentId = (student: StudentData) =>
   student?.enrollment_no ||
   `SRM${String(student?.student_id ?? "").padStart(3, "0")}`;
 
+const staticMdocDetail: MdocCredentialData = {
+  given_name: "Nithish",
+  family_name: "Raj",
+  student_id: "CT-2026-001",
+  program: "B.Tech Computer Science and Engineering",
+  issue_date: "2026-01-15",
+  academic_year: "2025-2026",
+  gender: "Male",
+  date_of_birth: "2004-08-12",
+  address: "SRM Nagar, Kattankulathur, Chengalpattu",
+  city: "Chennai",
+  campus: "Main Campus",
+  degree: "Computer Science",
+  registration_no: "RA2211003010001",
+  graduation_type: "Undergraduate",
+};
+
+const mdocDetailRows = [
+  ["Given name", staticMdocDetail.given_name],
+  ["Family name", staticMdocDetail.family_name],
+  ["Student ID", staticMdocDetail.student_id],
+  ["Program", staticMdocDetail.program],
+  ["Issue date", staticMdocDetail.issue_date],
+  ["Academic year", staticMdocDetail.academic_year],
+  ["Gender", staticMdocDetail.gender],
+  ["Date of birth", staticMdocDetail.date_of_birth],
+  ["Degree", staticMdocDetail.degree],
+  ["Campus", staticMdocDetail.campus],
+  ["City", staticMdocDetail.city],
+  ["Registration no", staticMdocDetail.registration_no],
+  ["Graduation type", staticMdocDetail.graduation_type],
+  ["Address", staticMdocDetail.address],
+];
+
 const getStatusClass = (status: EnrolmentIdvsData["status"]) => {
   switch (status) {
     case "Pending":
@@ -242,6 +300,15 @@ const AdminEnrolmentIdvs = () => {
   });
   const filterMenuRef = useRef<HTMLDivElement>(null);
   const filterButtonRef = useRef<HTMLButtonElement>(null);
+  const [selectedMdocStudent, setSelectedMdocStudent] = useState<string>("");
+
+  const openMdocDrawer = (row: EnrolmentIdvsData) => {
+    setSelectedMdocStudent(row.name);
+  };
+
+  const closeMdocDrawer = () => {
+    setSelectedMdocStudent("");
+  };
 
   const getEnrolmentIdvsDetail = async () => {
     try {
@@ -597,10 +664,14 @@ const AdminEnrolmentIdvs = () => {
                       <p className="text-xs uppercase text-[#747782]">
                         Document
                       </p>
-                      <p className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openMdocDrawer(row)}
+                        className="flex items-center gap-2 text-left text-[#2459D6] hover:text-[#174BD2]"
+                      >
                         <IdCard size={18} strokeWidth={1.9} />
-                        {row.documentType}
-                      </p>
+                        mDoc
+                      </button>
                     </span>
                   </div>
                 </div>
@@ -666,11 +737,14 @@ const AdminEnrolmentIdvs = () => {
                           {row.status}
                         </span>
                       </span>
-                      <span className="min-w-0 flex items-center gap-2 text-[#666666]">
+                      <button
+                        type="button"
+                        onClick={() => openMdocDrawer(row)}
+                        className="min-w-0 flex items-center gap-2 text-[#2459D6] hover:text-[#174BD2]"
+                      >
                         <IdCard size={20} strokeWidth={1.9} />
-                        {/* <span className="truncate">{row.documentType}</span> */}
                         <span className="truncate">mDoc</span>
-                      </span>
+                      </button>
                     </div>
                   );
                 })
@@ -751,6 +825,49 @@ const AdminEnrolmentIdvs = () => {
           </div>
         </div>
       </section>
+
+      <Drawer
+        title={`${selectedMdocStudent || "Student"} mDoc Detail`}
+        placement="right"
+        width={480}
+        open={Boolean(selectedMdocStudent)}
+        onClose={closeMdocDrawer}
+      >
+        <section className="rounded-[12px] border border-[#E0E4ED] bg-white p-5">
+          <div className="flex flex-col gap-4 border-b border-[#EAECEF] pb-5 sm:flex-row sm:items-center">
+            <div className="flex h-[96px] w-[86px] shrink-0 items-center justify-center rounded-[10px] bg-[#EAF0FF] text-[24px] font-semibold text-[#2459D6]">
+              NR
+            </div>
+            <div className="min-w-0">
+              <span className="inline-flex rounded-[6px] bg-[#2459D6] px-2.5 py-1 text-xs font-semibold text-white">
+                mDoc
+              </span>
+              <h2 className="mt-3 text-[20px] font-semibold text-[#202124]">
+                SRM Student ID Credential
+              </h2>
+              <p className="mt-1 text-sm text-[#697386]">
+                Static sample credential detail
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {mdocDetailRows.map(([label, value]) => (
+              <div
+                key={label}
+                className={label === "Address" ? "sm:col-span-2" : ""}
+              >
+                <p className="text-xs font-medium uppercase text-[#747782]">
+                  {label}
+                </p>
+                <p className="mt-1 break-words text-sm font-medium text-[#202124]">
+                  {value ?? "-:-"}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+      </Drawer>
     </div>
   );
 };

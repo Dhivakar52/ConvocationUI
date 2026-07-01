@@ -3,6 +3,9 @@ import { Drawer } from "antd";
 import PeopleIcon from "../../assets/icons/PeopleIcon";
 import type { AttendancePerDate } from "../../constants/FacultyAttendanceType";
 import { RxHamburgerMenu } from "react-icons/rx";
+import { Link } from "react-router-dom";
+import { useSelector } from "react-redux";
+import type { RootState } from "../../redux/store";
 
 const getStatusColor = (status: string) =>
   status === "Present"
@@ -16,6 +19,7 @@ const AttendanceTable: React.FC<{ data: AttendancePerDate[] }> = ({ data }) => {
   const [selectedDate, setSelectedDate] = useState<AttendancePerDate | null>(
     null,
   );
+  const { emp_id } = useSelector((state: RootState) => state.authSlice);
 
   const filteredData = data.filter((item) =>
     [
@@ -241,8 +245,12 @@ const AttendanceTable: React.FC<{ data: AttendancePerDate[] }> = ({ data }) => {
 
                       <p className="mt-1 text-xs text-gray-500">
                         Section - {period.section} | Room - {period.room_no} |{" "}
-                        {period.start_time?.slice(0, 5)} -{" "}
-                        {period.end_time?.slice(0, 5)}
+                        <Link
+                          to={`/faculty/dashboard/data-structure?ProfessorId=${emp_id}&Date=${selectedDate.attendance_date}&CourseId=227&SemesterId=1&SecId=10`}
+                        >
+                          {period.start_time?.slice(0, 5)} -{" "}
+                          {period.end_time?.slice(0, 5)}
+                        </Link>
                       </p>
                     </td>
                     <td className="whitespace-nowrap px-3 py-3 text-sm text-gray-600">

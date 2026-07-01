@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
-import { ChevronLeft, ChevronRight, MoreHorizontal, Wifi } from "lucide-react";
+import { Drawer } from "antd";
+import { ChevronLeft, ChevronRight, MoreHorizontal } from "lucide-react";
 import { ApiClient } from "../utils/api";
 import type { ConvocationListProps } from "../constants/commonTypes";
 import type { RootState } from "../redux/store";
@@ -34,43 +35,7 @@ const fallbackRows: ConvocationLogRow[] = [
     logId: "LOG-2001",
     netId: "NET-ARK-001",
     name: "Arun Kumar",
-    department: "CSE",
-    gate: "Gate A",
-    timestamp: "2026-05-20 09:12:34",
-    status: "Verified",
-  },
-  {
-    logId: "LOG-2001",
-    netId: "NET-ARK-001",
-    name: "Arun Kumar",
-    department: "EEE",
-    gate: "Gate A",
-    timestamp: "2026-05-20 09:12:34",
-    status: "Verified",
-  },
-  {
-    logId: "LOG-2001",
-    netId: "NET-ARK-001",
-    name: "Arun Kumar",
-    department: "Mechanical",
-    gate: "Gate A",
-    timestamp: "2026-05-20 09:12:34",
-    status: "Pending",
-  },
-  {
-    logId: "LOG-2001",
-    netId: "NET-ARK-001",
-    name: "Arun Kumar",
-    department: "IT",
-    gate: "Gate A",
-    timestamp: "2026-05-20 09:12:34",
-    status: "Verified",
-  },
-  {
-    logId: "LOG-2001",
-    netId: "NET-ARK-001",
-    name: "Arun Kumar",
-    department: "Civil",
+    department: "B.Tech",
     gate: "Gate A",
     timestamp: "2026-05-20 09:12:34",
     status: "Verified",
@@ -88,16 +53,7 @@ const fallbackRows: ConvocationLogRow[] = [
     logId: "LOG-2001",
     netId: "NET-ARK-001",
     name: "Arun Kumar",
-    department: "CSE",
-    gate: "Gate A",
-    timestamp: "2026-05-20 09:12:34",
-    status: "Verified",
-  },
-  {
-    logId: "LOG-2001",
-    netId: "NET-ARK-001",
-    name: "Arun Kumar",
-    department: "Biotechnology",
+    department: "B.Tech",
     gate: "Gate A",
     timestamp: "2026-05-20 09:12:34",
     status: "Pending",
@@ -106,7 +62,7 @@ const fallbackRows: ConvocationLogRow[] = [
     logId: "LOG-2001",
     netId: "NET-ARK-001",
     name: "Arun Kumar",
-    department: "CSE",
+    department: "MBA",
     gate: "Gate A",
     timestamp: "2026-05-20 09:12:34",
     status: "Verified",
@@ -115,7 +71,52 @@ const fallbackRows: ConvocationLogRow[] = [
     logId: "LOG-2001",
     netId: "NET-ARK-001",
     name: "Arun Kumar",
-    department: "CSE",
+    department: "B.Tech",
+    gate: "Gate A",
+    timestamp: "2026-05-20 09:12:34",
+    status: "Verified",
+  },
+  {
+    logId: "LOG-2001",
+    netId: "NET-ARK-001",
+    name: "Arun Kumar",
+    department: "MBA",
+    gate: "Gate A",
+    timestamp: "2026-05-20 09:12:34",
+    status: "Verified",
+  },
+  {
+    logId: "LOG-2001",
+    netId: "NET-ARK-001",
+    name: "Arun Kumar",
+    department: "B.Tech",
+    gate: "Gate A",
+    timestamp: "2026-05-20 09:12:34",
+    status: "Verified",
+  },
+  {
+    logId: "LOG-2001",
+    netId: "NET-ARK-001",
+    name: "Arun Kumar",
+    department: "MBA",
+    gate: "Gate A",
+    timestamp: "2026-05-20 09:12:34",
+    status: "Pending",
+  },
+  {
+    logId: "LOG-2001",
+    netId: "NET-ARK-001",
+    name: "Arun Kumar",
+    department: "B.Tech",
+    gate: "Gate A",
+    timestamp: "2026-05-20 09:12:34",
+    status: "Verified",
+  },
+  {
+    logId: "LOG-2001",
+    netId: "NET-ARK-001",
+    name: "Arun Kumar",
+    department: "MBA",
     gate: "Gate A",
     timestamp: "2026-05-20 09:12:34",
     status: "Verified",
@@ -123,6 +124,21 @@ const fallbackRows: ConvocationLogRow[] = [
 ];
 
 const initials = ["SK", "RA", "MO", "MA", "SR", "SK", "MA", "MA", "AS", "SR"];
+const departments = ["B.Tech", "MBA"];
+const dummyLogDetails = [
+  ["Student ID", "CT-2026-001"],
+  ["Student Name", "Nithish Raj"],
+  ["Department", "B.Tech"],
+  ["Program", "Computer Science and Engineering"],
+  ["Gate", "Gate A"],
+  ["Seat No", "A-24"],
+  ["Bay No", "B2"],
+  ["Verified By", "Admin Officer"],
+  ["Verified Time", "2026-05-20 09:12:34"],
+  ["Status", "Verified"],
+];
+
+const getDepartment = (index: number) => departments[index % departments.length];
 
 const getStatusFromApi = (status?: string): ConvocationLogRow["status"] =>
   status?.toLowerCase() === "success" || status?.toLowerCase() === "verified"
@@ -136,9 +152,10 @@ const AdminConvocationLog: React.FC<ConvocationListProps> = ({
   const client = new ApiClient();
   const [rows, setRows] = useState<ConvocationLogRow[]>(fallbackRows);
   const [search] = useState("");
-  const [totalRecords, setTotalRecords] = useState(18);
-  const [verifiedCount, setVerifiedCount] = useState(16);
   const [currentPage, setCurrentPage] = useState(1);
+  const [selectedLog, setSelectedLog] = useState<ConvocationLogRow | null>(
+    null,
+  );
   const pageSize = 10;
 
   const getConvocationData = async () => {
@@ -155,7 +172,7 @@ const AdminConvocationLog: React.FC<ConvocationListProps> = ({
             logId: item?.student_id ? `LOG-${item.student_id}` : fallback.logId,
             netId: item?.net_id ?? fallback.netId,
             name: item?.person_name ?? fallback.name,
-            department: item?.degree ?? fallback.department,
+            department: getDepartment(index),
             gate: item?.edge_name?.trim() || fallback.gate,
             timestamp: item?.verified_time ?? fallback.timestamp,
             status: getStatusFromApi(item?.verified),
@@ -164,10 +181,6 @@ const AdminConvocationLog: React.FC<ConvocationListProps> = ({
 
       if (mapped.length) {
         setRows(mapped);
-        setTotalRecords(response?.total_records ?? mapped.length);
-        setVerifiedCount(
-          mapped.filter((row) => row.status === "Verified").length,
-        );
       }
     } catch (error) {
       console.log(error);
@@ -197,31 +210,37 @@ const AdminConvocationLog: React.FC<ConvocationListProps> = ({
   const endIndex = Math.min(startIndex + pageSize, filteredRows.length);
   const visibleRows = filteredRows.slice(startIndex, endIndex);
   const pageNumbers = [1, 2, 3].filter((page) => page <= totalPages);
-  const failedCount = Math.max(0, totalRecords - verifiedCount);
+  const totalLogs = filteredRows.length;
+  const verifiedCount = filteredRows.filter(
+    (row) => row.status === "Verified",
+  ).length;
+  const failedCount = filteredRows.filter(
+    (row) => row.status !== "Verified",
+  ).length;
 
   return (
     <div className={`h-full bg-silver-bg p-2 sm:p-3 ${className}`}>
       <section className="w-full h-full overflow-auto bg-[#F5F5F8]">
-        <section className="min-h-[134px] overflow-hidden rounded-[9px] bg-[#174BD2] flex flex-col gap-5 p-5 sm:p-7 lg:flex-row lg:items-center lg:justify-between lg:px-10 text-white">
-          <div className="w-full lg:w-[430px] lg:self-stretch lg:py-7 lg:bg-[radial-gradient(circle_at_left_center,rgba(12,48,169,0.88)_0,rgba(12,48,169,0.88)_55%,transparent_56%)]">
+        <section className="overflow-hidden rounded-[9px] bg-[#174BD2] flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-center lg:gap-7 lg:px-8 text-white">
+          <div className="w-full lg:w-[320px]">
             <h2 className="text-[20px] font-semibold">Convocation</h2>
-            <p className="mt-3 max-w-[350px] text-[16px] leading-6 text-[#CFDCFF]">
+            <p className="mt-2 max-w-[260px] text-[16px] leading-6 text-[#CFDCFF]">
               Track registration, fee, seat allocation and attendance for
               convocation
             </p>
           </div>
-          <div className="grid w-full grid-cols-1 sm:grid-cols-3 lg:w-auto gap-3">
+          <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-3 lg:flex-1">
             {[
-              [totalRecords.toString(), "Total Logs"],
+              [totalLogs.toString(), "Total Logs"],
               [verifiedCount.toString(), "Verified"],
               [failedCount.toString(), "Failed"],
             ].map(([value, label]) => (
               <div
                 key={label}
-                className="min-h-[90px] rounded-[18px] border border-white/25 bg-white/5 px-7 flex flex-col items-center justify-center lg:min-w-[148px]"
+                className="min-h-[78px] rounded-[14px] border border-white/25 bg-white/5 px-4 flex flex-col items-center justify-center"
               >
                 <h3 className="text-[20px] font-semibold">{value}</h3>
-                <p className="text-[16px] text-[#CFDCFF] whitespace-nowrap">
+                <p className="text-center text-[15px] text-[#CFDCFF]">
                   {label}
                 </p>
               </div>
@@ -279,6 +298,7 @@ const AdminConvocationLog: React.FC<ConvocationListProps> = ({
                   </span>
                   <button
                     type="button"
+                    onClick={() => setSelectedLog(row)}
                     className="h-[42px] w-[44px] shrink-0 rounded-[7px] border border-[#CCD3E1] bg-white flex items-center justify-center text-[#747782]"
                   >
                     <MoreHorizontal size={27} strokeWidth={2.4} />
@@ -300,7 +320,6 @@ const AdminConvocationLog: React.FC<ConvocationListProps> = ({
                   <span>
                     <p className="text-xs uppercase text-[#747782]">Gate</p>
                     <span className="inline-flex h-[34px] items-center gap-2 rounded-full bg-[#DFF8ED] px-4 text-sm font-semibold text-[#00956B]">
-                      <Wifi size={18} strokeWidth={2.2} />
                       {row.gate}
                     </span>
                   </span>
@@ -370,11 +389,6 @@ const AdminConvocationLog: React.FC<ConvocationListProps> = ({
                     </span>
                     <span className="min-w-0">
                       <span className="inline-flex h-[34px] max-w-full items-center gap-2 rounded-full bg-[#DFF8ED] px-4 text-sm font-semibold text-[#00956B]">
-                        <Wifi
-                          className="shrink-0"
-                          size={18}
-                          strokeWidth={2.2}
-                        />
                         <span className="truncate">{row.gate}</span>
                       </span>
                     </span>
@@ -400,6 +414,7 @@ const AdminConvocationLog: React.FC<ConvocationListProps> = ({
                     <span className="flex justify-end">
                       <button
                         type="button"
+                        onClick={() => setSelectedLog(row)}
                         className="h-[42px] w-[44px] rounded-[7px] border border-[#CCD3E1] bg-white flex items-center justify-center text-[#747782]"
                       >
                         <MoreHorizontal size={27} strokeWidth={2.4} />
@@ -417,7 +432,8 @@ const AdminConvocationLog: React.FC<ConvocationListProps> = ({
               <span className="text-[#202124]">
                 {filteredRows.length ? startIndex + 1 : 0}-{endIndex}
               </span>{" "}
-              of <span className="text-[#202124]">{totalRecords}</span> students
+              of <span className="text-[#202124]">{filteredRows.length}</span>{" "}
+              students
             </p>
 
             <div className="flex flex-wrap items-center gap-3">
@@ -469,6 +485,42 @@ const AdminConvocationLog: React.FC<ConvocationListProps> = ({
           </div>
         </section>
       </section>
+      <Drawer
+        title={`${selectedLog?.name ?? "Student"} Details`}
+        placement="right"
+        width={480}
+        open={Boolean(selectedLog)}
+        onClose={() => setSelectedLog(null)}
+      >
+        <section className="rounded-[12px] border border-[#E0E4ED] bg-white p-5">
+          <div className="flex items-center gap-4 border-b border-[#EAECEF] pb-5">
+            <div className="flex h-[64px] w-[64px] shrink-0 items-center justify-center rounded-full bg-[#EAF0FF] text-lg font-semibold text-[#2459D6]">
+              {selectedLog ? selectedLog.name.slice(0, 2).toUpperCase() : "ST"}
+            </div>
+            <div className="min-w-0">
+              <h2 className="truncate text-[18px] font-semibold text-[#202124]">
+                Convocation Log Detail
+              </h2>
+              <p className="mt-1 text-sm text-[#697386]">
+                Static sample attendance verification data
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {dummyLogDetails.map(([label, value]) => (
+              <div key={label}>
+                <p className="text-xs font-medium uppercase text-[#747782]">
+                  {label}
+                </p>
+                <p className="mt-1 break-words text-sm font-medium text-[#202124]">
+                  {value}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+      </Drawer>
     </div>
   );
 };

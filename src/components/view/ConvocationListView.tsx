@@ -2,22 +2,39 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useEffect, useState } from "react";
-import { Divider, Table, type TableProps } from "antd";
+import { Drawer, type TableProps } from "antd";
 import DropdownField from "../field/DropdownField";
 import TableWithHeaderView from "./TableWithHeaderView";
 import total from "../../assets/image_icons/total.png";
 import present from "../../assets/image_icons/present.png";
 import late from "../../assets/image_icons/late.png";
-import SideDrawer from "../models/SIdeDrawer";
 import type {
   ConvocationListProps,
   DataType,
 } from "../../constants/commonTypes";
 import { BurgerIcon } from "../../assets/icons";
-import { CloseOutlined } from "@ant-design/icons";
 import { ApiClient } from "../../utils/api";
 import { useSelector } from "react-redux";
 import type { RootState } from "../../redux/store";
+
+const departments = ["B.Tech", "MBA"];
+const dummyConvocationDetails = [
+  ["Student ID", "CT-2026-001"],
+  ["Student Name", "Nithish Raj"],
+  ["Department", "B.Tech"],
+  ["Program", "Computer Science and Engineering"],
+  ["Campus", "Main Campus"],
+  ["Guest Count", "2"],
+  ["Bay No", "B2"],
+  ["Seat No", "A-24"],
+  ["Registration Status", "Registered"],
+  ["Fees Status", "Paid"],
+  ["Attended", "Yes"],
+  ["Check-in Gate", "Gate A"],
+  ["Check-in Time", "2026-05-20 09:12:34"],
+];
+
+const getDepartment = (index: number) => departments[index % departments.length];
 
 // Main Component
 const ConvocationListView: React.FC<ConvocationListProps> = ({
@@ -205,10 +222,10 @@ const ConvocationListView: React.FC<ConvocationListProps> = ({
           : true;
         return filterdObject;
       })
-      ?.map((conv: any) => ({
+      ?.map((conv: any, index: number) => ({
         key: conv?.student_id?.toString() ?? "-",
         name: conv?.student_name ?? "-",
-        department: conv?.degree ?? "-",
+        department: getDepartment(index),
         id: conv?.student_id ?? "-",
         seat: conv?.seat_no ?? "-",
         campus: conv?.campus_name ?? "-",
@@ -337,125 +354,42 @@ const ConvocationListView: React.FC<ConvocationListProps> = ({
           FilterOptions={["Attended", "Unattended", "Clear"]}
         />
       </div>
-      {/* Student Details Modal */}
-      <div style={{ display: "none" }}>
-        <SideDrawer
-          open={isDrawerOpen}
-          setOpen={setIsDrawerOpen}
-          selectedData={selectedRow as DataType}
-          header={
-            <>
-              <div className="w-full flex justify-between items-center">
-                <h6 className="font-semibold">Student Details</h6>
-                <span
-                  className="cursor-pointer"
-                  onClick={() => setIsDrawerOpen(false)}
-                >
-                  <CloseOutlined />
-                </span>
-              </div>
-              <Divider
-                size="large"
-                styles={{ rail: { border: "1px solid #DADADA" } }}
-              />
-            </>
-          }
-          content={
-            <>
-              <div className="grid grid-cols-[1fr_1fr_1fr] gap-4">
-                <span>
-                  <label className="text-xs text-gray-500">Student ID</label>
-                  <p className="text-sm text-gray-900">
-                    {selectedRow?.data?.student_id}
-                  </p>
-                </span>
-                <span>
-                  <label className="text-xs text-gray-500">Name</label>
-                  <p className="text-sm text-gray-900">
-                    {selectedRow?.data?.student_name}
-                  </p>
-                </span>
-                <span>
-                  <label className="text-xs text-gray-500">Department</label>
-                  <p className="text-sm text-gray-900">
-                    {selectedRow?.data?.degree}
-                  </p>
-                </span>
-
-                <span>
-                  <label className="text-xs text-gray-500">
-                    Registration Status
-                  </label>
-                  <p className="text-sm text-gray-900 capitalize">
-                    {selectedRow?.data?.registered}
-                  </p>
-                </span>
-                <span>
-                  <label className="text-xs text-gray-500">Fees Status</label>
-                  <p className="text-sm text-gray-900">
-                    {selectedRow?.data?.paid?.toLowerCase() === "yes"
-                      ? "Paid"
-                      : "UnPaid"}
-                  </p>
-                </span>
-                <span>
-                  <label className="text-xs text-gray-500">Seat Number</label>
-                  <p className="text-sm text-gray-900">
-                    {selectedRow?.data?.seat_no}
-                  </p>
-                </span>
-              </div>
-              <Divider
-                size="large"
-                styles={{ rail: { border: "1px solid #DADADA" } }}
-              />
-              <h2 className="mb-2  text-md font-semibold text-blue-800">
-                Face Verification
+      <Drawer
+        title={`${selectedRow?.name ?? "Student"} Details`}
+        placement="right"
+        width={480}
+        open={isDrawerOpen}
+        onClose={() => setIsDrawerOpen(false)}
+      >
+        <section className="rounded-[12px] border border-[#E0E4ED] bg-white p-5">
+          <div className="flex items-center gap-4 border-b border-[#EAECEF] pb-5">
+            <div className="flex h-[64px] w-[64px] shrink-0 items-center justify-center rounded-full bg-[#EAF0FF] text-lg font-semibold text-[#2459D6]">
+              NR
+            </div>
+            <div className="min-w-0">
+              <h2 className="truncate text-[18px] font-semibold text-[#202124]">
+                Convocation Student Detail
               </h2>
-              <p className="text-[12px] my-2">Check-in-History</p>
-              <Table
-                pagination={false}
-                styles={{
-                  header: {
-                    cell: {
-                      border: "1px solid #DADADA",
-                      backgroundColor: "#fff",
-                      padding: "8px",
-                    },
-                  },
-                  body: {
-                    cell: {
-                      border: "1px solid #DADADA",
-                      backgroundColor: "#fff",
-                      padding: "8px",
-                      fontSize: "14px",
-                    },
-                  },
-                }}
-                columns={[
-                  {
-                    title: "Time",
-                    dataIndex: "time",
-                    render: (text) => <span className="text-sm">{text}</span>,
-                  },
-                  {
-                    title: "Gate",
-                    dataIndex: "gate",
-                    render: (text) => <span className="text-sm">{text}</span>,
-                  },
-                ]}
-                dataSource={selectedRow?.data?.attendance_logs?.map(
-                  (at, i) => ({
-                    key: i + 1,
-                    time: at?.time,
-                    gate: at?.edge_name,
-                  }),
-                )}
-              />
-            </>
-          }
-        />
-      </div>
+              <p className="mt-1 text-sm text-[#697386]">
+                Static sample convocation data
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {dummyConvocationDetails.map(([label, value]) => (
+              <div key={label}>
+                <p className="text-xs font-medium uppercase text-[#747782]">
+                  {label}
+                </p>
+                <p className="mt-1 break-words text-sm font-medium text-[#202124]">
+                  {value}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+      </Drawer>
     </>
   );
 };
