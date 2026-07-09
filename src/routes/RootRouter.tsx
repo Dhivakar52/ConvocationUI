@@ -55,7 +55,7 @@ const IdvRedirect: React.FC<{ loginHint?: string }> = ({ loginHint }) => {
   useEffect(() => {
     if (!loginHint) return;
 
-    const baseRedirectUrl = redirect_url({ type: "new" });
+    const baseRedirectUrl = redirect_url({ type: "old" });
     const redirectUrl = `${IDV_AUTH_URL}?client_id=srmcampus&redirect_uri=${baseRedirectUrl}&response_type=code&scope=openid%20profile%20id_verification&state=${uuidv4()}&nonce=${uuidv1()}&login_hint=${loginHint}`;
 
     window.location.href = redirectUrl;

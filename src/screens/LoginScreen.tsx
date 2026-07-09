@@ -2,13 +2,14 @@
 import logo from "../assets/images/SRM_LOGO.png";
 import nce from "../assets/images/nce.png";
 import { LockIcon, UserIcon } from "../assets/icons";
-import MainLogo from "../assets/image_icons/loginIcon.png";
 import InputField from "../components/field/InputField";
 import ButtonField from "../components/field/ButtonField";
 import { useState } from "react";
 import { ApiClient } from "../utils/api";
 import { useDispatch } from "react-redux";
 import { setUser } from "../redux/userSlice";
+import { COLOR } from "../utils/colors";
+import { ArrowRight, Fingerprint } from "lucide-react";
 // import type { RootState } from "../redux/store";
 
 // type T_PAYLOAD = {
@@ -36,41 +37,30 @@ const LoginScreen = () => {
   const [isPasswordShow, setIsPasswordShow] = useState<boolean>(true);
 
   const loginInputClass =
-    "h-12 md:h-11 text-[14px] w-full rounded-[10px] px-12 font-dm-sans focus:outline-none text-gray-600 border border-custom-gray placeholder:text-gray-400";
+    "h-10 sm:h-[46px] text-[13px] sm:text-[14px] w-full rounded-[9px] px-10 sm:px-12 font-dm-sans focus:outline-none text-[#4f566b] border border-[#e4e4e4] placeholder:text-[#596074] shadow-[0_0_0_1px_rgba(0,0,0,0.02)]";
   const loginButtonClass =
-    "h-12 md:h-9 text-[16px] md:text-[14px] w-full rounded-[5px] text-white focus:outline-none px-12 font-dm-sans cursor-pointer btn-click bg-dark-blue";
+    "h-10 sm:h-[46px] text-[14px] sm:text-[16px] w-full rounded-[9px] text-white focus:outline-none px-10 font-dm-sans font-bold cursor-pointer btn-click bg-[#0a3c83] shadow-[0_8px_14px_rgba(0,69,143,0.18)]";
   const loginButtonDisabledClass =
-    "h-12 md:h-9 text-[16px] md:text-[14px] w-full rounded-[5px] text-white focus:outline-none px-12 font-dm-sans cursor-not-allowed bg-dark-blue opacity-70";
+    "h-10 sm:h-[46px] text-[14px] sm:text-[16px] w-full rounded-[9px] text-white focus:outline-none px-10 font-dm-sans font-bold cursor-not-allowed bg-[#0a3c83] opacity-70";
 
-  const handleTypeSelect = (
-    e: React.ChangeEvent<HTMLInputElement, HTMLInputElement>,
-  ) => {
+  const handleTypeSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.checked && e.target.value === "admin") {
-      setLoginType((prv) => {
-        return {
-          ...prv,
-          admin: true,
-          student: false,
-          faculty: false,
-        };
+      setLoginType({
+        admin: true,
+        student: false,
+        faculty: false,
       });
     } else if (e.target.checked && e.target.value === "student") {
-      setLoginType((prv) => {
-        return {
-          ...prv,
-          admin: false,
-          student: true,
-          faculty: false,
-        };
+      setLoginType({
+        admin: false,
+        student: true,
+        faculty: false,
       });
     } else if (e.target.checked && e.target.value === "faculty") {
-      setLoginType((prv) => {
-        return {
-          ...prv,
-          admin: false,
-          student: false,
-          faculty: true,
-        };
+      setLoginType({
+        admin: false,
+        student: false,
+        faculty: true,
       });
     }
   };
@@ -273,28 +263,23 @@ const LoginScreen = () => {
         {/* left section end */}
 
         {/* right section start */}
-        <div className="w-full lg:w-[55%] flex flex-col justify-center lg:justify-center items-center gap-5 min-h-[calc(100dvh-260px)] sm:min-h-[calc(100dvh-320px)] lg:min-h-0 lg:h-full px-5 py-8 sm:px-8 lg:px-0 lg:pb-12">
-          {/* logo section  start*/}
-          <div className="flex justify-center items-start ">
-            {/* <CampusMainLogoIcon height={35} width={223} /> */}
-            <img src={MainLogo} className="w-[166px] max-w-full" />
-          </div>
-          {/* logo section end */}
+        <div className="w-full lg:w-[55%] flex flex-col justify-center items-center min-h-[calc(100dvh-260px)] sm:min-h-[calc(100dvh-320px)] lg:min-h-0 lg:h-full px-5 py-7 sm:px-8 lg:px-14">
           {/* text section start */}
-          <div className="flex flex-col justify-center items-center gap-0 text-center">
-            <h1 className="text-[30px] sm:text-[35px] font-dm-sans font-thin">
+          <div className="flex flex-col justify-center items-center gap-1 text-center">
+            <h1 className="text-[26px] sm:text-[32px] font-dm-sans font-normal text-[#171827] leading-tight">
               Login
             </h1>
-            <p className="font-dm-sans opacity-60 font-thin mt-0 text-[14px] sm:text-[16px]">
-              Welcome back! Please login to your account
+            <p className="font-dm-sans font-normal text-[#50566a] mt-0 text-[13px] sm:text-[15px] leading-snug">
+              Enter your credentials to access your account
             </p>
           </div>
           {/* text section end */}
           {/* input section start */}
-          <div className="w-full max-w-96 flex flex-col gap-5">
+          <div className="w-full max-w-[520px] flex flex-col gap-3 mt-5 sm:mt-7">
             <InputField
-              icon={<UserIcon color="#535353" height={24} />}
+              icon={<UserIcon color="#596074" height={20} />}
               iconVisible={true}
+              iconStyle="top-1/2 -translate-y-1/2"
               className={loginInputClass}
               name="userName"
               value={userDetails.userName}
@@ -305,6 +290,7 @@ const LoginScreen = () => {
             <InputField
               icon={<LockIcon />}
               iconVisible={true}
+              iconStyle="top-1/2 -translate-y-1/2"
               className={loginInputClass}
               name="password"
               value={userDetails.password}
@@ -315,46 +301,93 @@ const LoginScreen = () => {
               onPasswordShow={() => setIsPasswordShow(!isPasswordShow)}
             />
           </div>
-          <div className="w-full max-w-96 flex flex-wrap justify-center items-start gap-x-4 gap-y-2">
-            <label className="font-dm-sans opacity-60 font-thin flex items-center gap-1">
+          <div className="w-full max-w-[520px] flex flex-wrap justify-center items-center gap-x-5 gap-y-2 mt-3">
+            <label className="font-dm-sans text-[12px] sm:text-[14px] text-[#596074] flex items-center gap-1.5 cursor-pointer">
               <input
                 type="radio"
                 checked={logintype.student}
                 onChange={(e) => handleTypeSelect(e)}
-                value={"student"}
+                value="student"
+                className="h-3.5 w-3.5 accent-[#1456d9]"
               />
               Student
             </label>
-            <label className="font-dm-sans opacity-60 font-thin flex items-center gap-1">
+            <label className="font-dm-sans text-[12px] sm:text-[14px] text-[#596074] flex items-center gap-1.5 cursor-pointer">
               <input
                 type="radio"
                 checked={logintype.faculty}
                 onChange={(e) => handleTypeSelect(e)}
-                value={"faculty"}
+                value="faculty"
+                className="h-3.5 w-3.5 accent-[#1456d9]"
               />
               Faculty
             </label>
-            <label className="font-dm-sans opacity-60 font-thin flex items-center gap-1">
+            <label className="font-dm-sans text-[12px] sm:text-[14px] text-[#596074] flex items-center gap-1.5 cursor-pointer">
               <input
                 type="radio"
                 checked={logintype.admin}
                 onChange={(e) => handleTypeSelect(e)}
-                value={"admin"}
+                value="admin"
+                className="h-3.5 w-3.5 accent-[#1456d9]"
               />
               Admin
             </label>
           </div>
+          <div className="w-full max-w-[520px] flex justify-end mt-2">
+            <button
+              type="button"
+              className="font-dm-sans text-[13px] sm:text-[15px] font-bold text-[#1456d9] cursor-pointer"
+            >
+              Forget Password?
+            </button>
+          </div>
 
           <ButtonField
-            containerStyle="w-full max-w-96"
+            containerStyle="w-full max-w-[520px] mt-5"
             className={loader ? loginButtonDisabledClass : loginButtonClass}
             title="Login"
             onClick={handleValidate}
             isLoader={loader}
+            isIconVisible={true}
+            iconPosition="right"
+            iconRightPosition="right-[calc(50%-44px)] sm:right-[calc(50%-50px)]"
+            icon={<ArrowRight color="#ffffff" size={22} strokeWidth={2} />}
           />
-          <span className="w-full max-w-96 text-center text-red-500 text-md">
-            {error ?? ""}
-          </span>
+          {error && (
+            <span className="w-full max-w-[520px] text-center text-red-500 text-xs mt-1">
+              {error ?? ""}
+            </span>
+          )}
+          <div className="w-full max-w-[520px] flex items-center gap-3 sm:gap-4 mt-7 sm:mt-8">
+            <div className="h-px flex-1 bg-[#e1e1e1]" />
+            <span className="font-dm-sans text-[13px] sm:text-[15px] text-[#4f566b]">
+              OR
+            </span>
+            <div className="h-px flex-1 bg-[#e1e1e1]" />
+          </div>
+
+          {/* biometric */}
+          <ButtonField
+            containerStyle="w-full max-w-[520px] mt-5"
+            className="h-10 sm:h-[46px] text-[14px] sm:text-[16px] rounded-[9px] text-[#1558a8] border border-[#e4e4e4] focus:outline-none px-10 font-dm-sans font-bold cursor-pointer btn-click w-full bg-white"
+            style={{ border: `1px solid ${COLOR.borderColor}` }}
+            title="Sign in with Biomatric"
+            onClick={handleValidate}
+            isLoader={loader}
+            isIconVisible={true}
+            iconPosition="left"
+            iconLeftPosition="left-[calc(50%-108px)] sm:left-[calc(50%-110px)]"
+            icon={<Fingerprint color="#1558a8" size={20} strokeWidth={2.4} />}
+          />
+          <p className="font-dm-sans text-[13px] sm:text-[15px] text-[#596074] mt-5">
+            Having trouble?{" "}
+            <button
+              type="button"
+              className="font-bold text-[#1456d9] underline cursor-pointer"
+            >
+              Contact Support
+            </button>
+          </p>
         </div>
         {/* right section end */}
       </div>
