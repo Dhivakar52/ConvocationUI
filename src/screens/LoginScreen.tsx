@@ -93,7 +93,6 @@ const LoginScreen = () => {
 
     if (userDetails?.userName?.trim() && userDetails?.password?.trim()) {
       setError("");
-
       if (logintype?.student) {
         try {
           let response = await client.login(

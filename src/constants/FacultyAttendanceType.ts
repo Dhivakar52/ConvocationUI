@@ -29,6 +29,9 @@ export type AttendancePeriod = {
   last_check_out: string | null;
   status: "Present" | "Absent" | "Late";
   spent_duration: string | null;
+  course_id: number | string;
+  semester_id: number | string;
+  section_id: number | string;
 };
 export type FacultyAttendanceResponse = {
   date_range_summary: DateRangeSummary;

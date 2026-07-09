@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Drawer } from "antd";
 import PeopleIcon from "../../assets/icons/PeopleIcon";
 import type { AttendancePerDate } from "../../constants/FacultyAttendanceType";
@@ -34,6 +34,9 @@ const AttendanceTable: React.FC<{ data: AttendancePerDate[] }> = ({ data }) => {
         period.section,
         period.room_no,
         period.status,
+        period.course_id,
+        period.semester_id,
+        period.section_id,
       ]),
     ].some((value) =>
       String(value ?? "")
@@ -42,25 +45,7 @@ const AttendanceTable: React.FC<{ data: AttendancePerDate[] }> = ({ data }) => {
     ),
   );
 
-  useEffect(() => {
-    const copy = selectedDate;
-    copy?.periods?.push({
-      period_id: 1,
-      period: "1",
-      start_time: "08:00",
-      end_time: "09:00",
-      course: "Digital Marketing Fundamentals",
-      section: "G",
-      room_no: "503",
-      dept_program: "-",
-      first_check_in: null,
-      last_check_out: null,
-      status: "Absent",
-      spent_duration: null,
-    });
-    setSelectedDate(copy);
-  }, [filteredData]);
-
+  console.log(selectedDate);
   return (
     <div className="w-full max-w-7xl mx-auto p-4 bg-white rounded-lg shadow-md">
       {/* Header with Search */}
@@ -246,7 +231,7 @@ const AttendanceTable: React.FC<{ data: AttendancePerDate[] }> = ({ data }) => {
                       <p className="mt-1 text-xs text-gray-500">
                         Section - {period.section} | Room - {period.room_no} |{" "}
                         <Link
-                          to={`/faculty/dashboard/data-structure?ProfessorId=${emp_id}&Date=${selectedDate.attendance_date}&CourseId=227&SemesterId=1&SecId=10`}
+                          to={`/faculty/dashboard/data-structure?ProfessorId=${emp_id}&Date=${selectedDate.attendance_date}&CourseId=${period.course_id}&SemesterId=${period.semester_id}&SecId=${period.section_id}`}
                         >
                           {period.start_time?.slice(0, 5)} -{" "}
                           {period.end_time?.slice(0, 5)}

@@ -49,14 +49,14 @@ const LoginScreen = lazy(() => import("../screens/LoginScreen"));
 const DashboardScreen = lazy(() => import("../screens/DashboardScreen"));
 
 const IDV_AUTH_URL =
-  "https://idv-authserver.dev-quantum.necdp.com/realms/c771c314-6795-4e4b-b667-b25609b10352/protocol/openid-connect/auth";
+  "https://idv-authserver.dev-quantum.necdp.com/realms/ec6c4799-2222-4bbf-886b-63f1ea78b95d/protocol/openid-connect/auth";
 
 const IdvRedirect: React.FC<{ loginHint?: string }> = ({ loginHint }) => {
   useEffect(() => {
     if (!loginHint) return;
 
-    const baseRedirectUrl = redirect_url({ type: "old" });
-    const redirectUrl = `${IDV_AUTH_URL}?client_id=srmtnt&redirect_uri=${baseRedirectUrl}&response_type=code&scope=openid%20profile%20id_verification&state=${uuidv4()}&nonce=${uuidv1()}&login_hint=${loginHint}`;
+    const baseRedirectUrl = redirect_url({ type: "new" });
+    const redirectUrl = `${IDV_AUTH_URL}?client_id=srmcampus&redirect_uri=${baseRedirectUrl}&response_type=code&scope=openid%20profile%20id_verification&state=${uuidv4()}&nonce=${uuidv1()}&login_hint=${loginHint}`;
 
     window.location.href = redirectUrl;
   }, [loginHint]);

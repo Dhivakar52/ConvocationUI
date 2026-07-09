@@ -216,8 +216,8 @@ const FacultyTableView: React.FC<{
   };
 
   return (
-    <div className="max-h-[calc(100vh-170px)] w-full overflow-auto bg-[#F5F5F7] p-4 scroll-visible">
-      <div className="min-w-[920px] border border-[#E5E7EB] bg-white">
+    <div className="relative isolate max-h-[calc(100vh-170px)] w-full overflow-auto overscroll-none bg-[#F5F5F7] p-4 scroll-visible">
+      <div className="relative min-w-[920px] border border-[#E5E7EB] bg-white">
         <div
           className="grid"
           style={{
@@ -226,14 +226,14 @@ const FacultyTableView: React.FC<{
         >
           <div
             style={{ top: -10 }}
-            className="sticky top-0 z-20 h-[60px] border-b border-r border-[#E5E7EB] bg-white"
+            className="sticky z-40 h-[60px] border-b border-r border-[#E5E7EB] bg-white before:absolute before:-top-10 before:left-0 before:h-10 before:w-full before:bg-white before:content-['']"
           />
 
           {data.map((day) => (
             <div
               key={day.day}
               style={{ top: -10 }}
-              className={`sticky top-0 z-20 h-[60px] flex items-center justify-center border-b border-r border-[#E5E7EB] bg-white text-[15px] font-semibold shadow-[0_1px_0_#E5E7EB] ${
+              className={`sticky z-40 h-[60px] flex items-center justify-center border-b border-r border-[#E5E7EB] bg-white text-[15px] font-semibold shadow-[0_1px_0_#E5E7EB] before:absolute before:-top-10 before:left-0 before:h-10 before:w-full before:bg-white before:content-[''] ${
                 day.day === "Tuesday" ? "text-[#1857D6]" : "text-[#5F6368]"
               }`}
             >
@@ -250,7 +250,7 @@ const FacultyTableView: React.FC<{
                 <div
                   onClick={() => toggleRow(periodId)}
                   className={`
-                    flex cursor-pointer items-center justify-center gap-2
+                    relative z-0 flex cursor-pointer items-center justify-center gap-2
                     border-b border-r border-[#E5E7EB]
                     bg-white px-3 text-[13px] font-medium text-[#5F6368]
                     transition-all duration-300
@@ -275,7 +275,7 @@ const FacultyTableView: React.FC<{
                       key={`${day.day}-${periodId}`}
                       onClick={() => toggleRow(periodId)}
                       className={`
-                        cursor-pointer border-b border-r border-[#E5E7EB]
+                        relative z-0 cursor-pointer border-b border-r border-[#E5E7EB]
                         bg-white px-3 py-3 transition-all duration-300
                         ${isExpanded ? "min-h-[125px]" : "h-[95px]"}
                       `}

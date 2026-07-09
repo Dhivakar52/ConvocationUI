@@ -97,6 +97,33 @@ const uniqueBy = <T,>(items: T[], getKey: (item: T) => string | number) => {
   });
 };
 
+const parseClassDate = (dateValue?: string | null) => {
+  if (!dateValue) {
+    return null;
+  }
+
+  const parsedDate = moment(
+    dateValue,
+    ["YYYY-MM-DD", "YYYY/MM/DD", "DD-MM-YYYY", "DD/MM/YYYY"],
+    true,
+  );
+
+  return parsedDate.isValid() ? parsedDate : null;
+};
+
+const toDisplayDate = (dateValue?: string | null) =>
+  parseClassDate(dateValue)?.format("DD-MM-YYYY") ?? null;
+
+const toApiDate = (dateValue?: string | null) =>
+  parseClassDate(dateValue)?.format("YYYY-MM-DD") ??
+  moment().format("YYYY-MM-DD");
+
+const toNumberOrZero = (value?: string | null) => {
+  const numericValue = Number(value);
+
+  return Number.isFinite(numericValue) ? numericValue : 0;
+};
+
 export type PeriodSchedule = {
   emp_id: number;
   first_name: string;
@@ -147,10 +174,15 @@ const DataStructureScreen: React.FC<{
     useState<AttendanceResponse>();
   // const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
+  const routeProfessorId = searchParams.get("ProfessorId");
+  const routeDate = searchParams.get("Date");
+  const routeCourseId = searchParams.get("CourseId");
+  const routeSemesterId = searchParams.get("SemesterId");
+  const routeSectionId = searchParams.get("SecId");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState<boolean>(false);
   const [date, setDate] = useState<string | null>(
-    moment().format("DD-MM-YYYY"),
+    toDisplayDate(routeDate) ?? moment().format("DD-MM-YYYY"),
   );
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [courseID, setCourseID] = useState<any>("");
@@ -181,6 +213,32 @@ const DataStructureScreen: React.FC<{
     }
   }, [AtType, searchParams]);
 
+  useEffect(() => {
+    if (AtType !== "class") {
+      return;
+    }
+
+    const queryDate = toDisplayDate(routeDate);
+
+    if (queryDate) {
+      setDate(queryDate);
+    }
+
+    setApiData((prev) => {
+      const nextApiData = {
+        course_id: toNumberOrZero(routeCourseId),
+        semester_id: toNumberOrZero(routeSemesterId),
+        section_id: toNumberOrZero(routeSectionId),
+      };
+
+      return nextApiData.course_id === prev.course_id &&
+        nextApiData.semester_id === prev.semester_id &&
+        nextApiData.section_id === prev.section_id
+        ? prev
+        : nextApiData;
+    });
+  }, [AtType, routeCourseId, routeDate, routeSectionId, routeSemesterId]);
+
   const [courseOptions, setCourseOption] = useState<
     {
       course: string;
@@ -204,7 +262,11 @@ const DataStructureScreen: React.FC<{
     course_id: number;
     semester_id: number;
     section_id: number;
-  }>({ course_id: 0, section_id: 0, semester_id: 0 });
+  }>({
+    course_id: toNumberOrZero(routeCourseId),
+    section_id: toNumberOrZero(routeSectionId),
+    semester_id: toNumberOrZero(routeSemesterId),
+  });
   // const [getAllMasters, setAllMasters] = useState([]);
   // const slotData = location.state?.slot;
 
@@ -217,26 +279,11 @@ const DataStructureScreen: React.FC<{
   };
 
   const getAllMasterData = async () => {
-    const formated_date = moment(date, "DD-MM-YYYY").format("YYYY-MM-DD");
-    const valid_date = moment(formated_date).isValid()
-      ? formated_date
-      : moment().format("YYYY-MM-DD");
+    const valid_date = toApiDate(date);
     const params = new URLSearchParams({
       p_emp_id: String(emp_id),
       p_from_date: valid_date,
     });
-
-    if (api_data?.course_id) {
-      params.append("p_course_id", String(api_data.course_id));
-    }
-
-    if (api_data?.semester_id) {
-      params.append("p_semester_id", String(api_data.semester_id));
-    }
-
-    if (api_data?.section_id) {
-      params.append("p_section_id", String(api_data.section_id));
-    }
 
     const url = `coursesembystaff?${params.toString()}`;
 
@@ -271,22 +318,17 @@ const DataStructureScreen: React.FC<{
       );
       setSectionOption(section);
       setSemesterOption(semester);
-      setCourseOption((prev) =>
-        api_data?.course_id && prev.length ? prev : course,
-      );
+      setCourseOption(course);
     } catch (error) {
       console.log(error);
     }
   };
   const get_data = async () => {
-    // setLoading(true);
-    const formated_date = moment(date, "DD-MM-YYYY").format("YYYY-MM-DD");
-    const valid_date = moment(formated_date).isValid()
-      ? formated_date
-      : moment().format("YYYY-MM-DD");
+    setLoading(true);
+    const valid_date = toApiDate(date);
     try {
       const params = new URLSearchParams({
-        ProfessorId: String(emp_id),
+        ProfessorId: String(routeProfessorId ?? emp_id),
         Date: valid_date,
       });
 
@@ -320,16 +362,88 @@ const DataStructureScreen: React.FC<{
     // eslint-disable-next-line react-hooks/set-state-in-effect
     get_data();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [semesterID, courseID, sectionID, date]);
+  }, [
+    api_data.course_id,
+    api_data.semester_id,
+    api_data.section_id,
+    date,
+    routeProfessorId,
+  ]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     getAllMasterData();
-  }, [semesterID, courseID, sectionID, date]);
+  }, [date]);
 
   const summary = studentAttendance?.overall_summary;
   const student = studentAttendance?.student_details?.at(0);
   const weeklySummary = AttendaceData?.date_range_summary;
+
+  const courseItems: MenuProps["items"] = courseOptions?.map((ma) => ({
+    label: ma?.course,
+    key: ma?.course_id,
+  }));
+  const semesterItems: MenuProps["items"] = semesterOptions?.map((ma) => ({
+    label: ma?.semester,
+    key: ma?.semesterId,
+  }));
+  const sectionItems: MenuProps["items"] = sectionOptions?.map((ma) => ({
+    label: ma?.section,
+    key: ma?.sectionId,
+  }));
+
+  useEffect(() => {
+    const selectedCourse = courseOptions.find(
+      (course) => course.course_id === api_data.course_id,
+    );
+    const selectedSemester = semesterOptions.find(
+      (semester) => semester.semesterId === api_data.semester_id,
+    );
+    const selectedSection = sectionOptions.find(
+      (section) => section.sectionId === api_data.section_id,
+    );
+
+    if (selectedCourse) {
+      setCourseID(selectedCourse.course);
+    }
+
+    if (selectedSemester) {
+      setSemesterID(selectedSemester.semester);
+    }
+
+    if (selectedSection) {
+      setSectionID(selectedSection.section);
+    }
+  }, [
+    api_data.course_id,
+    api_data.section_id,
+    api_data.semester_id,
+    courseOptions,
+    sectionOptions,
+    semesterOptions,
+  ]);
+
+  const onCourseClick: MenuProps["onClick"] = ({ key }) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const selected: any = courseItems?.find((item) => item?.key == key);
+    setCourseID(selected?.label);
+    updateHeaderParam("classCourse", String(selected?.label ?? ""));
+    setApiData((prv) => ({ ...prv, course_id: Number(selected?.key) }));
+  };
+  const onSemesterClick: MenuProps["onClick"] = ({ key }) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const selected: any = semesterItems?.find((item) => item?.key == key);
+    setSemesterID(selected?.label);
+    updateHeaderParam("classSemester", String(selected?.label ?? ""));
+    setApiData((prv) => ({ ...prv, semester_id: Number(selected?.key) }));
+  };
+  const onSectionClick: MenuProps["onClick"] = ({ key }) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const selected: any = sectionItems?.find((item) => item?.key == key);
+    setSectionID(selected?.label);
+    updateHeaderParam("classSection", String(selected?.label ?? ""));
+    setApiData((prv) => ({ ...prv, section_id: Number(selected?.key) }));
+  };
 
   if (loading) return <Loader />;
   // if (
@@ -352,40 +466,6 @@ const DataStructureScreen: React.FC<{
   //     key: "3",
   //   },
   // ];
-
-  const courseItems: MenuProps["items"] = courseOptions?.map((ma) => ({
-    label: ma?.course,
-    key: ma?.course_id,
-  }));
-  const semesterItems: MenuProps["items"] = semesterOptions?.map((ma) => ({
-    label: ma?.semester,
-    key: ma?.semesterId,
-  }));
-  const sectionItems: MenuProps["items"] = sectionOptions?.map((ma) => ({
-    label: ma?.section,
-    key: ma?.sectionId,
-  }));
-  const onCourseClick: MenuProps["onClick"] = ({ key }) => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const selected: any = courseItems?.find((item) => item?.key == key);
-    setCourseID(selected?.label);
-    updateHeaderParam("classCourse", String(selected?.label ?? ""));
-    setApiData((prv) => ({ ...prv, course_id: selected?.key }));
-  };
-  const onSemesterClick: MenuProps["onClick"] = ({ key }) => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const selected: any = semesterItems?.find((item) => item?.key == key);
-    setSemesterID(selected?.label);
-    updateHeaderParam("classSemester", String(selected?.label ?? ""));
-    setApiData((prv) => ({ ...prv, semester_id: selected?.key }));
-  };
-  const onSectionClick: MenuProps["onClick"] = ({ key }) => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const selected: any = sectionItems?.find((item) => item?.key == key);
-    setSectionID(selected?.label);
-    updateHeaderParam("classSection", String(selected?.label ?? ""));
-    setApiData((prv) => ({ ...prv, section_id: selected?.key }));
-  };
 
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
@@ -462,7 +542,7 @@ const DataStructureScreen: React.FC<{
               <DatePicker
                 onChange={onChange}
                 className="h-[30px] w-full"
-                defaultValue={dayjs(moment().format("YYYY-MM-DD"))}
+                value={date ? dayjs(date, "DD-MM-YYYY") : undefined}
                 format={"DD-MM-YYYY"}
                 needConfirm
               />
