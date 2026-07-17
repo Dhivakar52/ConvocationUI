@@ -12,6 +12,7 @@ import {
 import { Drawer } from "antd";
 import { ApiClient } from "../utils/api";
 import type { RootState } from "../redux/store";
+import { formatDisplayDate } from "../utils/helpers";
 
 interface StudentData {
   total_count: number;
@@ -189,10 +190,10 @@ const mdocDetailRows = [
   ["Family name", staticMdocDetail.family_name],
   ["Student ID", staticMdocDetail.student_id],
   ["Program", staticMdocDetail.program],
-  ["Issue date", staticMdocDetail.issue_date],
+  ["Issue date", formatDisplayDate(staticMdocDetail.issue_date)],
   ["Academic year", staticMdocDetail.academic_year],
   ["Gender", staticMdocDetail.gender],
-  ["Date of birth", staticMdocDetail.date_of_birth],
+  ["Date of birth", formatDisplayDate(staticMdocDetail.date_of_birth)],
   ["Degree", staticMdocDetail.degree],
   ["Campus", staticMdocDetail.campus],
   ["City", staticMdocDetail.city],

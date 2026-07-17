@@ -9,97 +9,423 @@ import {
   UserRoundCheck,
   UsersRound,
 } from "lucide-react";
-import { useState } from "react";
+import moment from "moment";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { ApiClient } from "../utils/api";
+import { useSelector } from "react-redux";
+import type { RootState } from "../redux/store";
 
-const subjectRows = [
-  {
-    code: "CS",
-    title: "Design & Analysis of Algorithms",
-    total: 42,
-    present: 39,
-    absent: 3,
-    presentColor: "text-[#009b72]",
-  },
-  {
-    code: "DB",
-    title: "Database Management Systems",
-    total: 38,
-    present: 33,
-    absent: 5,
-    presentColor: "text-[#009b72]",
-    highlighted: true,
-  },
-  {
-    code: "OS",
-    title: "Operating Systems",
-    total: 40,
-    present: 30,
-    absent: 10,
-    presentColor: "text-[#d97706]",
-  },
-  {
-    code: "MA",
-    title: "Probability & Statistics",
-    total: 30,
-    present: 27,
-    absent: 3,
-    presentColor: "text-[#009b72]",
-  },
-  {
-    code: "CN",
-    title: "Computer Networks",
-    total: 34,
-    present: 29,
-    absent: 5,
-    presentColor: "text-[#009b72]",
-  },
-  {
-    code: "MA",
-    title: "Probability & Statistics",
-    total: 30,
-    present: 27,
-    absent: 3,
-    presentColor: "text-[#009b72]",
-  },
-];
+type SubjectRow = {
+  code: string;
+  title: string;
+  courseCode: string;
+  professor: string;
+  total: number;
+  present: number;
+  absent: number;
+  late: number;
+  percentage: number;
+  presentColor: string;
+};
 
-const calendarDays = [
-  { label: "31", muted: true },
-  { label: "1", blue: true },
-  { label: "2", blue: true },
-  { label: "3", blue: true },
-  { label: "4", blue: true },
-  { label: "5", blue: true },
-  { label: "6", yellow: true, orangeText: true },
-  { label: "7", yellow: true, orangeText: true },
-  { label: "8", blue: true },
-  { label: "9", red: true },
-  { label: "10", blue: true },
-  { label: "11", blue: true },
-  { label: "12", blue: true },
-  { label: "13", yellow: true, orangeText: true },
-  { label: "14", yellow: true, orangeText: true },
-  { label: "15", blue: true },
-  { label: "16", blue: true },
-  { label: "17", blue: true },
-  { label: "18" },
-  { label: "19" },
-  { label: "20" },
-  { label: "21" },
-  { label: "22" },
-  { label: "23" },
-  { label: "24" },
-  { label: "25" },
-  { label: "26" },
-  { label: "27" },
-  { label: "28" },
-  { label: "29" },
-  { label: "30" },
-  { label: "1", muted: true },
-  { label: "2", muted: true },
-  { label: "3", muted: true },
-  { label: "4", muted: true },
-];
+type SummaryTotals = {
+  total: number;
+  present: number;
+  late: number;
+  absent: number;
+  percentage: number;
+};
+
+type CalendarDay = {
+  date: string;
+  label: string;
+  muted: boolean;
+  status?: string;
+  blue?: boolean;
+  yellow?: boolean;
+  red?: boolean;
+  orangeText?: boolean;
+};
+
+type CalendarResponseData = {
+  statusByDate: Record<string, string>;
+  dates: string[];
+};
+
+const parseJsonIfString = (value: unknown): unknown => {
+  if (typeof value !== "string") return value;
+
+  try {
+    return JSON.parse(value);
+  } catch {
+    return value;
+  }
+};
+
+const getFirstValue = (
+  item: Record<string, unknown>,
+  keys: string[],
+): unknown => {
+  const normalizedItem = Object.fromEntries(
+    Object.entries(item).map(([key, value]) => [key.toLowerCase(), value]),
+  );
+
+  return keys
+    .map((key) => item[key] ?? normalizedItem[key.toLowerCase()])
+    .find((value) => value != null && value !== "");
+};
+
+const toNumber = (value: unknown, fallback = 0) => {
+  const numericValue = Number(value);
+
+  return Number.isFinite(numericValue) ? numericValue : fallback;
+};
+
+const asRecord = (value: unknown): Record<string, unknown> =>
+  value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+
+const findArrayByKeys = (
+  payload: unknown,
+  keys: string[],
+  depth = 0,
+): unknown[] => {
+  const parsedPayload = parseJsonIfString(payload);
+
+  if (!parsedPayload || typeof parsedPayload !== "object" || depth > 5) {
+    return [];
+  }
+
+  if (Array.isArray(parsedPayload)) {
+    return [];
+  }
+
+  const record = parsedPayload as Record<string, unknown>;
+  const normalizedKeys = keys.map((key) => key.toLowerCase());
+
+  for (const [key, value] of Object.entries(record)) {
+    const parsedValue = parseJsonIfString(value);
+
+    if (
+      normalizedKeys.includes(key.toLowerCase()) &&
+      Array.isArray(parsedValue)
+    ) {
+      return parsedValue;
+    }
+  }
+
+  for (const value of Object.values(record)) {
+    const parsedValue = parseJsonIfString(value);
+
+    if (
+      parsedValue &&
+      typeof parsedValue === "object" &&
+      !Array.isArray(parsedValue)
+    ) {
+      const nestedArray = findArrayByKeys(parsedValue, keys, depth + 1);
+
+      if (nestedArray.length) {
+        return nestedArray;
+      }
+    }
+  }
+
+  return [];
+};
+
+const findArrayPayload = (payload: unknown): unknown[] => {
+  const parsedPayload = parseJsonIfString(payload);
+
+  if (Array.isArray(parsedPayload)) return parsedPayload;
+  if (!parsedPayload || typeof parsedPayload !== "object") return [];
+
+  const subjectArray = findArrayByKeys(parsedPayload, [
+    "subjects",
+    "subject",
+    "subject_wise",
+    "subjectWise",
+    "subjectwise",
+    "student_subject_wise_attendance",
+    "studentSubjectWiseAttendance",
+  ]);
+
+  if (subjectArray.length) return subjectArray;
+
+  const record = parsedPayload as Record<string, unknown>;
+  const arrayKeys = [
+    "data",
+    "result",
+    "results",
+    "records",
+    "rows",
+    "items",
+    "subjects",
+    "subject",
+    "subject_wise",
+    "subjectWise",
+    "subjectwise",
+    "student_subject_wise_attendance",
+    "studentSubjectWiseAttendance",
+  ];
+
+  for (const key of arrayKeys) {
+    const value = parseJsonIfString(record[key]);
+
+    if (Array.isArray(value)) return value;
+  }
+
+  for (const value of Object.values(record)) {
+    const parsedValue = parseJsonIfString(value);
+
+    if (Array.isArray(parsedValue)) return parsedValue;
+  }
+
+  return [];
+};
+
+const normalizeCalendarDate = (value: unknown) => {
+  const parsedDate = moment(
+    String(value ?? ""),
+    ["YYYY-MM-DD", "YYYY/MM/DD", "DD-MM-YYYY", "DD/MM/YYYY", moment.ISO_8601],
+    true,
+  );
+
+  return parsedDate.isValid() ? parsedDate.format("YYYY-MM-DD") : null;
+};
+
+const getCalendarData = (payload: unknown): CalendarResponseData => {
+  const calendarRows = findArrayByKeys(payload, [
+    "calendar",
+    "calendar_response",
+    "calendarResponse",
+    "calendar_data",
+    "calendarData",
+    "monthly_calendar",
+    "monthlyCalendar",
+    "attendance_calendar",
+    "attendanceCalendar",
+    "date_wise",
+    "dateWise",
+    "per_date",
+    "perDate",
+  ]);
+  const statusMap: Record<string, string> = {};
+  const dates: string[] = [];
+
+  calendarRows.forEach((item) => {
+    const row = asRecord(parseJsonIfString(item));
+    const date = normalizeCalendarDate(
+      getFirstValue(row, [
+        "date",
+        "attendance_date",
+        "attendanceDate",
+        "calendar_date",
+        "calendarDate",
+        "day_date",
+        "dayDate",
+      ]),
+    );
+    const status = getFirstValue(row, [
+      "status",
+      "attendance_status",
+      "attendanceStatus",
+      "day_status",
+      "dayStatus",
+    ]);
+
+    if (date && status) {
+      statusMap[date] = String(status);
+    }
+
+    if (date) {
+      dates.push(date);
+    }
+  });
+
+  return {
+    statusByDate: statusMap,
+    dates: Array.from(new Set(dates)).sort((a, b) => a.localeCompare(b)),
+  };
+};
+
+const getSummaryRecord = (payload: unknown) => {
+  const parsedPayload = parseJsonIfString(payload);
+  const record = asRecord(parsedPayload);
+
+  return asRecord(
+    getFirstValue(record, [
+      "summary",
+      "overall_summary",
+      "overallSummary",
+      "date_range_summary",
+      "dateRangeSummary",
+      "total",
+      "totals",
+    ]),
+  );
+};
+
+const buildSubjectCode = (title: string, courseCode: string) => {
+  const source = courseCode || title;
+  const words = source.match(/[A-Za-z0-9]+/g) ?? [];
+
+  if (!words.length) return "-";
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+
+  return words
+    .slice(0, 2)
+    .map((word) => word[0])
+    .join("")
+    .toUpperCase();
+};
+
+const mapSubjectRow = (item: unknown): SubjectRow | null => {
+  const row = asRecord(parseJsonIfString(item));
+  if (!Object.keys(row).length) return null;
+
+  const title = String(
+    getFirstValue(row, [
+      "course_name",
+      "courseName",
+      "subject_name",
+      "subjectName",
+      "subject",
+      "course",
+      "title",
+      "name",
+    ]) ?? "-",
+  );
+  const courseCode = String(
+    getFirstValue(row, [
+      "course_code",
+      "courseCode",
+      "subject_code",
+      "subjectCode",
+      "code",
+      "course_id",
+      "courseId",
+    ]) ?? "",
+  );
+  const total = toNumber(
+    getFirstValue(row, [
+      "total_classes",
+      "totalClasses",
+      "total_periods",
+      "totalPeriods",
+      "total",
+      "total_count",
+      "no_of_period",
+      "classes",
+    ]),
+  );
+  const present = toNumber(
+    getFirstValue(row, [
+      "present",
+      "present_count",
+      "presentCount",
+      "total_present",
+      "totalPresent",
+      "attended",
+    ]),
+  );
+  const late = toNumber(
+    getFirstValue(row, ["late", "late_count", "lateCount", "total_late"]),
+  );
+  const absent = toNumber(
+    getFirstValue(row, [
+      "absent",
+      "absent_count",
+      "absentCount",
+      "total_absent",
+      "totalAbsent",
+    ]),
+    Math.max(total - present - late, 0),
+  );
+  const percentage = toNumber(
+    getFirstValue(row, [
+      "attendance_percentage",
+      "attendancePercentage",
+      "attendance_avg",
+      "attendanceAvg",
+      "percentage",
+      "present_percentage",
+      "presentPercentage",
+      "subject_avg",
+    ]),
+    total ? Math.round(((present + late) / total) * 100) : 0,
+  );
+  const professor = String(
+    getFirstValue(row, ["professor", "faculty", "staff_name", "staffName"]) ??
+      "-",
+  );
+
+  return {
+    code: buildSubjectCode(title, courseCode),
+    title,
+    courseCode,
+    professor,
+    total,
+    present,
+    absent,
+    late,
+    percentage,
+    presentColor: percentage < 75 ? "text-[#d97706]" : "text-[#009b72]",
+  };
+};
+
+const normalizeAttendanceResponse = (response: unknown) => {
+  const rows = findArrayPayload(response).map(mapSubjectRow).filter(Boolean);
+  const subjectRows = rows as SubjectRow[];
+  const summary = getSummaryRecord(response);
+  const computedTotal = subjectRows.reduce((sum, row) => sum + row.total, 0);
+  const computedPresent = subjectRows.reduce(
+    (sum, row) => sum + row.present,
+    0,
+  );
+  const computedLate = subjectRows.reduce((sum, row) => sum + row.late, 0);
+  const computedAbsent = subjectRows.reduce((sum, row) => sum + row.absent, 0);
+  const total = toNumber(
+    getFirstValue(summary, [
+      "total_classes",
+      "totalClasses",
+      "total_periods",
+      "total",
+    ]),
+    computedTotal,
+  );
+  const present = toNumber(
+    getFirstValue(summary, ["present", "total_present", "totalPresent"]),
+    computedPresent,
+  );
+  const late = toNumber(
+    getFirstValue(summary, ["late", "total_late", "totalLate"]),
+    computedLate,
+  );
+  const absent = toNumber(
+    getFirstValue(summary, ["absent", "total_absent", "totalAbsent"]),
+    computedAbsent,
+  );
+  const percentage = toNumber(
+    getFirstValue(summary, [
+      "attendance_percentage",
+      "attendancePercentage",
+      "attendance_avg",
+      "attendanceAvg",
+      "percentage",
+    ]),
+    total ? Math.round(((present + late) / total) * 100) : 0,
+  );
+  const calendarData = getCalendarData(response);
+
+  return {
+    rows: subjectRows,
+    summary: { total, present, late, absent, percentage },
+    calendarStatusByDate: calendarData.statusByDate,
+    calendarDates: calendarData.dates,
+  };
+};
 
 const StatCard = ({
   label,
@@ -137,7 +463,133 @@ const StatCard = ({
 );
 
 const AttendanceSummary = () => {
-  const [selectedDay, setSelectedDay] = useState("18");
+  const { student_id, token } = useSelector(
+    (state: RootState) => state.authSlice,
+  );
+  const [searchParams, setSearchParams] = useSearchParams();
+  const routeDate = searchParams.get("attendanceDate");
+  const selectedDate = moment(
+    routeDate || moment().format("YYYY-MM-DD"),
+    "YYYY-MM-DD",
+    true,
+  ).isValid()
+    ? moment(routeDate || moment().format("YYYY-MM-DD"), "YYYY-MM-DD")
+    : moment();
+  const [subjectRows, setSubjectRows] = useState<SubjectRow[]>([]);
+  const [summary, setSummary] = useState<SummaryTotals>({
+    total: 0,
+    present: 0,
+    late: 0,
+    absent: 0,
+    percentage: 0,
+  });
+  const [calendarStatusByDate, setCalendarStatusByDate] = useState<
+    Record<string, string>
+  >({});
+  const [calendarResponseDates, setCalendarResponseDates] = useState<string[]>(
+    [],
+  );
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const fromDate = selectedDate.clone().startOf("month").format("YYYY-MM-DD");
+  const toDate = selectedDate.clone().endOf("month").format("YYYY-MM-DD");
+  const responseStartDate = calendarResponseDates.at(0);
+  const responseEndDate = calendarResponseDates.at(-1);
+  const calendarStartDate = responseStartDate
+    ? moment(responseStartDate, "YYYY-MM-DD")
+    : selectedDate.clone().startOf("month");
+  const calendarEndDate = responseEndDate
+    ? moment(responseEndDate, "YYYY-MM-DD")
+    : selectedDate.clone().endOf("month");
+  const monthTitle =
+    responseStartDate && responseEndDate
+      ? `${calendarStartDate.format("DD MMM YYYY")} - ${calendarEndDate.format("DD MMM YYYY")}`
+      : selectedDate.format("MMMM YYYY");
+  const selectedDay = selectedDate.format("D");
+
+  const calendarDays = useMemo<CalendarDay[]>(() => {
+    const startOfCalendar = calendarStartDate.clone().startOf("week");
+    const endOfCalendar = calendarEndDate.clone().endOf("week");
+    const days: CalendarDay[] = [];
+    const cursor = startOfCalendar.clone();
+
+    while (cursor.isSameOrBefore(endOfCalendar, "day")) {
+      const isInsideResponseRange =
+        cursor.isSameOrAfter(calendarStartDate, "day") &&
+        cursor.isSameOrBefore(calendarEndDate, "day");
+
+      days.push({
+        date: cursor.format("YYYY-MM-DD"),
+        label: cursor.format("D"),
+        muted: !isInsideResponseRange,
+        status: calendarStatusByDate[cursor.format("YYYY-MM-DD")],
+        blue: isInsideResponseRange,
+      });
+
+      cursor.add(1, "day");
+    }
+
+    return days;
+  }, [calendarEndDate, calendarStartDate, calendarStatusByDate]);
+
+  const apiCall = useCallback(async () => {
+    if (!student_id) return;
+
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const client = new ApiClient();
+      const response = await client.getMethod(
+        `studentsubjectwiseattendance?p_student_id=${student_id}&p_from_date=${fromDate}&p_to_date=${toDate}`,
+        token,
+      );
+      console.log("Attendance API response:", response);
+      const normalizedResponse = normalizeAttendanceResponse(response);
+
+      setSubjectRows(normalizedResponse.rows);
+      setSummary(normalizedResponse.summary);
+      setCalendarStatusByDate(normalizedResponse.calendarStatusByDate);
+      setCalendarResponseDates(normalizedResponse.calendarDates);
+    } catch {
+      setSubjectRows([]);
+      setCalendarStatusByDate({});
+      setCalendarResponseDates([]);
+      setSummary({
+        total: 0,
+        present: 0,
+        late: 0,
+        absent: 0,
+        percentage: 0,
+      });
+      setError("Unable to load subject-wise attendance.");
+    } finally {
+      setIsLoading(false);
+    }
+  }, [fromDate, student_id, toDate, token]);
+
+  useEffect(() => {
+    apiCall();
+  }, [apiCall]);
+
+  const handleMonthChange = (direction: "previous" | "next") => {
+    const nextDate = selectedDate
+      .clone()
+      .add(direction === "next" ? 1 : -1, "month")
+      .startOf("month");
+    const nextParams = new URLSearchParams(searchParams);
+
+    nextParams.set("attendanceDate", nextDate.format("YYYY-MM-DD"));
+    setSearchParams(nextParams);
+  };
+
+  const handleDaySelect = (date: string) => {
+    const nextParams = new URLSearchParams(searchParams);
+
+    nextParams.set("attendanceDate", date);
+    setSearchParams(nextParams);
+  };
 
   return (
     <main
@@ -151,23 +603,23 @@ const AttendanceSummary = () => {
         >
           <StatCard
             label="Total Classes"
-            value={124}
-            border="border-t-[#14762b]"
-            iconBg="bg-[#e8fee8]"
-            textColor="text-[#14762b]"
-            icon={<UserRoundCheck size={24} color="#14762b" />}
-          />
-          <StatCard
-            label="Present"
-            value={108}
+            value={summary.total}
             border="border-t-[#1557a7]"
             iconBg="bg-[#eef4ff]"
             textColor="text-[#1557a7]"
-            icon={<UsersRound size={24} color="#1557a7" />}
+            icon={<UserRoundCheck size={24} color="#1557a7" />}
           />
           <StatCard
-            label="Late"
-            value={12}
+            label="Present"
+            value={summary.present}
+            border="border-t-[#14762b]"
+            iconBg="bg-[#e8fee8]"
+            textColor="text-[#14762b]"
+            icon={<UsersRound size={24} color="#14762b" />}
+          />
+          <StatCard
+            label="Late Present"
+            value={summary.late}
             border="border-t-[#d97706]"
             iconBg="bg-[#fff4e6]"
             textColor="text-[#d97706]"
@@ -175,7 +627,7 @@ const AttendanceSummary = () => {
           />
           <StatCard
             label="Absent"
-            value={16}
+            value={summary.absent}
             border="border-t-[#e11d48]"
             iconBg="bg-[#fff1f2]"
             textColor="text-[#e11d48]"
@@ -203,58 +655,89 @@ const AttendanceSummary = () => {
             </div>
 
             <div className="divide-y divide-[#dfe3eb]" role="list">
-              {subjectRows.map((row, index) => (
-                <div
-                  key={`${row.code}-${index}`}
-                  role="listitem"
-                  aria-label={`${row.title}, ${row.total} total classes, ${row.present} present, ${row.absent} absent`}
-                  className="grid min-h-[88px] grid-cols-[58px_1fr_70px_98px_90px_36px] items-center gap-4 px-6"
-                >
-                  <div
-                    className="flex h-[48px] w-[48px] items-center justify-center rounded-md bg-[#eef2ff] text-[16px] font-semibold text-[#4f46e5]"
-                    aria-label={`Subject code ${row.code}`}
-                  >
-                    {row.code}
-                  </div>
-                  <div>
-                    <h3 className="text-[17px] font-semibold leading-tight text-[#101322]">
-                      {row.title}
-                    </h3>
-                    <p className="mt-1.5 text-[15px] text-[#667085]">
-                      CS401 <span className="mx-1">•</span> Dr. Ramesh Kumar
-                    </p>
-                  </div>
-                  <div className="text-center">
-                    <p className="text-[21px] font-bold leading-none text-[#101322]">
-                      {row.total}
-                    </p>
-                    <p className="mt-1 text-[13px] text-[#667085]">Total</p>
-                  </div>
-                  <div
-                    className={`py-1 text-center ${row.highlighted ? "" : ""}`}
-                  >
-                    <p
-                      className={`text-[21px] font-bold leading-none ${row.presentColor}`}
-                    >
-                      {row.present}
-                    </p>
-                    <p className="mt-1 text-[13px] text-[#667085]">PRESENT</p>
-                  </div>
-                  <div className="text-center">
-                    <p className="text-[21px] font-bold leading-none text-[#e11d48]">
-                      {row.absent}
-                    </p>
-                    <p className="mt-1 text-[13px] text-[#667085]">ABSENT</p>
-                  </div>
-                  <button
-                    type="button"
-                    aria-label={`View details for ${row.title}`}
-                    className="flex h-[34px] w-[34px] items-center justify-center rounded-md border border-[#bfc7d4] text-[#667085]"
-                  >
-                    <ChevronRight size={21} aria-hidden="true" />
-                  </button>
+              {isLoading ? (
+                <div className="px-6 py-12 text-center text-[15px] font-medium text-[#667085]">
+                  Loading attendance...
                 </div>
-              ))}
+              ) : error ? (
+                <div className="px-6 py-12 text-center text-[15px] font-medium text-[#e11d48]">
+                  {error}
+                </div>
+              ) : subjectRows.length > 0 ? (
+                subjectRows.map((row, index) => (
+                  <div
+                    key={`${row.courseCode || row.code}-${index}`}
+                    role="listitem"
+                    aria-label={`${row.title}, ${row.total} total classes, ${row.present} present, ${row.absent} absent`}
+                    className="grid min-h-[88px] grid-cols-[1fr_5fr_1fr_1fr_1fr_1fr_1fr_1fr] items-center gap-5 px-4"
+                  >
+                    <div
+                      className="flex h-[48px] w-[48px] items-center justify-center rounded-md bg-[#eef2ff] text-[16px] font-semibold text-[#4f46e5]"
+                      aria-label={`Subject code ${row.code}`}
+                    >
+                      {/* {row.code} */}
+                      {row?.title?.split(" ")?.at(0)?.at(0)}
+                      {row?.title?.split(" ")?.at(1)?.at(0)}
+                    </div>
+                    <div>
+                      <h3 className="text-[13px] font-semibold leading-tight text-[#101322]">
+                        {row.title}
+                      </h3>
+                      <p className="mt-1.5 text-[15px] text-[#667085]">
+                        Course Code - {row.courseCode || "-"}
+                        {/* <span className="mx-1">•</span>{" "} */}
+                        {/* {row.professor || "-"} */}
+                      </p>
+                    </div>
+                    <div className="text-center">
+                      <p className="text-[21px] font-bold leading-none text-[#101322]">
+                        {row.total}
+                      </p>
+                      <p className="mt-1 text-[13px] text-[#667085]">Total</p>
+                    </div>
+                    <div className="py-1 text-center">
+                      <p
+                        className={`text-[21px] font-bold leading-none text-[#14762b]`}
+                      >
+                        {row.present}
+                      </p>
+                      <p className="mt-1 text-[13px] text-[#667085]">PRESENT</p>
+                    </div>
+                    <div className="text-center">
+                      <p className="text-[21px] font-bold leading-none text-[#d97706]">
+                        {row.late}
+                      </p>
+                      <p className="mt-1 text-[13px] text-[#667085]">LATE</p>
+                    </div>
+                    <div className="text-center">
+                      <p className="text-[21px] font-bold leading-none text-[#e11d48]">
+                        {row.absent}
+                      </p>
+                      <p className="mt-1 text-[13px] text-[#667085]">ABSENT</p>
+                    </div>
+
+                    <div className="text-center">
+                      <p className="text-[21px] font-bold leading-none text-[#1557a7]">
+                        {row.percentage}%
+                      </p>
+                      <p className="mt-1 text-[13px] text-[#667085]">
+                        PERCENTAGE
+                      </p>
+                    </div>
+                    {/* <button
+                      type="button"
+                      aria-label={`View details for ${row.title}`}
+                      className="flex h-[34px] w-[34px] items-center justify-center rounded-md border border-[#bfc7d4] text-[#667085]"
+                    >
+                      <ChevronRight size={21} aria-hidden="true" />
+                    </button> */}
+                  </div>
+                ))
+              ) : (
+                <div className="px-6 py-12 text-center text-[15px] font-medium text-[#667085]">
+                  No subject-wise attendance found.
+                </div>
+              )}
             </div>
           </section>
 
@@ -282,12 +765,13 @@ const AttendanceSummary = () => {
                     id="calendar-month-title"
                     className="text-[17px] font-semibold text-[#101322]"
                   >
-                    June 2026
+                    {monthTitle}
                   </h3>
                   <div className="flex gap-2">
                     <button
                       type="button"
                       aria-label="Previous month"
+                      onClick={() => handleMonthChange("previous")}
                       className="flex h-[28px] w-[28px] items-center justify-center rounded-md border border-[#bfc7d4]"
                     >
                       <ChevronLeft size={18} aria-hidden="true" />
@@ -295,6 +779,7 @@ const AttendanceSummary = () => {
                     <button
                       type="button"
                       aria-label="Next month"
+                      onClick={() => handleMonthChange("next")}
                       className="flex h-[28px] w-[28px] items-center justify-center rounded-md border border-[#bfc7d4]"
                     >
                       <ChevronRight size={18} aria-hidden="true" />
@@ -318,29 +803,36 @@ const AttendanceSummary = () => {
                     </div>
                   ))}
                   {calendarDays.map((day, index) => {
-                    const isSelected = !day.muted && day.label === selectedDay;
-                    const baseClass = day.blue
-                      ? "bg-[#e8eefc] text-[#1d4ed8]"
-                      : day.yellow
-                        ? "bg-[#fff1bd]"
-                        : day.red
-                          ? "bg-[#fff1f2] text-[#e11d48]"
-                          : day.muted
-                            ? "text-[#98a2b3]"
-                            : "text-[#050816]";
+                    const isSelected =
+                      !day.muted &&
+                      day.label === selectedDay &&
+                      day.date === selectedDate.format("YYYY-MM-DD");
+                    const normalizedStatus = day.status?.toLowerCase();
+                    const isHoliday = normalizedStatus === "holiday";
+                    const baseClass = isHoliday
+                      ? "bg-[#f1eafe] text-[#6d28d9]"
+                      : day.blue
+                        ? "bg-[#e8eefc] text-[#1d4ed8]"
+                        : day.yellow
+                          ? "bg-[#fff1bd]"
+                          : day.red
+                            ? "bg-[#fff1f2] text-[#e11d48]"
+                            : day.muted
+                              ? "text-[#98a2b3]"
+                              : "text-[#050816]";
 
                     return (
                       <div
                         key={`${day.label}-${index}`}
                         role="gridcell"
-                        aria-label={`${day.label} June 2026${day.muted ? ", outside current month" : ""}`}
+                        aria-label={`${moment(day.date).format("D MMMM YYYY")}${day.status ? `, ${day.status}` : ""}${day.muted ? ", outside current month" : ""}`}
                       >
                         <button
                           type="button"
                           disabled={day.muted}
                           aria-pressed={isSelected}
-                          aria-label={`Select ${day.label} June 2026`}
-                          onClick={() => setSelectedDay(day.label)}
+                          aria-label={`Select ${moment(day.date).format("D MMMM YYYY")}`}
+                          onClick={() => handleDaySelect(day.date)}
                           className={`flex h-[38px] w-full items-center justify-center rounded-md text-[15px] font-medium transition ${
                             isSelected
                               ? "bg-[#7590dd] text-white ring-2 ring-[#2453d4] ring-offset-1"
@@ -383,12 +875,15 @@ const AttendanceSummary = () => {
                   aria-label="Overall attendance present percentage"
                   aria-valuemin={0}
                   aria-valuemax={100}
-                  aria-valuenow={87}
-                  className="relative h-[128px] w-[128px] rounded-full bg-[conic-gradient(#3767e8_0_313deg,#eef0f5_313deg_360deg)]"
+                  aria-valuenow={Math.round(summary.percentage)}
+                  className="relative h-[128px] w-[128px] rounded-full"
+                  style={{
+                    background: `conic-gradient(#3767e8 0 ${Math.min(Math.max(summary.percentage, 0), 100) * 3.6}deg, #eef0f5 ${Math.min(Math.max(summary.percentage, 0), 100) * 3.6}deg 360deg)`,
+                  }}
                 >
                   <div className="absolute inset-[12px] flex flex-col items-center justify-center rounded-full bg-white">
                     <p className="text-[21px] font-bold leading-none text-[#2453d4]">
-                      87%
+                      {Math.round(summary.percentage)}%
                     </p>
                     <p className="mt-1.5 text-[16px] text-[#667085]">Present</p>
                   </div>

@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/exhaustive-deps */
-import { Outlet, useNavigate } from "react-router-dom";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import DashboardNavbarView from "../components/view/DashboardNavbarView";
 import DashboardSideNavView from "../components/view/DashboardSideNavView";
 import type { T_SIDENAV } from "../constants/commonTypes";
@@ -16,8 +16,10 @@ const DashboardScreen = ({ side_nav_data }: { side_nav_data: T_SIDENAV[] }) => {
   );
 
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const isStudentDetails = location.pathname === "/student/dashboard";
 
   useEffect(() => {
     if (userType === "student") {
@@ -36,7 +38,7 @@ const DashboardScreen = ({ side_nav_data }: { side_nav_data: T_SIDENAV[] }) => {
         <DashboardNavbarView isSidebarOpen={isSidebarOpen} />
 
         {/* Body */}
-        <section className="flex flex-1 overflow-hidden relative">
+        <section className="relative flex min-h-0 flex-1 overflow-hidden">
           {/* Mobile Overlay */}
           {isSidebarOpen && (
             <div
@@ -132,8 +134,9 @@ const DashboardScreen = ({ side_nav_data }: { side_nav_data: T_SIDENAV[] }) => {
 
           {/* Main Content */}
           <main
-            className="
+            className={`
               flex-1
+              min-h-0
               transition-all
               duration-300
               overflow-y-auto
@@ -143,7 +146,7 @@ const DashboardScreen = ({ side_nav_data }: { side_nav_data: T_SIDENAV[] }) => {
               relative
               z-[1]
               scroll-none
-            "
+            `}
           >
             {/* Mobile Burger Button */}
             <div className="lg:hidden mb-3">
@@ -163,7 +166,11 @@ const DashboardScreen = ({ side_nav_data }: { side_nav_data: T_SIDENAV[] }) => {
             </div>
 
             {/* Dynamic Page Content */}
-            <div className="w-full min-h-full relative z-[1]">
+            <div
+              className={`relative z-[1] w-full ${
+                isStudentDetails ? "min-h-full" : "h-full min-h-0"
+              }`}
+            >
               <Outlet />
             </div>
           </main>

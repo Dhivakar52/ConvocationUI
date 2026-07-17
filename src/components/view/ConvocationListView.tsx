@@ -16,6 +16,7 @@ import { BurgerIcon } from "../../assets/icons";
 import { ApiClient } from "../../utils/api";
 import { useSelector } from "react-redux";
 import type { RootState } from "../../redux/store";
+import { formatDisplayDate } from "../../utils/helpers";
 
 const departments = ["B.Tech", "MBA"];
 const dummyConvocationDetails = [
@@ -274,7 +275,9 @@ const ConvocationListView: React.FC<ConvocationListProps> = ({
               <p className="text-gray-600 text-sm flex gap-2">
                 <span>Venue : {convocationData?.venue_name ?? "-:-"}</span>
                 <span>{","}</span>
-                <span>Date : {convocationData?.convocation_date ?? "-:-"}</span>
+                <span>
+                  Date : {formatDisplayDate(convocationData?.convocation_date)}
+                </span>
               </p>
             }
           </div>

@@ -1,18 +1,33 @@
 /* eslint-disable react-hooks/set-state-in-effect */
-import { KeyIcon, UserIcon, WalletIcon } from "../../assets/icons";
-import { COLOR } from "../../utils/colors";
 import QR from "../../assets/images/qrNot.png";
+import profilePic from "../../assets/images/profilePic.png";
 import { useEffect, useState } from "react";
 import { ApiClient } from "../../utils/api";
 import { useDispatch, useSelector } from "react-redux";
 import { setStudentInfo } from "../../redux/userSlice";
-import type { I_STUDENT } from "../../constants/reduxTypes";
 import SecretComponent from "./SecretComponent";
 import type { RootState } from "../../redux/store";
 import Loader from "../Loader/Loader";
 import QRCode from "react-qr-code";
-import moment from "moment";
 import WalletCardView from "./WalletCardView";
+import { formatDisplayDate } from "../../utils/helpers";
+import {
+  BadgeCheck,
+  Building2,
+  CalendarDays,
+  ChevronDown,
+  ChevronRight,
+  CreditCard,
+  Download,
+  History,
+  KeyRound,
+  Mail,
+  MapPin,
+  Phone,
+  Plus,
+  User,
+  WalletCards,
+} from "lucide-react";
 
 const StudentInfoView = () => {
   const client = new ApiClient();
@@ -21,8 +36,6 @@ const StudentInfoView = () => {
 
   const authState = useSelector((state: RootState) => state);
 
-  const [studentInfo] = useState<I_STUDENT[]>([]);
-
   const [isEmailShow, setIsEmailShow] = useState<boolean>(true);
 
   const [isPhoneShow, setIsPhoneShow] = useState<boolean>(true);
@@ -30,6 +43,10 @@ const StudentInfoView = () => {
   const [loader, setLoader] = useState<boolean>(true);
 
   const student = authState?.authSlice?.student_Detail;
+  const userDetail = authState?.authSlice?.userDetail;
+  const studentRecord = Array.isArray(userDetail)
+    ? userDetail.at(0)
+    : userDetail;
   console.log(authState?.authSlice);
 
   const getStudentInfo = async () => {
@@ -109,198 +126,205 @@ const StudentInfoView = () => {
 
   if (loader) return <Loader />;
 
+  const studentName =
+    student?.given_name || studentRecord?.student_name || "Student";
+  const studentId =
+    student?.student_id ||
+    studentRecord?.student_digital_id ||
+    authState?.authSlice?.student_id ||
+    "-:-";
+  const profileImage = student?.portrait
+    ? `data:image/jpeg;base64,${student.portrait}`
+    : studentRecord?.photo
+      ? `data:image/jpeg;base64,${studentRecord.photo}`
+      : profilePic;
+  const dob = student?.date_of_birth || studentRecord?.date_of_birth;
+  const department =
+    student?.degree || student?.program || studentRecord?.degree || "-:-";
+  const address =
+    student?.address ||
+    [studentRecord?.address, studentRecord?.city, studentRecord?.state]
+      .filter(Boolean)
+      .join(", ") ||
+    "-:-";
+  const enrollmentDate = student?.issue_date;
+  const infoItems = [
+    {
+      icon: <CalendarDays size={19} />,
+      label: "Date of Birth",
+      value: formatDisplayDate(dob),
+    },
+    {
+      icon: <Phone size={19} />,
+      label: "Phone Number",
+      value: phone_secret(isPhoneShow, studentRecord?.stud_mobile_no),
+    },
+    {
+      icon: <Building2 size={19} />,
+      label: "Department",
+      value: department,
+    },
+    {
+      icon: <MapPin size={19} />,
+      label: "Address",
+      value: address,
+    },
+    {
+      icon: <Mail size={19} />,
+      label: "Email",
+      value: email_secret(isEmailShow, authState?.authSlice?.email),
+    },
+  ];
+  const actionCards = [
+    {
+      icon: <CreditCard size={20} />,
+      title: "Pay fees",
+      description: "Pay your campus fees",
+    },
+    {
+      icon: <History size={20} />,
+      title: "Transaction History",
+      description: "View transaction history",
+    },
+    {
+      icon: <BadgeCheck size={20} />,
+      title: "Digital ID Usage",
+      description: "View & use your ID",
+    },
+    {
+      icon: <Plus size={20} />,
+      title: "Add Funds",
+      description: "Top up your wallet",
+    },
+  ];
+
   return (
-    <div className="w-full h-full flex flex-col gap-4 p-3 md:p-4 overflow-hidden box-border">
-      {/* ================= STUDENT INFO ================= */}
-
-      <section className="bg-white rounded-[10px] shadow-sm w-full p-4 md:p-5 overflow-hidden">
-        {/* HEADER */}
-
-        <div className="flex items-center gap-2 font-dm-sans mb-5">
-          <span>
-            <UserIcon height={20} color={COLOR.black} />
-          </span>
-
-          <span className="text-black text-[15px] mt-1">
-            Student Information
-          </span>
-        </div>
-
-        {/* CONTENT */}
-
-        <div className="flex flex-col xl:flex-row gap-6">
-          {/* IMAGE */}
-
-          <div className="flex justify-center xl:justify-start shrink-0">
+    <div className="min-h-full w-full bg-[#F4F4F6] font-dm-sans">
+      <div className="grid min-h-full grid-cols-1 gap-3 p-3 md:grid-cols-2 xl:h-full xl:min-h-[760px] xl:grid-cols-[minmax(280px,30%)_minmax(0,1fr)] xl:grid-rows-[minmax(260px,0.42fr)_minmax(360px,0.58fr)] xl:p-5">
+        <section className="overflow-hidden rounded-[10px] bg-white p-4 shadow-sm xl:min-h-0">
+          <div className="flex flex-col items-center text-center">
             <img
-              src={`data:image/jpeg;base64,${authState?.authSlice?.student_Detail?.portrait}`}
-              className="h-40 w-36 object-cover rounded-md border"
+              src={profileImage}
+              className="h-[118px] w-[118px] rounded-full border-2 border-[#2D60FF] object-cover"
               alt="student"
             />
-          </div>
-
-          {/* DETAILS */}
-
-          <div className="flex-1 flex flex-col gap-6 min-w-0">
-            {/* TOP DETAILS */}
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {/* COLUMN 1 */}
-
-              <section className="flex flex-col gap-5 min-w-0">
-                <div>
-                  <h4 className="text-gray-400 text-[12px]">Full Name</h4>
-
-                  <p className="text-gray-600 text-[14px] break-words">
-                    {student?.given_name || "-:-"}
-                  </p>
-                </div>
-
-                <div>
-                  <h4 className="text-gray-400 text-[12px]">Student ID</h4>
-
-                  <p className="text-gray-600 text-[14px] break-words">
-                    {student?.student_id ?? "-:-"}
-                  </p>
-                </div>
-              </section>
-
-              {/* COLUMN 2 */}
-
-              <section className="flex flex-col gap-5 min-w-0">
-                <div>
-                  <h4 className="text-gray-400 text-[12px]">Date of Birth</h4>
-
-                  <p className="text-gray-600 text-[14px] capitalize">
-                    {student?.date_of_birth
-                      ? moment(student?.date_of_birth).format("DD-MM-YYYY")
-                      : "-:-"}
-                  </p>
-                </div>
-
-                <div>
-                  <h4 className="text-gray-400 text-[12px]">Department</h4>
-
-                  <p className="text-gray-600 text-[14px] break-words">
-                    {student?.degree ?? "-:-"}
-                  </p>
-                </div>
-              </section>
-
-              {/* COLUMN 3 */}
-
-              <section className="flex flex-col gap-5 min-w-0">
-                <div>
-                  <h4 className="text-gray-400 text-[12px]">Email</h4>
-
-                  <p className="text-gray-600 text-[14px] flex items-center gap-2 flex-wrap break-all">
-                    {email_secret(isEmailShow, authState?.authSlice?.email)}
-                  </p>
-                </div>
-
-                <div>
-                  <h4 className="text-gray-400 text-[12px]">Phone Number</h4>
-
-                  <p className="text-gray-600 text-[14px] flex items-center gap-2 flex-wrap">
-                    {phone_secret(
-                      isPhoneShow,
-                      studentInfo?.at(0)?.stud_mobile_no,
-                    )}
-                  </p>
-                </div>
-              </section>
-            </div>
-
-            {/* ADDRESS */}
-
-            <div className="min-w-0">
-              <h5 className="text-gray-400 text-[12px]">Address</h5>
-
-              <p className="text-gray-600 text-[14px] break-words">
-                {authState?.authSlice?.student_Detail?.address || "-:-"}
-              </p>
+            <h2 className="mt-5 text-[18px] font-semibold text-[#162033]">
+              {studentName}
+            </h2>
+            <p className="mt-1 text-[14px] text-[#666666]">
+              Enrolled on{" "}
+              {formatDisplayDate(enrollmentDate)}
+            </p>
+            <div className="mt-1 flex flex-wrap justify-center gap-2">
+              <span className="rounded-full bg-[#E4F1FF] px-3 py-1 text-[14px] text-[#1F2937]">
+                {studentId}
+              </span>
+              <span className="rounded-full bg-[#FFECEC] px-3 py-1 text-[14px] text-[#1F2937]">
+                Active
+              </span>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ================= BOTTOM SECTION ================= */}
+        <section className="overflow-hidden rounded-[10px] bg-white shadow-sm xl:min-h-0">
+          <div className="flex h-[50px] items-center gap-3 border-b border-[#E5E7EB] px-5">
+            <User size={20} strokeWidth={2.4} />
+            <h2 className="text-[18px] font-medium text-[#111111]">
+              Student Information
+            </h2>
+          </div>
 
-      <section className="grid grid-cols-1 lg:grid-cols-[30%_70%] md:grid-cols-[30%_70%] gap-4 w-full overflow-hidden">
-        {/* ================= DIGITAL ID ================= */}
+          <div className="relative grid grid-cols-1 gap-x-6 gap-y-4 px-5 py-5 pb-14 sm:grid-cols-2 xl:gap-y-2 xl:pb-5">
+            {infoItems.map((item, index) => (
+              <div
+                key={`${item.label}-${index}`}
+                className="flex min-w-0 gap-3"
+              >
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#DDEEFF] text-[#0B1628]">
+                  {item.icon}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[12px] text-[#666666]">{item.label}</p>
+                  <p className="mt-0.5 flex max-h-[58px] flex-wrap items-center gap-2 overflow-hidden break-words text-[14px] leading-snug text-[#111111]">
+                    {item.value}
+                  </p>
+                </div>
+              </div>
+            ))}
+            <button
+              type="button"
+              className="absolute bottom-4 right-5 grid h-8 w-8 place-items-center rounded-full bg-[#07182C] text-white"
+            >
+              <ChevronDown size={18} />
+            </button>
+          </div>
+        </section>
 
-        <div className="bg-white rounded-[10px] shadow-sm p-4 md:p-5 flex flex-col items-center gap-6 overflow-hidden">
-          {/* HEADER */}
-
-          <div className="w-full flex items-center gap-2 font-dm-sans">
-            <span>
-              <KeyIcon height={20} color={COLOR.black} />
-            </span>
-
-            <span className="text-black text-[15px] mt-1">
+        <section className="overflow-hidden rounded-[10px] bg-white shadow-sm xl:min-h-0">
+          <div className="flex h-[52px] items-center gap-3 border-b border-[#E5E7EB] px-5">
+            <KeyRound size={20} strokeWidth={2.4} />
+            <h2 className="text-[18px] font-medium text-[#111111]">
               Student Digital ID
-            </span>
+            </h2>
           </div>
 
-          {/* QR */}
+          <div className="flex flex-col items-center justify-center gap-4 px-5 py-4 xl:h-[calc(100%-52px)]">
+            <section className="rounded-[8px] border border-[#DADDE4] bg-white p-3">
+              {studentId !== "-:-" ? (
+                <QRCode value={studentId} className="h-[150px] w-[150px]" />
+              ) : (
+                <img
+                  src={QR}
+                  className="h-[150px] w-[150px] object-contain"
+                  alt="qr"
+                />
+              )}
+            </section>
+            <button
+              type="button"
+              className="flex h-10 w-full max-w-[250px] items-center justify-center gap-2 rounded-[6px] border border-[#DADDE4] bg-white text-[14px] text-[#666666]"
+            >
+              <Download size={17} />
+              Download QR Code
+            </button>
+          </div>
+        </section>
 
-          <section className="border border-custom-gray rounded-[10px] p-4 flex justify-center items-center">
-            {authState?.authSlice?.student_Detail?.student_id ? (
-              <QRCode
-                value={authState?.authSlice?.student_Detail?.student_id}
-                className="w-32 h-32 sm:w-40 sm:h-40"
-              />
-            ) : (
-              <img
-                src={QR}
-                className="h-28 w-28 sm:h-32 sm:w-32 object-contain"
-                alt="qr"
-              />
-            )}
-          </section>
-        </div>
-
-        {/* ================= WALLET ================= */}
-
-        <div className="bg-white rounded-[10px] shadow-sm p-4 md:p-5 overflow-hidden">
-          {/* HEADER */}
-
-          <div className="flex items-center gap-2 font-dm-sans">
-            <span>
-              <WalletIcon height={20} color={COLOR.black} />
-            </span>
-
-            <span className="text-black text-[15px] mt-1">Wallet Details</span>
+        <section className="overflow-hidden rounded-[10px] bg-white shadow-sm xl:min-h-0">
+          <div className="flex h-[52px] items-center gap-3 border-b border-[#E5E7EB] px-5">
+            <WalletCards size={20} strokeWidth={2.4} />
+            <h2 className="text-[18px] font-medium text-[#111111]">
+              Wallet Details
+            </h2>
           </div>
 
-          {/* CONTENT */}
-
-          <div className="w-full flex flex-col justify-center items-center px-2 sm:px-6 gap-4">
-            {/* <img
-              src={IMG_WITH}
-              className="h-28 w-28 sm:h-36 sm:w-36 object-contain"
-              alt="wallet"
-            /> */}
-
-            {/* <WalletCard cardId={authState?.authSlice?.student_id ?? ""} /> */}
+          <div className="px-5 py-3 xl:h-[calc(100%-52px)] xl:overflow-y-auto">
             <WalletCardView />
-
-            {/* <ButtonField
-              icon={<BalanceIcon color={COLOR.black} />}
-              isIconVisible={true}
-              iconPosition="left"
-              iconLeftPosition="left-30"
-              className={`w-full bg-gray-400 ${Styles.btn_outline}`}
-              title="Add Funds"
-              containerStyle="w-full"
-              style={{
-                cursor: "not-allowed",
-                opacity: "0.2",
-              }}
-            /> */}
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {actionCards.map((action) => (
+                <button
+                  key={action.title}
+                  type="button"
+                  className="flex h-[54px] items-center gap-3 rounded-[7px] border border-[#E0E4EF] bg-white px-4 text-left shadow-[0_1px_4px_rgba(16,24,40,0.04)]"
+                >
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#1857D6] text-white shadow-[0_5px_10px_rgba(24,87,214,0.25)]">
+                    {action.icon}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[14px] font-medium text-[#111111]">
+                      {action.title}
+                    </span>
+                    <span className="mt-0.5 block truncate text-[12px] text-[#8A93A5]">
+                      {action.description}
+                    </span>
+                  </span>
+                  <ChevronRight className="shrink-0 text-[#66768F]" size={18} />
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
     </div>
   );
 };

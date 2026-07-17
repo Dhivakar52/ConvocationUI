@@ -6,12 +6,36 @@ type T_PAYLOAD = {
   loginType: number;
 };
 
+const parseApiResponse = async (response: Response) => {
+  const text = await response.text();
+
+  if (!text) {
+    return null;
+  }
+
+  try {
+    const parsed = JSON.parse(text);
+
+    if (typeof parsed !== "string") {
+      return parsed;
+    }
+
+    try {
+      return JSON.parse(parsed);
+    } catch {
+      return parsed;
+    }
+  } catch {
+    return text;
+  }
+};
+
 class ApiClient {
   base_url: string;
 
   constructor() {
-    // this.base_url = "https://campustrustapi.srmnec.com/api/"; //new url
-    this.base_url = "https://necapi.srmtech.com/api/"; //old url
+    this.base_url = "https://campustrustapi.srmnec.com/api/"; //new url
+    // this.base_url = "https://necapi.srmtech.com/api/"; //old url/
   }
 
   async login(payload: T_PAYLOAD, url: string) {
@@ -50,13 +74,7 @@ class ApiClient {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
 
-      const data = await response.json();
-      if (typeof data === "string") {
-        return JSON.parse(data);
-      } else {
-        return data;
-      }
-      return data;
+      return parseApiResponse(response);
     } catch (error) {
       console.error("Login failed:", error);
       throw error;
@@ -79,12 +97,7 @@ class ApiClient {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
 
-      const data = await response.json();
-      if (typeof data === "string") {
-        return JSON.parse(data);
-      } else {
-        return data;
-      }
+      return parseApiResponse(response);
     } catch (error) {
       console.error("Login failed:", error);
       throw error;

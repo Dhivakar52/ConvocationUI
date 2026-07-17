@@ -20,7 +20,7 @@ const SuccessView = () => {
   const client = new ApiClient();
   const dispatch = useDispatch();
   const [searchParams] = useSearchParams();
-  const baseRedirectUrl = redirect_url({ type: "old" });
+  const baseRedirectUrl = redirect_url({ type: "new" });
   // const baseRedirectUrl = "https://neccampus.srmtech.com/stepper/success"; //old url
   // const baseRedirectUrl =
   //   "https://campustrust.srmnec.com/stepper/success"; //new url
@@ -244,10 +244,10 @@ const SuccessView = () => {
         {/* heading */}
         <section className="w-full flex flex-col md:gap-1 gap-2 items-center md:my-1 my-2">
           <h1 className="font-dm-sans md:text-[20px] text-[22px]">
-            Successfully!
+            Photo Submitted!
           </h1>
           <p className="font-dm-sans md:text-[15px] text-[16px] text-terms-gray">
-            Photo captured successfully
+            Photo saved successfully
           </p>
         </section>
         {/* button section */}

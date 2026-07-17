@@ -109,13 +109,25 @@ const AdminDashboard = () => {
                 Cumulative enrolments by month
               </p>
             </span>
-            <button
-              type="button"
-              className="h-[52px] min-w-[136px] px-4 rounded-[8px] border border-[#CFD6E6] flex items-center justify-between gap-6 text-[20px] text-[#111827] bg-white"
-            >
-              2025
-              <ChevronDown size={22} strokeWidth={2} />
-            </button>
+            <div className="relative">
+              <select
+                className="h-[52px] min-w-[136px] focus:outline-none px-4 rounded-[8px] border border-[#CFD6E6] flex items-center justify-between gap-6 text-[20px] text-[#111827] bg-white appearance-none cursor-pointer pr-12"
+                value="2026"
+                onChange={(e) => console.log(e.target.value)}
+              >
+                <option value="2023">2023</option>
+                <option value="2024">2024</option>
+                <option value="2025">2025</option>
+                <option value="2026">2026</option>
+                <option value="2027">2027</option>
+                <option value="2028">2028</option>
+              </select>
+              <ChevronDown
+                size={22}
+                strokeWidth={2}
+                className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-[#111827]"
+              />
+            </div>
           </div>
           <div className="mt-8 flex-1 min-h-0">
             <EnrollmentLineChart />
@@ -143,9 +155,7 @@ const AdminDashboard = () => {
                 <div className="grid grid-cols-[auto_1fr_auto] items-center gap-2">
                   <span className="h-[14px] w-[14px] rounded-[3px] bg-[#E64067]" />
                   <p className="text-[16px] text-[#697386]">Revoked</p>
-                  <h2 className="text-[20px] font-semibold text-black">
-                    125
-                  </h2>
+                  <h2 className="text-[20px] font-semibold text-black">125</h2>
                 </div>
               </div>
             </div>

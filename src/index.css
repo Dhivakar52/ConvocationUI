@@ -53,7 +53,7 @@ body::-webkit-scrollbar {
     );
 }
 .bg-image-stepper {
-  background-image: url("./assets/images/banner.png");
+  background-color: #000;
   background-position: left;
   background-repeat: no-repeat;
   background-size: cover;

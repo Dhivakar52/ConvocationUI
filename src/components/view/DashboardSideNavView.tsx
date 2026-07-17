@@ -11,15 +11,24 @@ const DashboardSideNavView: React.FC<{
   nav_data: T_SIDENAV[];
   isSideBarOpen: boolean;
 }> = ({ nav_data, isSideBarOpen }) => {
-  const { email, photo, student_Detail } = useSelector(
-    (state: RootState) => state.authSlice,
-  );
+  const { email, first_name, last_name, photo, student_Detail, username } =
+    useSelector((state: RootState) => state.authSlice);
   const location = useLocation();
   const navigate = useNavigate();
   const [openMenus, setOpenMenus] = useState<Record<string, boolean>>({});
 
   const isChildActive = (nav: T_SIDENAV) =>
     nav.children?.some((child) => location.pathname === child.path) ?? false;
+  const displayName =
+    [
+      student_Detail?.given_name ?? first_name,
+      student_Detail?.family_name ?? last_name,
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .trim() ||
+    username ||
+    email;
 
   return (
     <div className="w-full h-full flex flex-col justify-between">
@@ -158,7 +167,7 @@ const DashboardSideNavView: React.FC<{
         <section className="mx-auto">
           <ProfileHeaderView
             email={email}
-            userName={student_Detail?.given_name}
+            userName={displayName}
             photo={photo}
             isSideBarOpen={isSideBarOpen}
           />

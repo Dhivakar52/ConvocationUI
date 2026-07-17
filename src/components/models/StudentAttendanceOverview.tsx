@@ -1,6 +1,7 @@
 /* eslint-disable react-hooks/purity */
 // AttendanceDetailsDrawer.tsx
 import React, { useEffect, useRef, useState } from "react";
+import { formatDisplayDate } from "../../utils/helpers";
 
 interface AttendanceDetailsDrawerProps {
   isOpen: boolean;
@@ -84,13 +85,7 @@ const AttendanceDetailsDrawer: React.FC<AttendanceDetailsDrawerProps> = ({
   if (!isOpen && !isAnimating) return null;
 
   const formatDate = (dateString: string): string => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString("en-US", {
-      weekday: "long",
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
+    return formatDisplayDate(dateString);
   };
 
   const getStatusColor = (status: string): string => {

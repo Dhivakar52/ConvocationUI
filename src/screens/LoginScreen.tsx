@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import logo from "../assets/images/SRM_LOGO.png";
+// import logo from "../assets/images/SRM_LOGO.png";
 import nce from "../assets/images/nce.png";
+import nce_logo from "../assets/images/whiteLogo.png";
 import { LockIcon, UserIcon } from "../assets/icons";
 import InputField from "../components/field/InputField";
 import ButtonField from "../components/field/ButtonField";
@@ -10,6 +11,7 @@ import { useDispatch } from "react-redux";
 import { setUser } from "../redux/userSlice";
 import { COLOR } from "../utils/colors";
 import { ArrowRight, Fingerprint } from "lucide-react";
+import { Divider } from "antd";
 // import type { RootState } from "../redux/store";
 
 // type T_PAYLOAD = {
@@ -226,18 +228,27 @@ const LoginScreen = () => {
         {/* left section start */}
         <div className="bg-image w-full lg:w-[45%] h-[260px] sm:h-[320px] lg:h-dvh">
           <div
-            className={`login-bg min-h-full max-h-full opacity-100 py-4 w-full px-6 sm:px-10 lg:pl-15 lg:pr-6`}
+            className={`login-bg min-h-full max-h-full opacity-100 py-4 w-full px-6 sm:px-10 lg:pl-15 lg:pr-6 relative`}
           >
-            <h1 className="font-dm-sans text-[14px] sm:text-[16px] font-thin mt-2 sm:mt-6 text-white opacity-80">
-              Powered By
+            <img src={nce_logo} className="h-10 w-50 mt-20" />
+            <h1 className="font-dm-sans text-[14px] sm:text-[16px] font-thin  sm:mt-6 text-white opacity-80 w-[30%] absolute top-25">
+              <Divider
+                plain
+                styles={{
+                  rail: { backgroundColor: "white" },
+                  content: { color: "white" },
+                }}
+              >
+                Powered By
+              </Divider>
             </h1>
-            <div className="flex my-1 flex-row justify-left items-center  gap-2">
-              <img src={nce} className="h-5 w-16" />
-              <div className="border border-white h-6" />
-              <img src={logo} className="h-7 w-20" />
+            <div className="flex my-1 flex-row justify-center items-center  gap-2  w-[35%]">
+              <img src={nce} className="h-5 w-16 mt-10 text-center" />
+              {/* <div className="border border-white h-6" />
+              <img src={logo} className="h-7 w-20" /> */}
             </div>
 
-            <div className="mt-16 sm:mt-24 lg:mt-40 flex flex-col">
+            <div className="mt-10 sm:mt-24 lg:mt-20 flex flex-col">
               <h1 className="font-dm-sans text-[28px] sm:text-[32px] lg:text-[36px] letter-spacing-0.02em word-spacing-0.04em font-extralight text-white leading-tight">
                 {`Your Gateway`}
               </h1>
@@ -245,19 +256,19 @@ const LoginScreen = () => {
                 {`to CampusTrust!`}
               </h1>
               <p className="font-dm-sans letter-spacing-0.02em text-[15px] sm:text-[18px] lg:text-[20px] font-extralight text-white mt-3 sm:mt-4">
-                Access academic, student, administrative,
+                Access academic, students, administrators
               </p>
               <p className="font-dm-sans letter-spacing-0.02em text-[15px] sm:text-[18px] lg:text-[20px] font-extralight text-white">
                 and faculty services securely in one place.
               </p>
             </div>
-            <div className="mt-6">
+            {/* <div className="mt-6">
               {["Student", "Administrative", "Faculty"].map((btn) => (
                 <span className="py-1.5 px-4 bg-white/10 mr-2 rounded-[20px] text-white text-md">
                   {btn}
                 </span>
               ))}
-            </div>
+            </div> */}
           </div>
         </div>
         {/* left section end */}
@@ -371,8 +382,8 @@ const LoginScreen = () => {
             containerStyle="w-full max-w-[520px] mt-5"
             className="h-10 sm:h-[46px] text-[14px] sm:text-[16px] rounded-[9px] text-[#1558a8] border border-[#e4e4e4] focus:outline-none px-10 font-dm-sans font-bold cursor-pointer btn-click w-full bg-white"
             style={{ border: `1px solid ${COLOR.borderColor}` }}
-            title="Sign in with Biomatric"
-            onClick={handleValidate}
+            title="Sign in with Biometric"
+            onClick={() => {}}
             isLoader={loader}
             isIconVisible={true}
             iconPosition="left"

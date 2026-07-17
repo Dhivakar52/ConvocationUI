@@ -6,6 +6,7 @@ import { RxHamburgerMenu } from "react-icons/rx";
 import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
 import type { RootState } from "../../redux/store";
+import { formatDisplayDate } from "../../utils/helpers";
 
 const getStatusColor = (status: string) =>
   status === "Present"
@@ -109,7 +110,7 @@ const AttendanceTable: React.FC<{ data: AttendancePerDate[] }> = ({ data }) => {
                 >
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="text-sm font-medium text-gray-900">
-                      {item.attendance_date}
+                      {formatDisplayDate(item.attendance_date)}
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
@@ -184,7 +185,7 @@ const AttendanceTable: React.FC<{ data: AttendancePerDate[] }> = ({ data }) => {
       <Drawer
         title={
           selectedDate
-            ? `${selectedDate.attendance_date}, ${selectedDate.day_name}`
+            ? `${formatDisplayDate(selectedDate.attendance_date)}, ${selectedDate.day_name}`
             : "Periods"
         }
         placement="right"

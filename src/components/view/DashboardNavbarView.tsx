@@ -16,6 +16,9 @@ import logo from "../../assets/images/logowithbg.png";
 import { COLOR } from "../../utils/colors";
 import { useDispatch } from "react-redux";
 import { resetUser } from "../../redux/userSlice";
+import { useSelector } from "react-redux";
+import type { RootState } from "../../redux/store";
+import { DISPLAY_DATE_FORMAT, formatDisplayDate } from "../../utils/helpers";
 
 const DashboardNavbarView = ({
   isSidebarOpen,
@@ -25,6 +28,9 @@ const DashboardNavbarView = ({
   const location = useLocation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const { student_Detail, userDetail } = useSelector(
+    (state: RootState) => state.authSlice,
+  );
   const [searchParams, setSearchParams] = useSearchParams();
   const studentRouteTitles: Record<string, string> = {
     "/student/dashboard": "Student Details",
@@ -61,24 +67,33 @@ const DashboardNavbarView = ({
   // const classSemester = searchParams.get("classSemester") ?? "";
   // const classSection = searchParams.get("classSection") ?? "";
   const formatClassDate = (value: string) => {
-    const [day, month, year] = value.split("-");
-    const parsed = dayjs(`${year}-${month}-${day}`);
-
-    return parsed.isValid() ? parsed.format("dddd, DD MMMM YYYY") : value;
+    return formatDisplayDate(value);
   };
   const selectedClassLabel =
     [classCourse].filter(Boolean).join(" · ") || "All Classes";
+  const studentRecord = Array.isArray(userDetail)
+    ? userDetail.at(0)
+    : userDetail;
+  const studentName =
+    student_Detail?.given_name || studentRecord?.student_name || "Student";
+  const academicYear =
+    student_Detail?.academic_year || studentRecord?.academic_year;
+  const semester = studentRecord?.current_semester;
   const handleLogout = () => {
     dispatch(resetUser());
     navigate("/");
   };
+  const sidebarWidth = isSidebarOpen ? "260px" : "80px";
+  const headerOffsetClass = isSidebarOpen ? "lg:pl-[280px]" : "lg:pl-[100px]";
 
   return (
     <div
       className={`flex items-center justify-between px-5 w-full relative bg-white ${
-        isStudentAttendance || isAttendanceSummary
-          ? "h-[88px] py-3"
-          : "h-[68px] py-3"
+        location.pathname === "/student/dashboard" ||
+        isStudentAttendance ||
+        isAttendanceSummary
+          ? "min-h-[88px] py-3"
+          : "min-h-[68px] py-3"
       }`}
       style={{
         boxShadow:
@@ -89,28 +104,32 @@ const DashboardNavbarView = ({
       <section
         style={{
           backgroundColor: COLOR.bg,
-          width: isSidebarOpen ? "17%" : "5.2%",
+          width: sidebarWidth,
           transition: "width 200ms ease-in-out",
           willChange: "width",
         }}
-        className="flex justify-center items-center absolute left-0 h-full gap-10"
+        className="absolute left-0 hidden h-full items-center justify-center gap-10 lg:flex"
       >
         {isSidebarOpen ? <img src={mainIcon} /> : <img src={logo} />}
       </section>
 
       {studentRouteTitle && (
         <section
-          className="flex w-full items-center justify-between gap-4"
-          style={{
-            paddingLeft: isSidebarOpen
-              ? "calc(17% + 20px)"
-              : "calc(5.2% + 20px)",
-            transition: "padding-left 200ms ease-in-out",
-          }}
+          className={`flex w-full min-w-0 flex-wrap items-center justify-between gap-3 transition-[padding] duration-200 ${headerOffsetClass}`}
         >
-          <h1 className="text-[21px] font-semibold leading-tight text-[#080B12]">
-            {studentRouteTitle}
-          </h1>
+          <div className="min-w-0">
+            <h1 className="text-[21px] font-semibold leading-tight text-[#080B12]">
+              {location.pathname === "/student/dashboard"
+                ? `Welcome back, ${studentName}! 👋`
+                : studentRouteTitle}
+            </h1>
+            {location.pathname === "/student/dashboard" && (
+              <p className="mt-1 text-[15px] text-[#62666F]">
+                Academic Year {academicYear || "-:-"}
+                {semester ? ` · Semester ${semester}` : ""}
+              </p>
+            )}
+          </div>
 
           <button
             type="button"
@@ -125,15 +144,9 @@ const DashboardNavbarView = ({
 
       {isFacultyDashboard && (
         <section
-          className="flex w-full items-center justify-between gap-4"
-          style={{
-            paddingLeft: isSidebarOpen
-              ? "calc(17% + 20px)"
-              : "calc(5.2% + 20px)",
-            transition: "padding-left 200ms ease-in-out",
-          }}
+          className={`flex w-full min-w-0 flex-wrap items-center justify-between gap-3 transition-[padding] duration-200 ${headerOffsetClass}`}
         >
-          <div>
+          <div className="min-w-0">
             <h1 className="text-[21px] font-semibold leading-tight text-[#080B12]">
               Faculty Timetable
             </h1>
@@ -154,15 +167,9 @@ const DashboardNavbarView = ({
 
       {isFacultyDataStructure && (
         <section
-          className="flex w-full items-center justify-between gap-4"
-          style={{
-            paddingLeft: isSidebarOpen
-              ? "calc(17% + 20px)"
-              : "calc(5.2% + 20px)",
-            transition: "padding-left 200ms ease-in-out",
-          }}
+          className={`flex w-full min-w-0 flex-wrap items-center justify-between gap-3 transition-[padding] duration-200 ${headerOffsetClass}`}
         >
-          <div>
+          <div className="min-w-0">
             <h1 className="text-[21px] font-semibold leading-tight text-[#080B12]">
               Class Attendance
             </h1>
@@ -172,7 +179,7 @@ const DashboardNavbarView = ({
             </p>
           </div>
 
-          <label className="flex h-[42px] w-[310px] items-center gap-3 rounded-[7px] border border-[#CCD3E1] bg-white px-4 text-[#8E96AA]">
+          <label className="flex h-[42px] w-full max-w-[310px] items-center gap-3 rounded-[7px] border border-[#CCD3E1] bg-white px-4 text-[#8E96AA]">
             <Search size={20} strokeWidth={2.2} />
             <input
               value={studentSearch}
@@ -198,29 +205,22 @@ const DashboardNavbarView = ({
 
       {isFacultyWeeklyAttendance && (
         <section
-          className="flex w-full items-center justify-between gap-4"
-          style={{
-            paddingLeft: isSidebarOpen
-              ? "calc(17% + 20px)"
-              : "calc(5.2% + 20px)",
-            transition: "padding-left 200ms ease-in-out",
-          }}
+          className={`flex w-full min-w-0 flex-wrap items-center justify-between gap-3 transition-[padding] duration-200 ${headerOffsetClass}`}
         >
-          <div>
+          <div className="min-w-0">
             <h1 className="text-[21px] font-semibold leading-tight text-[#080B12]">
               Weekly Attendance
             </h1>
             <p className="mt-0.5 text-[14px] text-[#62666F]">
-              {dayjs(weeklyFrom).format("DD/MM/YYYY")} -{" "}
-              {dayjs(weeklyTo).format("DD/MM/YYYY")}
+              {formatDisplayDate(weeklyFrom)} - {formatDisplayDate(weeklyTo)}
             </p>
           </div>
 
           <DatePicker.RangePicker
             value={[dayjs(weeklyFrom), dayjs(weeklyTo)]}
-            format="YYYY-MM-DD"
+            format={DISPLAY_DATE_FORMAT}
             allowClear={false}
-            className="h-[42px] w-[300px] rounded-[7px] text-[15px]"
+            className="h-[42px] w-full max-w-[300px] rounded-[7px] text-[15px]"
             style={{ height: 42 }}
             onChange={(dates) => {
               if (!dates?.[0] || !dates?.[1]) return;
@@ -236,15 +236,9 @@ const DashboardNavbarView = ({
 
       {isAdminStudentInfo && (
         <section
-          className="flex w-full items-center justify-between gap-4"
-          style={{
-            paddingLeft: isSidebarOpen
-              ? "calc(17% + 20px)"
-              : "calc(5.2% + 20px)",
-            transition: "padding-left 200ms ease-in-out",
-          }}
+          className={`flex w-full min-w-0 flex-wrap items-center justify-between gap-3 transition-[padding] duration-200 ${headerOffsetClass}`}
         >
-          <div>
+          <div className="min-w-0">
             <h1 className="text-[21px] font-semibold leading-tight text-[#080B12]">
               Student Information
             </h1>
@@ -275,20 +269,14 @@ const DashboardNavbarView = ({
 
       {isAdminConvocation && (
         <section
-          className="flex w-full items-center justify-between gap-4"
-          style={{
-            paddingLeft: isSidebarOpen
-              ? "calc(17% + 20px)"
-              : "calc(5.2% + 20px)",
-            transition: "padding-left 200ms ease-in-out",
-          }}
+          className={`flex w-full min-w-0 flex-wrap items-center justify-between gap-3 transition-[padding] duration-200 ${headerOffsetClass}`}
         >
           <h1 className="text-[21px] font-semibold leading-tight text-[#080B12]">
             Student List
           </h1>
 
-          <div className="flex items-center gap-3">
-            <label className="flex h-[42px] w-[300px] items-center gap-3 rounded-[7px] border border-[#CCD3E1] bg-white px-4 text-[#8E96AA]">
+          <div className="flex min-w-0  items-center gap-3">
+            <label className="flex h-[42px] w-full max-w-[300px] items-center gap-3 rounded-[7px] border border-[#CCD3E1] bg-white px-4 text-[#8E96AA]">
               <Search size={20} strokeWidth={2.2} />
               <input
                 value={convocationSearch}
@@ -322,20 +310,14 @@ const DashboardNavbarView = ({
 
       {isAdminConvocationLog && (
         <section
-          className="flex w-full items-center justify-between gap-4"
-          style={{
-            paddingLeft: isSidebarOpen
-              ? "calc(17% + 20px)"
-              : "calc(5.2% + 20px)",
-            transition: "padding-left 200ms ease-in-out",
-          }}
+          className={`flex w-full min-w-0 flex-wrap items-center justify-between gap-3 transition-[padding] duration-200 ${headerOffsetClass}`}
         >
           <h1 className="text-[21px] font-semibold leading-tight text-[#080B12]">
             Student List
           </h1>
 
-          <div className="flex items-center gap-3">
-            <label className="flex h-[42px] w-[300px] items-center gap-3 rounded-[7px] border border-[#CCD3E1] bg-white px-4 text-[#8E96AA]">
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
+            <label className="flex h-[42px] w-full max-w-[300px] items-center gap-3 rounded-[7px] border border-[#CCD3E1] bg-white px-4 text-[#8E96AA]">
               <Search size={20} strokeWidth={2.2} />
               <input
                 value={convocationLogSearch}
@@ -372,15 +354,9 @@ const DashboardNavbarView = ({
 
       {isStudentAttendance && (
         <section
-          className="flex w-full items-center justify-between gap-4"
-          style={{
-            paddingLeft: isSidebarOpen
-              ? "calc(17% + 20px)"
-              : "calc(5.2% + 20px)",
-            transition: "padding-left 200ms ease-in-out",
-          }}
+          className={`flex w-full min-w-0 flex-wrap items-center justify-between gap-3 transition-[padding] duration-200 ${headerOffsetClass}`}
         >
-          <div>
+          <div className="min-w-0">
             <h1 className="text-[22px] font-semibold leading-none text-[#0b0d13]">
               Day Attendance
             </h1>
@@ -389,10 +365,10 @@ const DashboardNavbarView = ({
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <DatePicker
               value={selectedDate ? dayjs(selectedDate, "YYYY-MM-DD") : dayjs()}
-              format="MM/DD/YYYY"
+              format={DISPLAY_DATE_FORMAT}
               allowClear={false}
               className="h-[40px] w-[136px] rounded-md text-[14px]"
               style={{ height: 40 }}
@@ -424,15 +400,9 @@ const DashboardNavbarView = ({
 
       {isAttendanceSummary && (
         <section
-          className="flex w-full items-center justify-between gap-4"
-          style={{
-            paddingLeft: isSidebarOpen
-              ? "calc(17% + 20px)"
-              : "calc(5.2% + 20px)",
-            transition: "padding-left 200ms ease-in-out",
-          }}
+          className={`flex w-full min-w-0 flex-wrap items-center justify-between gap-3 transition-[padding] duration-200 ${headerOffsetClass}`}
         >
-          <div>
+          <div className="min-w-0">
             <h1 className="text-[22px] font-semibold leading-none text-[#0b0d13]">
               Attendance Summary
             </h1>
@@ -441,7 +411,7 @@ const DashboardNavbarView = ({
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               onClick={() => navigate("/student/dashboard/attendance")}
@@ -450,13 +420,13 @@ const DashboardNavbarView = ({
               <ChevronLeft size={17} />
               Back
             </button>
-            <button
+            {/* <button
               type="button"
               className="flex h-[40px] items-center gap-2 rounded-md border border-[#cfd5e1] bg-white px-4 text-[14px] font-medium text-[#111827]"
             >
               Semester 3 - 2026
               <ChevronDown size={16} />
-            </button>
+            </button> */}
             {/* <button
               type="button"
               className="flex h-[40px] items-center gap-2 rounded-md border border-[#cfd5e1] bg-white px-3.5 text-[14px] font-medium text-[#111827]"

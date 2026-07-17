@@ -1,8 +1,5 @@
 // import React from "react";
-import { useNavigate } from "react-router-dom";
-import FacultyTableView, {
-  type Slot,
-} from "../components/view/FacultyTableView";
+import FacultyTableView from "../components/view/FacultyTableView";
 import { useSelector } from "react-redux";
 import type { RootState } from "../redux/store";
 
@@ -26,25 +23,13 @@ const FacultyScreen = ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   orgTime?: any[];
 }) => {
-  const navigate = useNavigate();
   const { userType } = useSelector((state: RootState) => state.authSlice);
   const type = userType?.toLowerCase() as "student" | "faculty";
-  const onNavigate = (path: string, props: Slot) => {
-    navigate(path, {
-      state: {
-        slot: {
-          course_id: props?.course_id,
-          SemesterId: props?.semester_id,
-          section_id: props?.section_id,
-        },
-      },
-    });
-  };
+
   return (
     <div className="py-2">
       <FacultyTableView
         timeTables={timeTables}
-        onNavigate={onNavigate}
         type={type}
         timeSlots={timeSlots}
         orgTime={orgTime}

@@ -145,16 +145,20 @@ const ProfileHeaderView: React.FC<T_PROFILE> = ({
     );
   }
   const imageUrl = userType === "faculty" ? prof_photo_path : photo;
+  const displayName = userName || first_name || email;
+
   return (
     <Popover placement="bottomLeft" content={StudentCard} trigger="click">
-      <div className="flex justify-center items-center gap-3 cursor-pointer">
+      <div className="flex min-w-0 justify-center items-center gap-3 cursor-pointer">
         {imageUrl && imageUrl?.length > 60
           ? avatar_view(imageUrl)
           : text_avatar_view(userName ?? first_name ?? email)}{" "}
         {isSideBarOpen && (
-          <section>
-            <h4 className="text-gray-600 text-[13px]">{userName}</h4>
-            <p className="text-gray-400 text-[12px]">{email}</p>
+          <section className="min-w-0">
+            <h4 className="truncate text-gray-600 text-[13px]">
+              {displayName}
+            </h4>
+            <p className="truncate text-gray-400 text-[12px]">{email}</p>
           </section>
         )}
       </div>

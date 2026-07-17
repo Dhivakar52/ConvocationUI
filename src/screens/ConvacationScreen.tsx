@@ -194,13 +194,15 @@ const ConvacationScreen: React.FC = () => {
   const endIndex = Math.min(startIndex + pageSize, filteredStudents.length);
   const visibleStudents = filteredStudents.slice(startIndex, endIndex);
   const pageNumbers = [1, 2, 3].filter((page) => page <= totalPages);
-  const feePaidCount = students.filter((student) => student.fee === "Paid").length;
+  const feePaidCount = students.filter(
+    (student) => student.fee === "Paid",
+  ).length;
   const verifiedCount = students.filter(
     (student) => student.verified === "Verified",
   ).length;
-  const attendedCount = students.filter(
-    (student) => student.attended === "Present",
-  ).length;
+  // const attendedCount = students.filter(
+  //   (student) => student.attended === "Present",
+  // ).length;
 
   return (
     <div className="h-full bg-silver-bg p-2 sm:p-3">
@@ -213,13 +215,12 @@ const ConvacationScreen: React.FC = () => {
                 Manage registration, fees, seats & attendance
               </p>
             </div>
-            <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:flex-1 lg:grid-cols-5">
+            <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:flex-1 md:grid-cols-4 lg:grid-cols-4">
               {[
-                [students.length.toString(), "Total Registered"],
+                [students.length.toString(), "Invited"],
+                [students.length.toString(), "Registered"],
                 [feePaidCount.toString(), "Fee Paid"],
-                [students.length.toString(), "Seat Allocated"],
                 [verifiedCount.toString(), "Verified"],
-                [attendedCount.toString(), "Attended"],
               ].map(([value, label]) => (
                 <div
                   key={label}

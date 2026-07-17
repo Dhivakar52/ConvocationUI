@@ -1,6 +1,5 @@
 import React from "react";
-import { CampusWhiteIcon } from "../../assets/icons";
-import { COLOR } from "../../utils/colors";
+import icon from "../../assets/images/whiteLogo.png";
 
 interface LEFTNAVBAR {
   isHeight: boolean;
@@ -19,10 +18,10 @@ const LeftNavbarView: React.FC<LEFTNAVBAR> = () => {
         style={{
           minHeight: "100vh",
           maxHeight: "100vh",
-          backgroundColor: COLOR.primary,
+          backgroundColor: "#0A192E",
         }}
       >
-        <CampusWhiteIcon />
+        <img src={icon} alt="Campus Logo" className="h-10 w-50" />
       </div>
     </div>
   );

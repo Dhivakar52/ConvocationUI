@@ -35,7 +35,7 @@ function AttendanceDetails({
         ? day.period_section
         : Array.isArray(day?.periods)
           ? day.periods
-        : [];
+          : [];
 
       return periods.map((section: PeriodSection) => ({
         id: String(section.period_sec_id),

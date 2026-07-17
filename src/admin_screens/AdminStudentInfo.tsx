@@ -12,6 +12,7 @@ import {
   X,
   Check,
 } from "lucide-react";
+import { formatDisplayDate } from "../utils/helpers";
 
 export interface StudentDataResponse {
   page_no: number;
@@ -85,7 +86,7 @@ const formatCredentialId = (student?: StudentData) =>
   `CRD-${formatStudentId(student) || "SRM001"}-2026-XQ91`;
 
 const formatEnrollmentDate = (student?: StudentData) =>
-  student?.academic_year ? "04 Aug 2025" : "--";
+  student?.academic_year ? formatDisplayDate("2025-08-04") : "--";
 
 interface FilterSectionProps {
   title: string;

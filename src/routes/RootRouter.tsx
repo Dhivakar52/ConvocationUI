@@ -12,13 +12,7 @@ import StudentInfoView from "../components/view/StudentInfoView";
 import WalletView from "../components/view/WalletView";
 import type { T_SIDENAV } from "../constants/commonTypes";
 import { COLOR } from "../utils/colors";
-import {
-  AttendanceIcon2,
-  PadIcon,
-  UnionIcon,
-  UserIcon,
-  WalletIcon,
-} from "../assets/icons";
+import { PadIcon, UnionIcon, UserIcon, WalletIcon } from "../assets/icons";
 import AdminDashboard from "../admin_screens/AdminDashboard";
 import AdminStudentInfo from "../admin_screens/AdminStudentInfo";
 import AdminCredential from "../admin_screens/AdminCredential";
@@ -55,7 +49,7 @@ const IdvRedirect: React.FC<{ loginHint?: string }> = ({ loginHint }) => {
   useEffect(() => {
     if (!loginHint) return;
 
-    const baseRedirectUrl = redirect_url({ type: "old" });
+    const baseRedirectUrl = redirect_url({ type: "new" });
     const redirectUrl = `${IDV_AUTH_URL}?client_id=srmcampus&redirect_uri=${baseRedirectUrl}&response_type=code&scope=openid%20profile%20id_verification&state=${uuidv4()}&nonce=${uuidv1()}&login_hint=${loginHint}`;
 
     window.location.href = redirectUrl;
@@ -168,10 +162,10 @@ const RootRouter: React.FC = () => {
     {
       icon: (isActive) => (
         <>
-          <AttendanceIcon2
+          <CiWavePulse1
             color={COLOR.white}
             opacity={isActive ? 1 : 0.4}
-            style={{ marginLeft: "0px" }}
+            style={{ fontSize: 22 }}
           />
         </>
       ),
