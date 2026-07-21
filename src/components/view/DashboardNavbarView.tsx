@@ -1,9 +1,10 @@
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { Button, DatePicker } from "antd";
+import { Button, DatePicker, Popover } from "antd";
 import dayjs from "dayjs";
 import {
   ChevronDown,
   ChevronLeft,
+  Columns3,
   Download,
   Filter,
   GraduationCap,
@@ -63,6 +64,19 @@ const DashboardNavbarView = ({
     location.pathname === "/faculty/dashboard/weekly-attendance";
   const selectedDate = searchParams.get("attendanceDate");
   const studentSearch = searchParams.get("studentSearch") ?? "";
+  const hiddenStudentColumns = new Set(
+    (searchParams.get("hiddenStudentColumns") ?? "")
+      .split(",")
+      .filter(Boolean),
+  );
+  const studentColumns = [
+    ["studentId", "Student ID"],
+    ["name", "Name"],
+    ["phone", "Phone Number"],
+    ["department", "Department"],
+    ["status", "Status"],
+    ["action", "Action"],
+  ];
   const convocationSearch = searchParams.get("convocationSearch") ?? "";
   const convocationLogSearch = searchParams.get("convocationLogSearch") ?? "";
   const weeklyFrom =
@@ -107,18 +121,46 @@ const DashboardNavbarView = ({
 
     navigate("/admin/dashboard/studentInfo");
   };
-  const sidebarWidth = isSidebarOpen ? "260px" : "80px";
+  const updateStudentSearch = (value: string) => {
+    const nextParams = new URLSearchParams(searchParams);
+
+    if (value) {
+      nextParams.set("studentSearch", value);
+    } else {
+      nextParams.delete("studentSearch");
+    }
+
+    setSearchParams(nextParams);
+  };
+  const toggleStudentColumn = (columnKey: string) => {
+    const nextHiddenColumns = new Set(hiddenStudentColumns);
+
+    if (nextHiddenColumns.has(columnKey)) {
+      nextHiddenColumns.delete(columnKey);
+    } else if (nextHiddenColumns.size < studentColumns.length - 1) {
+      nextHiddenColumns.add(columnKey);
+    }
+
+    const nextParams = new URLSearchParams(searchParams);
+    const serializedColumns = [...nextHiddenColumns].join(",");
+    if (serializedColumns) {
+      nextParams.set("hiddenStudentColumns", serializedColumns);
+    } else {
+      nextParams.delete("hiddenStudentColumns");
+    }
+    setSearchParams(nextParams);
+  };
+  // const sidebarWidth = isSidebarOpen ? "260px" : "80px";
   const headerOffsetClass = isSidebarOpen ? "lg:pl-[280px]" : "lg:pl-[100px]";
 
   return (
     <div
       className={`flex items-center justify-between px-5 w-full relative bg-white ${
-        location.pathname === "/student/dashboard" ||
         isDayAttendance ||
         isAttendanceSummary ||
         isAdminStudentTimetable
           ? "min-h-[88px] py-3"
-          : "min-h-[68px] py-3"
+          : "min-h-[68px] py-2"
       }`}
       style={{
         boxShadow:
@@ -129,11 +171,11 @@ const DashboardNavbarView = ({
       <section
         style={{
           backgroundColor: COLOR.bg,
-          width: sidebarWidth,
-          transition: "width 200ms ease-in-out",
+          width: isSidebarOpen ? "260px" : "80px",
+          transition: "width 300ms ease-in-out",
           willChange: "width",
         }}
-        className="absolute left-0 hidden h-full items-center justify-center gap-10 lg:flex"
+        className="flex justify-center items-center absolute left-0 h-full gap-10 overflow-hidden"
       >
         {isSidebarOpen ? <img src={mainIcon} /> : <img src={logo} />}
       </section>
@@ -143,13 +185,13 @@ const DashboardNavbarView = ({
           className={`flex w-full min-w-0 flex-wrap items-center justify-between gap-3 transition-[padding] duration-200 ${headerOffsetClass}`}
         >
           <div className="min-w-0">
-            <h1 className="text-[21px] font-semibold leading-tight text-[#080B12]">
+            <h1 className="text-[18px] font-semibold leading-tight text-[#080B12]">
               {location.pathname === "/student/dashboard"
                 ? `Welcome back, ${studentName}! 👋`
                 : studentRouteTitle}
             </h1>
             {location.pathname === "/student/dashboard" && (
-              <p className="mt-1 text-[15px] text-[#62666F]">
+              <p className="mt-0.5 text-[12px] text-[#62666F]">
                 Academic Year {academicYear || "-:-"}
                 {semester ? ` · Semester ${semester}` : ""}
               </p>
@@ -159,7 +201,7 @@ const DashboardNavbarView = ({
           <button
             type="button"
             onClick={handleLogout}
-            className="flex h-[42px] items-center gap-2 rounded-[7px] border border-[#CCD3E1] bg-white px-4 text-[15px] font-semibold text-[#111827]"
+            className="flex h-[38px] items-center gap-2 rounded-[7px] border border-[#CCD3E1] bg-white px-3 text-[13px] font-semibold text-[#111827]"
           >
             <LogOut size={20} strokeWidth={2.2} />
             Logout
@@ -264,28 +306,76 @@ const DashboardNavbarView = ({
           className={`flex w-full min-w-0 flex-wrap items-center justify-between gap-3 transition-[padding] duration-200 ${headerOffsetClass}`}
         >
           <div className="min-w-0">
-            <h1 className="text-[21px] font-semibold leading-tight text-[#080B12]">
+            <h1 className="text-[18px] font-semibold leading-tight text-[#080B12]">
               Student Information
             </h1>
-            <p className="mt-0.5 text-[14px] text-[#62666F]">
+            <p className="mt-0.5 text-[12px] text-[#62666F]">
               Academic Year 2026-27
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
-            {/* <button
-              type="button"
-              className="relative flex h-[42px] w-[42px] items-center justify-center rounded-full border border-[#CCD3E1] bg-white text-[#111827]"
-              aria-label="Notifications"
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <label className="flex h-[38px] w-[260px] items-center gap-2 rounded-[7px] border border-[#CCD3E1] bg-white px-3 text-[#8E96AA]">
+              <Search size={17} strokeWidth={2.2} />
+              <input
+                value={studentSearch}
+                onChange={(event) => updateStudentSearch(event.target.value)}
+                type="text"
+                placeholder="Search Student..."
+                className="h-full w-full bg-transparent text-[13px] text-[#111827] outline-none placeholder:text-[#8E96AA]"
+              />
+            </label>
+            <Popover
+              trigger="click"
+              placement="bottomRight"
+              content={
+                <div className="min-w-[180px] py-1">
+                  <p className="mb-2 px-2 text-[12px] font-semibold text-[#697386]">
+                    Show columns
+                  </p>
+                  {studentColumns.map(([key, label]) => (
+                    <label
+                      key={key}
+                      className="flex h-[34px] cursor-pointer items-center gap-2 rounded-[5px] px-2 text-[13px] text-[#202124] hover:bg-[#F4F6FA]"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={!hiddenStudentColumns.has(key)}
+                        onChange={() => toggleStudentColumn(key)}
+                        className="h-4 w-4 accent-[#2459D6]"
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+              }
             >
-              <Bell size={20} strokeWidth={2.1} />
-              <span className="absolute right-[11px] top-[10px] h-[6px] w-[6px] rounded-full bg-[#F04438]" />
-            </button> */}
+              <button
+                type="button"
+                className="flex h-[38px] items-center gap-2 rounded-[7px] border border-[#CCD3E1] bg-white px-3 text-[13px] font-semibold text-[#111827]"
+              >
+                <Columns3 size={17} strokeWidth={2.2} />
+                Columns
+              </button>
+            </Popover>
             <button
               type="button"
-              className="flex h-[42px] items-center gap-2 rounded-[7px] border border-[#CCD3E1] bg-white px-4 text-[15px] font-semibold text-[#111827]"
+              onClick={() =>
+                window.dispatchEvent(new Event("admin-student-open-filter"))
+              }
+              className="flex h-[38px] items-center gap-2 rounded-[7px] border border-[#CCD3E1] bg-white px-3 text-[13px] font-semibold text-[#111827]"
             >
-              <Download size={20} strokeWidth={2.4} />
+              <Filter size={17} strokeWidth={2.2} />
+              Filter
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                window.dispatchEvent(new Event("admin-student-export"))
+              }
+              className="flex h-[38px] items-center gap-2 rounded-[7px] border border-[#CCD3E1] bg-white px-3 text-[13px] font-semibold text-[#111827]"
+            >
+              <Download size={17} strokeWidth={2.4} />
               Export
             </button>
           </div>

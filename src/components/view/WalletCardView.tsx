@@ -256,13 +256,13 @@ function WalletCardView() {
 
   return (
     <div className=" w-full min-w-0">
-      <div className="relative  h-[206px] w-full max-w-[340px] select-none sm:max-w-[360px]">
+      <div className="relative h-[166px] w-full max-w-[310px] select-none sm:max-w-[330px]">
         {orderedCards.map((card, index) => {
           const isTopCard = index === 0;
           const visibleIndex = Math.min(index, cards.length - 1);
           const transform = isTopCard
             ? `translate(${drag.x}px, ${drag.y}px) rotate(${drag.x / 18}deg)`
-            : `translateX(${visibleIndex * 54}px)`;
+            : `translateX(${visibleIndex * 44}px)`;
 
           return (
             <div
@@ -275,7 +275,7 @@ function WalletCardView() {
               onPointerCancel={
                 isTopCard ? () => setDrag(initialDrag) : undefined
               }
-              className={`absolute inset-x-0 top-0 h-[178px] touch-none ${
+              className={`absolute inset-x-0 top-0 h-[148px] touch-none ${
                 isTopCard
                   ? "cursor-grab active:cursor-grabbing"
                   : "pointer-events-none"

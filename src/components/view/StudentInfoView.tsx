@@ -1,5 +1,4 @@
 /* eslint-disable react-hooks/set-state-in-effect */
-import QR from "../../assets/images/qrNot.png";
 import profilePic from "../../assets/images/profilePic.png";
 import { useEffect, useState } from "react";
 import { ApiClient } from "../../utils/api";
@@ -31,7 +30,6 @@ import {
 
 const StudentInfoView = () => {
   const client = new ApiClient();
-
   const dispatch = useDispatch();
 
   const authState = useSelector((state: RootState) => state);
@@ -47,7 +45,7 @@ const StudentInfoView = () => {
   const studentRecord = Array.isArray(userDetail)
     ? userDetail.at(0)
     : userDetail;
-  console.log(authState?.authSlice);
+  console.log(authState?.authSlice?.Qr);
 
   const getStudentInfo = async () => {
     setLoader(true);
@@ -200,26 +198,25 @@ const StudentInfoView = () => {
 
   return (
     <div className="min-h-full w-full bg-[#F4F4F6] font-dm-sans">
-      <div className="grid min-h-full grid-cols-1 gap-3 p-3 md:grid-cols-2 xl:h-full xl:min-h-[760px] xl:grid-cols-[minmax(280px,30%)_minmax(0,1fr)] xl:grid-rows-[minmax(260px,0.42fr)_minmax(360px,0.58fr)] xl:p-5">
-        <section className="overflow-hidden rounded-[10px] bg-white p-4 shadow-sm xl:min-h-0">
+      <div className="grid min-h-full grid-cols-1 gap-2.5 p-2.5 md:grid-cols-2 xl:h-full xl:min-h-[650px] xl:grid-cols-[minmax(250px,30%)_minmax(0,1fr)] xl:grid-rows-[220px_minmax(320px,1fr)] xl:p-3">
+        <section className="overflow-hidden rounded-[9px] bg-white p-3 shadow-sm xl:min-h-0">
           <div className="flex flex-col items-center text-center">
             <img
               src={profileImage}
-              className="h-[118px] w-[118px] rounded-full border-2 border-[#2D60FF] object-cover"
+              className="h-[92px] w-[92px] rounded-full border-2 border-[#2D60FF] object-cover"
               alt="student"
             />
-            <h2 className="mt-5 text-[18px] font-semibold text-[#162033]">
+            <h2 className="mt-3 text-[16px] font-semibold text-[#162033]">
               {studentName}
             </h2>
-            <p className="mt-1 text-[14px] text-[#666666]">
-              Enrolled on{" "}
-              {formatDisplayDate(enrollmentDate)}
+            <p className="mt-0.5 text-[12px] text-[#666666]">
+              Enrolled on {formatDisplayDate(enrollmentDate)}
             </p>
             <div className="mt-1 flex flex-wrap justify-center gap-2">
-              <span className="rounded-full bg-[#E4F1FF] px-3 py-1 text-[14px] text-[#1F2937]">
+              <span className="rounded-full bg-[#E4F1FF] px-2.5 py-0.5 text-[12px] text-[#1F2937]">
                 {studentId}
               </span>
-              <span className="rounded-full bg-[#FFECEC] px-3 py-1 text-[14px] text-[#1F2937]">
+              <span className="rounded-full bg-[#FFECEC] px-2.5 py-0.5 text-[12px] text-[#1F2937]">
                 Active
               </span>
             </div>
@@ -227,25 +224,25 @@ const StudentInfoView = () => {
         </section>
 
         <section className="overflow-hidden rounded-[10px] bg-white shadow-sm xl:min-h-0">
-          <div className="flex h-[50px] items-center gap-3 border-b border-[#E5E7EB] px-5">
-            <User size={20} strokeWidth={2.4} />
-            <h2 className="text-[18px] font-medium text-[#111111]">
+          <div className="flex h-[42px] items-center gap-2 border-b border-[#E5E7EB] px-4">
+            <User size={18} strokeWidth={2.4} />
+            <h2 className="text-[16px] font-medium text-[#111111]">
               Student Information
             </h2>
           </div>
 
-          <div className="relative grid grid-cols-1 gap-x-6 gap-y-4 px-5 py-5 pb-14 sm:grid-cols-2 xl:gap-y-2 xl:pb-5">
+          <div className="relative grid grid-cols-1 gap-x-5 gap-y-2.5 px-4 py-3 pb-10 sm:grid-cols-2 xl:pb-3">
             {infoItems.map((item, index) => (
               <div
                 key={`${item.label}-${index}`}
-                className="flex min-w-0 gap-3"
+                className="flex min-w-0 gap-2.5"
               >
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#DDEEFF] text-[#0B1628]">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#DDEEFF] text-[#0B1628] [&>svg]:h-4 [&>svg]:w-4">
                   {item.icon}
                 </span>
                 <div className="min-w-0">
-                  <p className="text-[12px] text-[#666666]">{item.label}</p>
-                  <p className="mt-0.5 flex max-h-[58px] flex-wrap items-center gap-2 overflow-hidden break-words text-[14px] leading-snug text-[#111111]">
+                  <p className="text-[11px] text-[#666666]">{item.label}</p>
+                  <p className="mt-0.5 flex max-h-[44px] flex-wrap items-center gap-1.5 overflow-hidden break-words text-[12px] leading-snug text-[#111111]">
                     {item.value}
                   </p>
                 </div>
@@ -253,7 +250,7 @@ const StudentInfoView = () => {
             ))}
             <button
               type="button"
-              className="absolute bottom-4 right-5 grid h-8 w-8 place-items-center rounded-full bg-[#07182C] text-white"
+              className="absolute bottom-3 right-4 grid h-7 w-7 place-items-center rounded-full bg-[#07182C] text-white"
             >
               <ChevronDown size={18} />
             </button>
@@ -261,28 +258,23 @@ const StudentInfoView = () => {
         </section>
 
         <section className="overflow-hidden rounded-[10px] bg-white shadow-sm xl:min-h-0">
-          <div className="flex h-[52px] items-center gap-3 border-b border-[#E5E7EB] px-5">
-            <KeyRound size={20} strokeWidth={2.4} />
-            <h2 className="text-[18px] font-medium text-[#111111]">
+          <div className="flex h-[42px] items-center gap-2 border-b border-[#E5E7EB] px-4">
+            <KeyRound size={18} strokeWidth={2.4} />
+            <h2 className="text-[16px] font-medium text-[#111111]">
               Student Digital ID
             </h2>
           </div>
 
-          <div className="flex flex-col items-center justify-center gap-4 px-5 py-4 xl:h-[calc(100%-52px)]">
-            <section className="rounded-[8px] border border-[#DADDE4] bg-white p-3">
-              {studentId !== "-:-" ? (
-                <QRCode value={studentId} className="h-[150px] w-[150px]" />
-              ) : (
-                <img
-                  src={QR}
-                  className="h-[150px] w-[150px] object-contain"
-                  alt="qr"
-                />
-              )}
+          <div className="flex flex-col items-center justify-center gap-3 px-4 py-3 xl:h-[calc(100%-42px)]">
+            <section className="rounded-[7px] border border-[#DADDE4] bg-white p-2.5">
+              <QRCode
+                value={authState?.authSlice?.Qr as string}
+                className="h-[120px] w-[120px]"
+              />
             </section>
             <button
               type="button"
-              className="flex h-10 w-full max-w-[250px] items-center justify-center gap-2 rounded-[6px] border border-[#DADDE4] bg-white text-[14px] text-[#666666]"
+              className="flex h-9 w-full max-w-[220px] items-center justify-center gap-2 rounded-[6px] border border-[#DADDE4] bg-white text-[12px] text-[#666666]"
             >
               <Download size={17} />
               Download QR Code
@@ -291,21 +283,21 @@ const StudentInfoView = () => {
         </section>
 
         <section className="overflow-hidden rounded-[10px] bg-white shadow-sm xl:min-h-0">
-          <div className="flex h-[52px] items-center gap-3 border-b border-[#E5E7EB] px-5">
-            <WalletCards size={20} strokeWidth={2.4} />
-            <h2 className="text-[18px] font-medium text-[#111111]">
+          <div className="flex h-[42px] items-center gap-2 border-b border-[#E5E7EB] px-4">
+            <WalletCards size={18} strokeWidth={2.4} />
+            <h2 className="text-[16px] font-medium text-[#111111]">
               Wallet Details
             </h2>
           </div>
 
-          <div className="px-5 py-3 xl:h-[calc(100%-52px)] xl:overflow-y-auto">
+          <div className="px-4 py-2.5 xl:h-[calc(100%-42px)] xl:overflow-y-auto">
             <WalletCardView />
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {actionCards.map((action) => (
                 <button
                   key={action.title}
                   type="button"
-                  className="flex h-[54px] items-center gap-3 rounded-[7px] border border-[#E0E4EF] bg-white px-4 text-left shadow-[0_1px_4px_rgba(16,24,40,0.04)]"
+                  className="flex h-[46px] items-center gap-2.5 rounded-[7px] border border-[#E0E4EF] bg-white px-3 text-left shadow-[0_1px_4px_rgba(16,24,40,0.04)]"
                 >
                   <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#1857D6] text-white shadow-[0_5px_10px_rgba(24,87,214,0.25)]">
                     {action.icon}

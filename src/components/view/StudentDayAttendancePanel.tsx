@@ -145,27 +145,27 @@ const StudentDayAttendancePanel = ({
     },
   ];
   return (
-    <div className="min-w-0 space-y-4">
-      <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-4">
+    <div className="min-w-0 space-y-3">
+      <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
         {cards.map((card) => {
           const Icon = card.icon;
           return (
             <div
               key={card.label}
-              className={`flex h-[92px] min-w-0 items-center gap-4 rounded-lg border border-[#dfe3eb] border-t-[3px] ${card.border} bg-white px-5 shadow-sm`}
+              className={`flex min-h-[78px] min-w-0 items-center gap-3 rounded-lg border border-[#dfe3eb] border-t-[3px] ${card.border} bg-white px-3 py-3 shadow-sm`}
             >
               <div
-                className={`flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-md border border-black/5 ${card.iconBg}`}
+                className={`flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-md border border-black/5 ${card.iconBg}`}
               >
-                <Icon size={22} color={card.iconColor} strokeWidth={2} />
+                <Icon size={19} color={card.iconColor} strokeWidth={2} />
               </div>
               <div className="min-w-0">
                 <p
-                  className={`break-words text-[23px] font-bold leading-none ${card.text}`}
+                  className={`break-words text-[18px] font-bold leading-[1.15] ${card.text}`}
                 >
                   {card.value}
                 </p>
-                <p className="mt-1.5 text-[14px] text-[#667085]">
+                <p className="mt-1 text-[12px] leading-tight text-[#667085]">
                   {card.label}
                 </p>
               </div>
@@ -175,9 +175,9 @@ const StudentDayAttendancePanel = ({
       </div>
 
       <div className="min-w-0 overflow-hidden rounded-lg bg-white">
-        <div className="flex h-[60px] items-center gap-2.5 border-b border-[#dfe3eb] px-6">
+        <div className="flex h-[50px] items-center gap-2 border-b border-[#dfe3eb] px-4">
           <Clock3 size={18} className="text-[#2563eb]" />
-          <h2 className="text-[18px] font-semibold text-[#050816]">
+          <h2 className="text-[16px] font-semibold text-[#050816]">
             Day Attendance
           </h2>
         </div>
@@ -192,36 +192,36 @@ const StudentDayAttendancePanel = ({
               attendanceRows.map((row, index) => (
                 <div
                   key={`${row.id}-${index}`}
-                  className="grid min-h-[78px] min-w-0 grid-cols-1 items-center gap-4 px-6 py-4 lg:grid-cols-[120px_minmax(0,1fr)_92px_minmax(160px,184px)] max-sm:px-4"
+                  className="grid min-h-[64px] min-w-0 grid-cols-1 items-center gap-3 px-4 py-3 lg:grid-cols-[110px_minmax(0,1fr)_80px_minmax(150px,176px)]"
                 >
-                  <div className="min-w-0 text-[16px] font-medium text-[#667085]">
+                  <div className="min-w-0 text-[14px] font-medium text-[#667085]">
                     {row.timing}
                   </div>
 
                   <div className="min-w-0">
-                    <h3 className="break-words text-[16px] font-semibold leading-tight text-[#101322]">
+                    <h3 className="break-words text-[14px] font-semibold leading-tight text-[#101322]">
                       {row.subject}
                     </h3>
-                    <p className="mt-1.5 break-words text-[14px] text-[#667085]">
+                    <p className="mt-1 break-words text-[12px] text-[#667085]">
                       {getRoomLabel(row.room)} <span className="mx-2">•</span>{" "}
                       {row.faculty}
                     </p>
                   </div>
 
                   <span
-                    className={`w-fit rounded-md px-3 py-2 text-[14px] font-medium lg:justify-self-center ${getStatusBadgeClass(
+                    className={`w-fit rounded-md px-2 py-1.5 text-[12px] font-medium lg:justify-self-center ${getStatusBadgeClass(
                       row.status,
                     )}`}
                   >
                     {row.status}
                   </span>
 
-                  <div className="grid w-full min-w-0 grid-cols-2 gap-3 lg:justify-self-end">
-                    <span className="min-w-0 rounded-md bg-[#e8fbf3] px-3 py-2 text-center text-[14px] font-medium text-[#009b72]">
+                  <div className="grid w-full min-w-0 grid-cols-2 gap-2 lg:justify-self-end">
+                    <span className="min-w-0 rounded-md bg-[#e8fbf3] px-2 py-1.5 text-center text-[12px] font-medium text-[#009b72]">
                       In{" "}
                       {row.checkIn?.length ? formatTime(row.checkIn) : "--:--"}
                     </span>
-                    <span className="min-w-0 rounded-md bg-[#fff1f4] px-3 py-2 text-center text-[14px] font-medium text-[#e11d48]">
+                    <span className="min-w-0 rounded-md bg-[#fff1f4] px-2 py-1.5 text-center text-[12px] font-medium text-[#e11d48]">
                       Out{" "}
                       {row.checkOut?.length
                         ? formatTime(row.checkOut)

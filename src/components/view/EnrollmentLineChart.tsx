@@ -29,7 +29,7 @@ const options = {
   hAxis: {
     textStyle: {
       color: "#697386",
-      fontSize: 16,
+      fontSize: 12,
     },
     gridlines: {
       color: "transparent",
@@ -43,7 +43,7 @@ const options = {
     ticks: [0, 3000, 6000, 9000, 12000, 15000],
     textStyle: {
       color: "#697386",
-      fontSize: 16,
+      fontSize: 12,
     },
     gridlines: {
       color: "#9AA5B8",
@@ -57,10 +57,10 @@ const options = {
 
   backgroundColor: "#fff",
   chartArea: {
-    left: 60,
+    left: 50,
     right: 10,
     top: 10,
-    bottom: 50,
+    bottom: 36,
     width: "100%",
     height: "100%",
   },
@@ -73,7 +73,7 @@ const EnrollmentLineChart: React.FC = () => {
       chartType="AreaChart"
       width="100%"
       height="100%"
-      style={{ height: "100%", minHeight: "390px" }}
+      style={{ height: "100%", minHeight: "340px" }}
       data={data}
       options={options}
       loader={<div>Loading chart...</div>}

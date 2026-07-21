@@ -50,6 +50,7 @@ const realm_id = (type: "old" | "new") => {
     case "old":
       return "c771c314-6795-4e4b-b667-b25609b10352";
     default:
+      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
       "";
   }
 };

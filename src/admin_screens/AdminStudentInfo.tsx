@@ -8,15 +8,14 @@ import {
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
-  Filter,
   MoreHorizontal,
   PanelRightOpen,
-  Search,
   X,
   Check,
 } from "lucide-react";
 import { formatDisplayDate } from "../utils/helpers";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { Popover } from "antd";
 
 export interface StudentDataResponse {
   page_no: number;
@@ -134,6 +133,7 @@ const FilterSection = ({
 const AdminStudentInfo = () => {
   const { token } = useSelector((state: RootState) => state?.authSlice);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const client = new ApiClient();
   const [studentStateData, setStudentData] =
     useState<ManipulatedStudentData[]>();
@@ -144,12 +144,52 @@ const AdminStudentInfo = () => {
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
   const [isDrawerVisible, setIsDrawerVisible] = useState<boolean>(false);
   const [isDrawerAnimating, setIsDrawerAnimating] = useState<boolean>(false);
-  const [search, setSearch] = useState<string>("");
+  const search = searchParams.get("studentSearch") ?? "";
+  const hiddenColumns = new Set(
+    (searchParams.get("hiddenStudentColumns") ?? "")
+      .split(",")
+      .filter(Boolean),
+  );
+  const columnWidths: Record<string, string> = {
+    studentId: "165px",
+    name: "minmax(240px, 1.45fr)",
+    phone: "170px",
+    department: "160px",
+    status: "120px",
+    action: "150px",
+  };
+  const visibleColumnKeys = Object.keys(columnWidths).filter(
+    (key) => !hiddenColumns.has(key),
+  );
+  const tableGridStyle = {
+    gridTemplateColumns: visibleColumnKeys
+      .map((key) => columnWidths[key])
+      .join(" "),
+  };
+  const minimumColumnWidths: Record<string, number> = {
+    studentId: 165,
+    name: 240,
+    phone: 170,
+    department: 160,
+    status: 120,
+    action: 150,
+  };
+  const minimumTableWidth = Math.max(
+    420,
+    visibleColumnKeys.reduce(
+      (total, key) => total + minimumColumnWidths[key],
+      0,
+    ) +
+      Math.max(0, visibleColumnKeys.length - 1) * 8 +
+      32,
+  );
+  const isColumnVisible = (key: string) => !hiddenColumns.has(key);
+  const nameStickyOffset = isColumnVisible("studentId") ? 165 : 0;
   const [totalCount, setTotalCount] = useState<number>(0);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [jumpPage, setJumpPage] = useState<string>("1");
   const [serverTotalPages, setServerTotalPages] = useState<number>(1);
-  const pageSize = 10;
+  const [pageSize, setPageSize] = useState<number>(10);
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState<boolean>(false);
   const [filters, setFilters] = useState<{
     campus: string[];
@@ -172,6 +212,13 @@ const AdminStudentInfo = () => {
     degree: [],
     program: [],
     academic_year: [],
+  });
+  const [columnFilters, setColumnFilters] = useState({
+    studentId: "",
+    name: "",
+    phone: "",
+    department: "",
+    status: "",
   });
   const openDrawer = (record: ManipulatedStudentData) => {
     setSelectedRow(record);
@@ -240,7 +287,7 @@ const AdminStudentInfo = () => {
 
   useEffect(() => {
     getStudentDetail(currentPage);
-  }, [currentPage, token]);
+  }, [currentPage, pageSize, token]);
 
   useEffect(() => {
     setJumpPage(String(currentPage));
@@ -248,7 +295,7 @@ const AdminStudentInfo = () => {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [search, selectedFilters]);
+  }, [search, selectedFilters, columnFilters]);
 
   useEffect(() => {
     const filterDetail = data?.filter((itm) => {
@@ -278,16 +325,29 @@ const AdminStudentInfo = () => {
         selectedFilters.academic_year.length === 0 ||
         selectedFilters.academic_year.includes(itm?.data?.academic_year ?? "");
 
+      const includesColumnValue = (value: unknown, query: string) =>
+        !query.trim() ||
+        String(value ?? "")
+          .toLowerCase()
+          .includes(query.trim().toLowerCase());
+      const matchesColumns =
+        includesColumnValue(itm?.data?.student_id ?? itm.id, columnFilters.studentId) &&
+        includesColumnValue(itm.name, columnFilters.name) &&
+        includesColumnValue(itm.phone_number, columnFilters.phone) &&
+        includesColumnValue(itm.department, columnFilters.department) &&
+        (!columnFilters.status || columnFilters.status === "Active");
+
       return (
         matchesSearch &&
         matchesCampus &&
         matchesDegree &&
         matchesProgram &&
-        matchesAcademicYear
+        matchesAcademicYear &&
+        matchesColumns
       );
     });
     setStudentData(filterDetail);
-  }, [search, data, selectedFilters]);
+  }, [search, data, selectedFilters, columnFilters]);
 
   useEffect(() => {
     let animationFrame: number;
@@ -318,7 +378,8 @@ const AdminStudentInfo = () => {
   const filteredStudents = studentStateData ?? [];
   const hasLocalCriteria =
     search.trim().length > 0 ||
-    Object.values(selectedFilters).some((arr) => arr.length > 0);
+    Object.values(selectedFilters).some((arr) => arr.length > 0) ||
+    Object.values(columnFilters).some((value) => value.trim().length > 0);
   const totalStudents = hasLocalCriteria ? filteredStudents.length : totalCount;
   const totalPages = hasLocalCriteria
     ? Math.max(1, Math.ceil(filteredStudents.length / pageSize))
@@ -327,12 +388,6 @@ const AdminStudentInfo = () => {
   const visibleStudents = hasLocalCriteria
     ? filteredStudents.slice(startIndex, startIndex + pageSize)
     : filteredStudents;
-  const endIndex = hasLocalCriteria
-    ? Math.min(startIndex + pageSize, filteredStudents.length)
-    : filteredStudents.length
-      ? startIndex + filteredStudents.length
-      : 0;
-
   const pageNumbers = Array.from(
     { length: Math.min(3, totalPages) },
     (_, index) =>
@@ -344,7 +399,63 @@ const AdminStudentInfo = () => {
   const activeFilterCount = Object.values(selectedFilters).reduce(
     (sum, arr) => sum + arr.length,
     0,
-  );
+  ) + Object.values(columnFilters).filter((value) => value.trim()).length;
+  const rangeStart = visibleStudents.length ? startIndex + 1 : 0;
+  const rangeEnd = visibleStudents.length
+    ? Math.min(startIndex + visibleStudents.length, totalStudents)
+    : 0;
+
+  useEffect(() => {
+    const openFilter = () => setIsFilterDrawerOpen(true);
+    window.addEventListener("admin-student-open-filter", openFilter);
+
+    return () =>
+      window.removeEventListener("admin-student-open-filter", openFilter);
+  }, []);
+
+  useEffect(() => {
+    const escapeCsvValue = (value: unknown) =>
+      `"${String(value ?? "").replace(/"/g, '""')}"`;
+    const exportCsv = () => {
+      const headers = [
+        "Student ID",
+        "Name",
+        "Phone Number",
+        "Department",
+        "Campus",
+        "Program",
+        "Academic Year",
+        "Status",
+      ];
+      const rows = filteredStudents.map((student) => [
+        student.data?.student_id ?? student.id,
+        student.name,
+        student.phone_number || "--",
+        student.department,
+        student.data?.campus || "--",
+        student.data?.program || "--",
+        student.data?.academic_year || "--",
+        "Active",
+      ]);
+      const csv = [headers, ...rows]
+        .map((row) => row.map(escapeCsvValue).join(","))
+        .join("\r\n");
+      const blob = new Blob(["\uFEFF", csv], {
+        type: "text/csv;charset=utf-8",
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `student-information-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    };
+
+    window.addEventListener("admin-student-export", exportCsv);
+    return () => window.removeEventListener("admin-student-export", exportCsv);
+  }, [filteredStudents]);
 
   const getStudentRouteId = (student: ManipulatedStudentData) =>
     student?.data?.student_id?.toString() || student.id;
@@ -389,48 +500,30 @@ const AdminStudentInfo = () => {
   return (
     <div className="relative min-h-full bg-[#F4F5F7]">
       <main className="p-0">
-        <section className="w-full overflow-hidden rounded-[12px] border border-[#E0E4ED] bg-white">
-          <div className="min-h-[92px] px-5 py-4 md:px-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <h2 className="text-[22px] font-semibold text-black">
-              Student Info
-            </h2>
-
-            <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center lg:w-auto">
-              <label className="h-[44px] w-full rounded-[7px] border border-[#CCD3E1] px-3 flex items-center gap-2 text-[#8E96AA] sm:w-[320px]">
-                <Search size={20} strokeWidth={2} />
-                <input
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  className="h-full w-full bg-transparent text-[14px] text-black outline-none placeholder:text-[#9AA1B3]"
-                  placeholder="Search Student..."
-                  type="text"
-                />
-              </label>
-              <button
-                type="button"
-                onClick={() => setIsFilterDrawerOpen(true)}
-                className="h-[44px] rounded-[7px] border border-[#CCD3E1] bg-white px-4 flex items-center justify-center gap-2 text-[15px] font-semibold text-[#111827]"
+        <section className="w-full overflow-hidden rounded-[10px] border border-[#E0E4ED] bg-white">
+          <div className="student-table-scroll w-full overflow-x-auto">
+            <div style={{ minWidth: `${minimumTableWidth}px` }}>
+              <div
+                style={tableGridStyle}
+                className="grid h-[40px] items-center gap-2 border-b border-[#EAECEF] bg-[#FAFAFB] px-4 text-[12px] font-semibold uppercase tracking-[0.03em] text-[#747782]"
               >
-                <Filter size={20} strokeWidth={2.2} />
-                Filter
-                {activeFilterCount > 0 && (
-                  <span className="h-5 w-5 rounded-full bg-[#2459D6] flex items-center justify-center text-white text-[10px]">
-                    {activeFilterCount}
+                {isColumnVisible("studentId") && (
+                  <span className="sticky left-0 z-20 flex h-full min-w-0 items-center truncate bg-[#FAFAFB]">
+                    Student ID
                   </span>
                 )}
-              </button>
-            </div>
-          </div>
-
-          <div className="w-full overflow-x-auto">
-            <div className="min-w-[1120px]">
-              <div className="grid grid-cols-[180px_minmax(260px,1.45fr)_190px_170px_130px_176px] h-[44px] items-center gap-3 border-y border-[#EAECEF] bg-[#FAFAFB] px-4 md:px-6 text-[13px] font-semibold uppercase tracking-[0.03em] text-[#747782]">
-                <span className="min-w-0 truncate">Student ID</span>
-                <span className="min-w-0 truncate">Name</span>
-                <span className="min-w-0 truncate">Phone Number</span>
-                <span className="min-w-0 truncate">Department</span>
-                <span className="min-w-0 truncate">Status</span>
-                <span className="min-w-0 truncate">View</span>
+                {isColumnVisible("name") && (
+                  <span
+                    style={{ left: `${nameStickyOffset}px` }}
+                    className="sticky z-20 flex h-full min-w-0 items-center truncate bg-[#FAFAFB] shadow-[5px_0_7px_-7px_rgba(15,23,42,0.55)]"
+                  >
+                    Name
+                  </span>
+                )}
+                {isColumnVisible("phone") && <span className="min-w-0 truncate">Phone Number</span>}
+                {isColumnVisible("department") && <span className="min-w-0 truncate">Department</span>}
+                {isColumnVisible("status") && <span className="min-w-0 truncate">Status</span>}
+                {isColumnVisible("action") && <span className="min-w-0 truncate">Action</span>}
               </div>
 
               <div className="min-h-[520px]">
@@ -442,16 +535,23 @@ const AdminStudentInfo = () => {
                   visibleStudents.map((student) => (
                     <div
                       key={student.id}
-                      className="grid grid-cols-[180px_minmax(260px,1.45fr)_190px_170px_130px_176px] h-[58px] items-center gap-3 border-b border-[#EAECEF] px-4 md:px-6 text-[14px] text-[#202124]"
+                      style={tableGridStyle}
+                      className="grid h-[52px] items-center gap-2 border-b border-[#EAECEF] px-4 text-[13px] text-[#202124]"
                     >
+                      {isColumnVisible("studentId") && (
                       <span
-                        className="min-w-0 truncate"
+                        className="sticky left-0 z-10 flex h-full min-w-0 items-center truncate bg-white"
                         title={student?.data?.student_id?.toString()}
                       >
                         {student?.data?.student_id?.toString()}
                       </span>
-                      <span className="flex min-w-0 items-center gap-3">
-                        <span className="h-[38px] w-[38px] shrink-0 rounded-full bg-[#EAF0FF] flex items-center justify-center text-[13px] font-semibold text-[#2459D6]">
+                      )}
+                      {isColumnVisible("name") && (
+                      <span
+                        style={{ left: `${nameStickyOffset}px` }}
+                        className="sticky z-10 flex h-full min-w-0 items-center gap-3 bg-white shadow-[5px_0_7px_-7px_rgba(15,23,42,0.55)]"
+                      >
+                        <span className="h-[32px] w-[32px] shrink-0 rounded-full bg-[#EAF0FF] flex items-center justify-center text-[12px] font-semibold text-[#2459D6]">
                           {getInitials(student.name)}
                         </span>
                         <span
@@ -461,12 +561,16 @@ const AdminStudentInfo = () => {
                           {student.name}
                         </span>
                       </span>
+                      )}
+                      {isColumnVisible("phone") && (
                       <span className="min-w-0 truncate" title={student.email}>
                         {student.phone_number ?? "--"}
                       </span>
+                      )}
+                      {isColumnVisible("department") && (
                       <span className="min-w-0">
                         <span
-                          className={`inline-flex max-w-full h-[32px] items-center rounded-[7px] px-3 text-[13px] font-semibold ${getDepartmentBadgeClass(
+                          className={`inline-flex max-w-full h-[28px] items-center rounded-[6px] px-2.5 text-[12px] font-semibold ${getDepartmentBadgeClass(
                             student.department,
                           )}`}
                           title={student.department}
@@ -476,62 +580,67 @@ const AdminStudentInfo = () => {
                           </span>
                         </span>
                       </span>
+                      )}
+                      {isColumnVisible("status") && (
                       <span>
-                        <span className="inline-flex h-[30px] items-center gap-2 rounded-full bg-[#DFF8ED] px-4 text-[13px] font-semibold text-[#00956B]">
+                        <span className="inline-flex h-[27px] items-center gap-1.5 rounded-full bg-[#DFF8ED] px-3 text-[12px] font-semibold text-[#00956B]">
                           <span className="h-[6px] w-[6px] rounded-full bg-[#00956B]" />
                           Active
                         </span>
                       </span>
-                      <span className="flex h-[40px] items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setOpenActionRowId((rowId) =>
-                              rowId === student.id ? null : student.id,
-                            )
+                      )}
+                      {isColumnVisible("action") && (
+                      <span className="flex h-[40px] items-center">
+                        <Popover
+                          trigger="click"
+                          placement="bottomRight"
+                          open={openActionRowId === student.id}
+                          onOpenChange={(open) =>
+                            setOpenActionRowId(open ? student.id : null)
                           }
-                          className="h-[36px] w-[42px] rounded-[7px] border border-[#CCD3E1] bg-white flex items-center justify-center text-[#747782]"
-                          aria-expanded={openActionRowId === student.id}
-                          aria-label={`Toggle actions for ${student.name}`}
-                        >
-                          <MoreHorizontal size={22} strokeWidth={2.4} />
-                        </button>
-                        <div
-                          className={`flex items-center gap-2 overflow-hidden transition-all duration-200 ${
-                            openActionRowId === student.id
-                              ? "w-[118px] opacity-100"
-                              : "w-0 opacity-0"
-                          }`}
-                        >
+                          content={
+                            <div className="flex min-w-[190px] flex-col py-1">
                           <button
                             type="button"
                             onClick={() => openStudentAttendance(student)}
-                            className="h-[36px] w-[36px] shrink-0 rounded-[7px] border border-[#CCD3E1] bg-white flex items-center justify-center text-[#2459D6] hover:border-[#2459D6] hover:bg-[#EDF4FF]"
+                            className="flex h-[40px] w-full items-center gap-3 rounded-[6px] px-3 text-left text-[14px] text-[#202124] hover:bg-[#EDF4FF]"
                             aria-label={`View attendance for ${student.name}`}
-                            title="Student attendance"
                           >
-                            <ClipboardCheck size={19} strokeWidth={2.2} />
+                            <ClipboardCheck className="text-[#2459D6]" size={18} strokeWidth={2.2} />
+                            Student attendance
                           </button>
                           <button
                             type="button"
                             onClick={() => openStudentTimetable(student)}
-                            className="h-[36px] w-[36px] shrink-0 rounded-[7px] border border-[#CCD3E1] bg-white flex items-center justify-center text-[#7C3DFF] hover:border-[#7C3DFF] hover:bg-[#F1E6FF]"
+                            className="flex h-[40px] w-full items-center gap-3 rounded-[6px] px-3 text-left text-[14px] text-[#202124] hover:bg-[#F1E6FF]"
                             aria-label={`View timetable for ${student.name}`}
-                            title="Student timetable"
                           >
-                            <CalendarDays size={19} strokeWidth={2.2} />
+                            <CalendarDays className="text-[#7C3DFF]" size={18} strokeWidth={2.2} />
+                            Student timetable
                           </button>
                           <button
                             type="button"
                             onClick={() => openDrawer(student)}
-                            className="h-[36px] w-[36px] shrink-0 rounded-[7px] border border-[#CCD3E1] bg-white flex items-center justify-center text-[#111827] hover:border-[#111827] hover:bg-[#F7F8FB]"
+                            className="flex h-[40px] w-full items-center gap-3 rounded-[6px] px-3 text-left text-[14px] text-[#202124] hover:bg-[#F7F8FB]"
                             aria-label={`Open details for ${student.name}`}
-                            title="Student details"
                           >
-                            <PanelRightOpen size={19} strokeWidth={2.2} />
+                            <PanelRightOpen className="text-[#111827]" size={18} strokeWidth={2.2} />
+                            Student details
                           </button>
-                        </div>
+                            </div>
+                          }
+                        >
+                          <button
+                            type="button"
+                            className="h-[32px] w-[38px] rounded-[6px] border border-[#CCD3E1] bg-white flex items-center justify-center text-[#747782] hover:border-[#2459D6] hover:text-[#2459D6]"
+                            aria-expanded={openActionRowId === student.id}
+                            aria-label={`Show actions for ${student.name}`}
+                          >
+                            <MoreHorizontal size={22} strokeWidth={2.4} />
+                          </button>
+                        </Popover>
                       </span>
+                      )}
                     </div>
                   ))
                 ) : (
@@ -543,18 +652,38 @@ const AdminStudentInfo = () => {
             </div>
           </div>
 
-          <div className="min-h-[68px] px-5 py-4 md:px-8 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-            <p className="text-[14px] text-[#697386]">
-              Showing{" "}
-              <span className="text-[#202124]">
-                {filteredStudents.length ? startIndex + 1 : 0}-{endIndex}
-              </span>{" "}
-              of{" "}
-              <span className="text-[#202124]">
-                {totalStudents.toLocaleString()}
-              </span>{" "}
-              students
-            </p>
+          <div className="min-h-[58px] px-4 py-3 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+            <div className="flex items-center gap-3 text-[12px] text-[#697386]">
+              <p>
+                Showing{" "}
+                <span className="text-[#202124]">
+                  {rangeStart}-{rangeEnd}
+                </span>{" "}
+                of{" "}
+                <span className="text-[#202124]">
+                  {totalStudents.toLocaleString()}
+                </span>{" "}
+                students
+              </p>
+              <label className="flex items-center gap-2">
+                Rows
+                <select
+                  value={pageSize}
+                  onChange={(event) => {
+                    setPageSize(Number(event.target.value));
+                    setCurrentPage(1);
+                  }}
+                  className="h-[32px] rounded-[6px] border border-[#CCD3E1] bg-white px-2 text-[12px] text-[#202124] outline-none focus:border-[#2459D6]"
+                  aria-label="Rows per page"
+                >
+                  {[10, 20, 50, 100].map((size) => (
+                    <option key={size} value={size}>
+                      {size}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
 
             <div className="flex max-w-full flex-wrap items-center gap-3">
               <button
@@ -676,6 +805,55 @@ const AdminStudentInfo = () => {
             </div>
 
             <div className="flex-1 overflow-y-auto px-6 py-5">
+              <div className="mb-5 border-b border-[#E2E4EA] pb-4">
+                <h3 className="mb-3 text-[13px] font-semibold text-[#202124]">
+                  Column Filters
+                </h3>
+                <div className="space-y-2.5">
+                  {[
+                    ["studentId", "Student ID"],
+                    ["name", "Name"],
+                    ["phone", "Phone Number"],
+                    ["department", "Department"],
+                  ].map(([key, label]) => (
+                    <label key={key} className="block">
+                      <span className="mb-1 block text-[12px] text-[#7A8499]">
+                        {label}
+                      </span>
+                      <input
+                        value={columnFilters[key as keyof typeof columnFilters]}
+                        onChange={(event) =>
+                          setColumnFilters((prev) => ({
+                            ...prev,
+                            [key]: event.target.value,
+                          }))
+                        }
+                        placeholder={`Filter by ${label.toLowerCase()}`}
+                        className="h-[36px] w-full rounded-[6px] border border-[#CCD3E1] px-3 text-[13px] text-[#202124] outline-none placeholder:text-[#9AA1B3] focus:border-[#2459D6]"
+                      />
+                    </label>
+                  ))}
+                  <label className="block">
+                    <span className="mb-1 block text-[12px] text-[#7A8499]">
+                      Status
+                    </span>
+                    <select
+                      value={columnFilters.status}
+                      onChange={(event) =>
+                        setColumnFilters((prev) => ({
+                          ...prev,
+                          status: event.target.value,
+                        }))
+                      }
+                      className="h-[36px] w-full rounded-[6px] border border-[#CCD3E1] bg-white px-3 text-[13px] text-[#202124] outline-none focus:border-[#2459D6]"
+                    >
+                      <option value="">All statuses</option>
+                      <option value="Active">Active</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+
               <FilterSection
                 title="Campus"
                 options={filters.campus}
@@ -737,14 +915,21 @@ const AdminStudentInfo = () => {
               <button
                 type="button"
                 disabled={activeFilterCount === 0}
-                onClick={() =>
+                onClick={() => {
                   setSelectedFilters({
                     campus: [],
                     degree: [],
                     program: [],
                     academic_year: [],
-                  })
-                }
+                  });
+                  setColumnFilters({
+                    studentId: "",
+                    name: "",
+                    phone: "",
+                    department: "",
+                    status: "",
+                  });
+                }}
                 className="h-[40px] flex-1 rounded-[7px] border border-[#CCD3E1] bg-white text-[14px] font-semibold text-[#1F2430] disabled:opacity-50"
               >
                 Clear All

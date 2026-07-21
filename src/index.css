@@ -95,6 +95,29 @@ body::-webkit-scrollbar {
   display: none;
 }
 
+.student-table-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #00458f #eef2f7;
+}
+
+.student-table-scroll::-webkit-scrollbar {
+  height: 5px;
+}
+
+.student-table-scroll::-webkit-scrollbar-track {
+  background: #eef2f7;
+  border-radius: 999px;
+}
+
+.student-table-scroll::-webkit-scrollbar-thumb {
+  background: #00458f;
+  border-radius: 999px;
+}
+
+.student-table-scroll::-webkit-scrollbar-thumb:hover {
+  background: #00366f;
+}
+
 /* loader */
 
 /* HTML: <div class="loader"></div> */
