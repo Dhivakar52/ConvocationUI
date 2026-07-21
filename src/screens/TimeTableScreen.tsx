@@ -1,10 +1,11 @@
 /* eslint-disable no-empty */
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import FacultyScreen from "../faculty_screens/FacultyScreen";
 import { ApiClient } from "../utils/api";
 import type { RootState } from "../redux/store";
 import { useSelector } from "react-redux";
 import Loader from "../components/Loader/Loader";
+import { useSearchParams } from "react-router-dom";
 
 // const data: DayData[] = [
 //   {
@@ -79,6 +80,10 @@ const TimeTableScreen = () => {
   const { token, student_id } = useSelector(
     (state: RootState) => state.authSlice,
   );
+  const [searchParams] = useSearchParams();
+  const routeStudentId =
+    searchParams.get("studentID") || searchParams.get("studentId");
+  const selectedStudentId = routeStudentId || student_id;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [timeTables, setTimeTables] = useState<any[]>([]);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -86,12 +91,12 @@ const TimeTableScreen = () => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [orgTime, setOrgTime] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
-  const fetchTimeTable = async () => {
+  const fetchTimeTable = useCallback(async () => {
     setLoading(true);
     try {
       const client = new ApiClient();
       const response = await client.getMethod(
-        `studenttimetable/${student_id}`,
+        `studenttimetable/${selectedStudentId}`,
         token,
       );
       console.log(response);
@@ -107,20 +112,23 @@ const TimeTableScreen = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedStudentId, token]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchTimeTable();
-  }, []);
-  if (loading) return <Loader />;
+  }, [fetchTimeTable]);
+
   return (
     <section className="w-full">
-      <FacultyScreen
-        timeTables={timeTables}
-        timeSlots={timeSlots}
-        orgTime={orgTime}
-      />
+      {loading ? (
+        <Loader />
+      ) : (
+        <FacultyScreen
+          timeTables={timeTables}
+          timeSlots={timeSlots}
+          orgTime={orgTime}
+        />
+      )}
     </section>
   );
 };

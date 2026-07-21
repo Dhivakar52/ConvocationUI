@@ -34,6 +34,9 @@ const StudentAttendanceOverViewScreen = () => {
     useState<AttendanceResponse | null>(null);
   const [searchParams] = useSearchParams();
   const attendanceDate = searchParams.get("attendanceDate");
+  const routeStudentId =
+    searchParams.get("studentID") || searchParams.get("studentId");
+  const selectedStudentId = routeStudentId || student_id;
 
   const fetchAttendance = useCallback(
     async (date?: string) => {
@@ -43,7 +46,7 @@ const StudentAttendanceOverViewScreen = () => {
         const client = new ApiClient();
         const selectedDate = date || moment().format("YYYY-MM-DD");
         const response = await client.getMethod(
-          `studentattendancesummary?studentID=${student_id}&p_from_date=${selectedDate}&p_to_date=${selectedDate}`,
+          `studentattendancesummary?studentID=${selectedStudentId}&p_from_date=${selectedDate}&p_to_date=${selectedDate}`,
           token,
         );
 
@@ -54,7 +57,7 @@ const StudentAttendanceOverViewScreen = () => {
         setIsLoading(false);
       }
     },
-    [student_id, token],
+    [selectedStudentId, token],
   );
 
   useEffect(() => {

@@ -4,15 +4,19 @@ import { ApiClient } from "../utils/api";
 import { useSelector } from "react-redux";
 import type { RootState } from "../redux/store";
 import {
+  CalendarDays,
   ChevronLeft,
   ChevronRight,
+  ClipboardCheck,
   Filter,
   MoreHorizontal,
+  PanelRightOpen,
   Search,
   X,
   Check,
 } from "lucide-react";
 import { formatDisplayDate } from "../utils/helpers";
+import { useNavigate } from "react-router-dom";
 
 export interface StudentDataResponse {
   page_no: number;
@@ -129,11 +133,13 @@ const FilterSection = ({
 
 const AdminStudentInfo = () => {
   const { token } = useSelector((state: RootState) => state?.authSlice);
+  const navigate = useNavigate();
   const client = new ApiClient();
   const [studentStateData, setStudentData] =
     useState<ManipulatedStudentData[]>();
   const [data, setData] = useState<ManipulatedStudentData[]>([]);
   const [selectedRow, setSelectedRow] = useState<ManipulatedStudentData>();
+  const [openActionRowId, setOpenActionRowId] = useState<string | null>(null);
   const [loader, setLoader] = useState<boolean>(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
   const [isDrawerVisible, setIsDrawerVisible] = useState<boolean>(false);
@@ -144,8 +150,7 @@ const AdminStudentInfo = () => {
   const [jumpPage, setJumpPage] = useState<string>("1");
   const [serverTotalPages, setServerTotalPages] = useState<number>(1);
   const pageSize = 10;
-  const [isFilterDrawerOpen, setIsFilterDrawerOpen] =
-    useState<boolean>(false);
+  const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState<boolean>(false);
   const [filters, setFilters] = useState<{
     campus: string[];
     degree: string[];
@@ -170,6 +175,7 @@ const AdminStudentInfo = () => {
   });
   const openDrawer = (record: ManipulatedStudentData) => {
     setSelectedRow(record);
+    setOpenActionRowId(null);
     setIsDrawerOpen(true);
   };
 
@@ -184,6 +190,7 @@ const AdminStudentInfo = () => {
         `studentdetailwithcredential?pageNo=${pageNo}&recordCount=${pageSize}`,
         token,
       );
+      console.log("API Response:", response);
       const manipulated =
         response?.data?.map((itm) => ({
           id: formatStudentId(itm),
@@ -338,6 +345,34 @@ const AdminStudentInfo = () => {
     (sum, arr) => sum + arr.length,
     0,
   );
+
+  const getStudentRouteId = (student: ManipulatedStudentData) =>
+    student?.data?.student_id?.toString() || student.id;
+  const getStudentName = (student: ManipulatedStudentData) =>
+    student?.data?.student_name?.toString() || student.name;
+
+  const openStudentAttendance = (student: ManipulatedStudentData) => {
+    setOpenActionRowId(null);
+    navigate(
+      `/admin/dashboard/studentInfo/attendance?studentID=${encodeURIComponent(
+        getStudentRouteId(student),
+      )}&studentName=${encodeURIComponent(
+        getStudentName(student),
+      )}&studentDepartment=${encodeURIComponent(student.department || "--")}`,
+    );
+  };
+
+  const openStudentTimetable = (student: ManipulatedStudentData) => {
+    setOpenActionRowId(null);
+    navigate(
+      `/admin/dashboard/studentInfo/timetable?studentID=${encodeURIComponent(
+        getStudentRouteId(student),
+      )}&studentName=${encodeURIComponent(
+        getStudentName(student),
+      )}&studentDepartment=${encodeURIComponent(student.department || "--")}`,
+    );
+  };
+
   const goToPage = () => {
     const page = Number(jumpPage);
 
@@ -350,18 +385,18 @@ const AdminStudentInfo = () => {
     setCurrentPage(nextPage);
     setJumpPage(String(nextPage));
   };
-
+  console.log(visibleStudents);
   return (
     <div className="relative min-h-full bg-[#F4F5F7]">
       <main className="p-0">
         <section className="w-full overflow-hidden rounded-[12px] border border-[#E0E4ED] bg-white">
-          <div className="h-[92px] px-5 md:px-8 flex items-center justify-between">
+          <div className="min-h-[92px] px-5 py-4 md:px-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <h2 className="text-[22px] font-semibold text-black">
               Student Info
             </h2>
 
-            <div className="flex items-center gap-3">
-              <label className="h-[44px] w-[320px] rounded-[7px] border border-[#CCD3E1] px-3 flex items-center gap-2 text-[#8E96AA]">
+            <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center lg:w-auto">
+              <label className="h-[44px] w-full rounded-[7px] border border-[#CCD3E1] px-3 flex items-center gap-2 text-[#8E96AA] sm:w-[320px]">
                 <Search size={20} strokeWidth={2} />
                 <input
                   value={search}
@@ -374,7 +409,7 @@ const AdminStudentInfo = () => {
               <button
                 type="button"
                 onClick={() => setIsFilterDrawerOpen(true)}
-                className="h-[44px] rounded-[7px] border border-[#CCD3E1] bg-white px-4 flex items-center gap-2 text-[15px] font-semibold text-[#111827]"
+                className="h-[44px] rounded-[7px] border border-[#CCD3E1] bg-white px-4 flex items-center justify-center gap-2 text-[15px] font-semibold text-[#111827]"
               >
                 <Filter size={20} strokeWidth={2.2} />
                 Filter
@@ -387,82 +422,128 @@ const AdminStudentInfo = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-[minmax(180px,1.05fr)_minmax(260px,1.45fr)_minmax(190px,1.05fr)_minmax(170px,0.95fr)_minmax(130px,0.75fr)_80px] h-[44px] items-center gap-3 border-y border-[#EAECEF] bg-[#FAFAFB] px-4 md:px-6 text-[13px] font-semibold uppercase tracking-[0.03em] text-[#747782]">
-            <span className="min-w-0 truncate">Student ID</span>
-            <span className="min-w-0 truncate">Name</span>
-            <span className="min-w-0 truncate">Email</span>
-            <span className="min-w-0 truncate">Department</span>
-            <span className="min-w-0 truncate">Status</span>
-            <span className="min-w-0 truncate">View</span>
+          <div className="w-full overflow-x-auto">
+            <div className="min-w-[1120px]">
+              <div className="grid grid-cols-[180px_minmax(260px,1.45fr)_190px_170px_130px_176px] h-[44px] items-center gap-3 border-y border-[#EAECEF] bg-[#FAFAFB] px-4 md:px-6 text-[13px] font-semibold uppercase tracking-[0.03em] text-[#747782]">
+                <span className="min-w-0 truncate">Student ID</span>
+                <span className="min-w-0 truncate">Name</span>
+                <span className="min-w-0 truncate">Phone Number</span>
+                <span className="min-w-0 truncate">Department</span>
+                <span className="min-w-0 truncate">Status</span>
+                <span className="min-w-0 truncate">View</span>
+              </div>
+
+              <div className="min-h-[520px]">
+                {loader ? (
+                  <div className="h-[520px] flex items-center justify-center text-sm text-[#697386]">
+                    Loading students...
+                  </div>
+                ) : visibleStudents.length ? (
+                  visibleStudents.map((student) => (
+                    <div
+                      key={student.id}
+                      className="grid grid-cols-[180px_minmax(260px,1.45fr)_190px_170px_130px_176px] h-[58px] items-center gap-3 border-b border-[#EAECEF] px-4 md:px-6 text-[14px] text-[#202124]"
+                    >
+                      <span
+                        className="min-w-0 truncate"
+                        title={student?.data?.student_id?.toString()}
+                      >
+                        {student?.data?.student_id?.toString()}
+                      </span>
+                      <span className="flex min-w-0 items-center gap-3">
+                        <span className="h-[38px] w-[38px] shrink-0 rounded-full bg-[#EAF0FF] flex items-center justify-center text-[13px] font-semibold text-[#2459D6]">
+                          {getInitials(student.name)}
+                        </span>
+                        <span
+                          className="min-w-0 truncate font-medium"
+                          title={student.name}
+                        >
+                          {student.name}
+                        </span>
+                      </span>
+                      <span className="min-w-0 truncate" title={student.email}>
+                        {student.phone_number ?? "--"}
+                      </span>
+                      <span className="min-w-0">
+                        <span
+                          className={`inline-flex max-w-full h-[32px] items-center rounded-[7px] px-3 text-[13px] font-semibold ${getDepartmentBadgeClass(
+                            student.department,
+                          )}`}
+                          title={student.department}
+                        >
+                          <span className="truncate">
+                            {student.department}
+                          </span>
+                        </span>
+                      </span>
+                      <span>
+                        <span className="inline-flex h-[30px] items-center gap-2 rounded-full bg-[#DFF8ED] px-4 text-[13px] font-semibold text-[#00956B]">
+                          <span className="h-[6px] w-[6px] rounded-full bg-[#00956B]" />
+                          Active
+                        </span>
+                      </span>
+                      <span className="flex h-[40px] items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setOpenActionRowId((rowId) =>
+                              rowId === student.id ? null : student.id,
+                            )
+                          }
+                          className="h-[36px] w-[42px] rounded-[7px] border border-[#CCD3E1] bg-white flex items-center justify-center text-[#747782]"
+                          aria-expanded={openActionRowId === student.id}
+                          aria-label={`Toggle actions for ${student.name}`}
+                        >
+                          <MoreHorizontal size={22} strokeWidth={2.4} />
+                        </button>
+                        <div
+                          className={`flex items-center gap-2 overflow-hidden transition-all duration-200 ${
+                            openActionRowId === student.id
+                              ? "w-[118px] opacity-100"
+                              : "w-0 opacity-0"
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => openStudentAttendance(student)}
+                            className="h-[36px] w-[36px] shrink-0 rounded-[7px] border border-[#CCD3E1] bg-white flex items-center justify-center text-[#2459D6] hover:border-[#2459D6] hover:bg-[#EDF4FF]"
+                            aria-label={`View attendance for ${student.name}`}
+                            title="Student attendance"
+                          >
+                            <ClipboardCheck size={19} strokeWidth={2.2} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openStudentTimetable(student)}
+                            className="h-[36px] w-[36px] shrink-0 rounded-[7px] border border-[#CCD3E1] bg-white flex items-center justify-center text-[#7C3DFF] hover:border-[#7C3DFF] hover:bg-[#F1E6FF]"
+                            aria-label={`View timetable for ${student.name}`}
+                            title="Student timetable"
+                          >
+                            <CalendarDays size={19} strokeWidth={2.2} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openDrawer(student)}
+                            className="h-[36px] w-[36px] shrink-0 rounded-[7px] border border-[#CCD3E1] bg-white flex items-center justify-center text-[#111827] hover:border-[#111827] hover:bg-[#F7F8FB]"
+                            aria-label={`Open details for ${student.name}`}
+                            title="Student details"
+                          >
+                            <PanelRightOpen size={19} strokeWidth={2.2} />
+                          </button>
+                        </div>
+                      </span>
+                    </div>
+                  ))
+                ) : (
+                  <div className="h-[520px] flex items-center justify-center text-sm text-[#697386]">
+                    No students found
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
 
-          <div className="min-h-[520px]">
-            {loader ? (
-              <div className="h-[520px] flex items-center justify-center text-sm text-[#697386]">
-                Loading students...
-              </div>
-            ) : visibleStudents.length ? (
-              visibleStudents.map((student) => (
-                <div
-                  key={student.id}
-                  className="grid grid-cols-[minmax(180px,1.05fr)_minmax(260px,1.45fr)_minmax(190px,1.05fr)_minmax(170px,0.95fr)_minmax(130px,0.75fr)_80px] h-[58px] items-center gap-3 border-b border-[#EAECEF] px-4 md:px-6 text-[14px] text-[#202124]"
-                >
-                  <span
-                    className="min-w-0 truncate"
-                    title={student?.data?.student_id?.toString()}
-                  >
-                    {student?.data?.student_id?.toString()}
-                  </span>
-                  <span className="flex min-w-0 items-center gap-3">
-                    <span className="h-[38px] w-[38px] shrink-0 rounded-full bg-[#EAF0FF] flex items-center justify-center text-[13px] font-semibold text-[#2459D6]">
-                      {getInitials(student.name)}
-                    </span>
-                    <span
-                      className="min-w-0 truncate font-medium"
-                      title={student.name}
-                    >
-                      {student.name}
-                    </span>
-                  </span>
-                  <span className="min-w-0 truncate" title={student.email}>
-                    {student.email}
-                  </span>
-                  <span className="min-w-0">
-                    <span
-                      className={`inline-flex max-w-full h-[32px] items-center rounded-[7px] px-3 text-[13px] font-semibold ${getDepartmentBadgeClass(
-                        student.department,
-                      )}`}
-                      title={student.department}
-                    >
-                      <span className="truncate">{student.department}</span>
-                    </span>
-                  </span>
-                  <span>
-                    <span className="inline-flex h-[30px] items-center gap-2 rounded-full bg-[#DFF8ED] px-4 text-[13px] font-semibold text-[#00956B]">
-                      <span className="h-[6px] w-[6px] rounded-full bg-[#00956B]" />
-                      Active
-                    </span>
-                  </span>
-                  <span>
-                    <button
-                      type="button"
-                      onClick={() => openDrawer(student)}
-                      className="h-[36px] w-[42px] rounded-[7px] border border-[#CCD3E1] bg-white flex items-center justify-center text-[#747782]"
-                      aria-label={`View ${student.name}`}
-                    >
-                      <MoreHorizontal size={22} strokeWidth={2.4} />
-                    </button>
-                  </span>
-                </div>
-              ))
-            ) : (
-              <div className="h-[520px] flex items-center justify-center text-sm text-[#697386]">
-                No students found
-              </div>
-            )}
-          </div>
-
-          <div className="h-[68px] px-5 md:px-8 flex items-center justify-between">
+          <div className="min-h-[68px] px-5 py-4 md:px-8 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
             <p className="text-[14px] text-[#697386]">
               Showing{" "}
               <span className="text-[#202124]">
@@ -475,7 +556,7 @@ const AdminStudentInfo = () => {
               students
             </p>
 
-            <div className="flex items-center gap-3">
+            <div className="flex max-w-full flex-wrap items-center gap-3">
               <button
                 type="button"
                 disabled={currentPage === 1}

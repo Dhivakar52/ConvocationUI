@@ -26,7 +26,7 @@ import AttendanceScreen from "../faculty_screens/AttendanceScreen";
 import TimeTableScreen from "../screens/TimeTableScreen";
 import FacultyAttendanceScreen from "../faculty_screens/FacultyAttendanceScreen";
 import DataStructureScreen from "../faculty_screens/DataStructureScreen";
-import { TableOutlined } from "@ant-design/icons";
+import { TableOutlined, UsergroupAddOutlined } from "@ant-design/icons";
 import WeeklyAttendance from "../faculty_screens/WeeklyAttendance";
 import AdminConvocationLog from "../admin_screens/AdminConvocationLog";
 import { PiStudent } from "react-icons/pi";
@@ -38,19 +38,40 @@ import { CiWavePulse1 } from "react-icons/ci";
 import { ImTable2 } from "react-icons/im";
 import AttendanceSummary from "../screens/AttendanceSummary";
 import { redirect_url } from "../utils/api";
+import AdminStudentReg from "../admin_screens/AdminStudentReg";
 // Lazy load screens
 const LoginScreen = lazy(() => import("../screens/LoginScreen"));
 const DashboardScreen = lazy(() => import("../screens/DashboardScreen"));
 
-const IDV_AUTH_URL =
-  "https://idv-authserver.dev-quantum.necdp.com/realms/ec6c4799-2222-4bbf-886b-63f1ea78b95d/protocol/openid-connect/auth";
+const realm_id = (type: "old" | "new") => {
+  switch (type) {
+    case "new":
+      return "ec6c4799-2222-4bbf-886b-63f1ea78b95d";
+    case "old":
+      return "c771c314-6795-4e4b-b667-b25609b10352";
+    default:
+      "";
+  }
+};
+
+const IDV_AUTH_URL = `https://idv-authserver.dev-quantum.necdp.com/realms/${realm_id("old")}/protocol/openid-connect/auth`;
 
 const IdvRedirect: React.FC<{ loginHint?: string }> = ({ loginHint }) => {
   useEffect(() => {
     if (!loginHint) return;
 
-    const baseRedirectUrl = redirect_url({ type: "new" });
-    const redirectUrl = `${IDV_AUTH_URL}?client_id=srmcampus&redirect_uri=${baseRedirectUrl}&response_type=code&scope=openid%20profile%20id_verification&state=${uuidv4()}&nonce=${uuidv1()}&login_hint=${loginHint}`;
+    const baseRedirectUrl = redirect_url({ type: "old" });
+    const client_id = (type: "old" | "new") => {
+      switch (type) {
+        case "old":
+          return "srmtnt";
+        case "new":
+          return "srmcampus";
+        default:
+          return "srmtnt";
+      }
+    };
+    const redirectUrl = `${IDV_AUTH_URL}?client_id=${client_id("old")}&redirect_uri=${baseRedirectUrl}&response_type=code&scope=openid%20profile%20id_verification&state=${uuidv4()}&nonce=${uuidv1()}&login_hint=${loginHint}`;
 
     window.location.href = redirectUrl;
   }, [loginHint]);
@@ -217,6 +238,24 @@ const RootRouter: React.FC = () => {
       onClick: () => {},
       title: "Student Info",
       path: "/admin/dashboard/studentInfo",
+    },
+    {
+      icon: (isActive) => (
+        <>
+          <UsergroupAddOutlined
+            height={30}
+            width={30}
+            style={{
+              marginLeft: "-1px",
+              color: isActive ? COLOR.white : COLOR.white,
+              opacity: isActive ? 1 : 0.4,
+            }}
+          />
+        </>
+      ),
+      onClick: () => {},
+      title: "Student Reg",
+      path: "/admin/dashboard/student-reg",
     },
     // {
     //   icon: (isActive) => (
@@ -414,7 +453,16 @@ const RootRouter: React.FC = () => {
             >
               <Route index element={<AdminDashboard />} />
               <Route path="studentInfo" element={<AdminStudentInfo />} />
+              <Route
+                path="studentInfo/attendance"
+                element={<StudentAttendanceOverViewScreen />}
+              />
+              <Route
+                path="studentInfo/timetable"
+                element={<TimeTableScreen />}
+              />
               <Route path="credentials" element={<AdminCredential />} />
+              <Route path="student-reg" element={<AdminStudentReg />} />
               <Route
                 path="tokenRegeneration"
                 element={<AdminTokenRegistration />}

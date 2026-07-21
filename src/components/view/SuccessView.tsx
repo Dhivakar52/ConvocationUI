@@ -8,19 +8,21 @@ import type { RootState } from "../../redux/store";
 import { ApiClient, redirect_url } from "../../utils/api";
 import { useEffect, useState } from "react";
 import { resetUser, setImage } from "../../redux/userSlice";
+import no_pic from "../../assets/images/no_pic.png";
 
 const SuccessView = () => {
   const navigate = useNavigate();
   // const [imageUrl, setImageUrl] = useState<string>("");
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const [loading, _setLoading] = useState<boolean>(false);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [error_catch, setError] = useState<boolean>(false);
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [_, setPhotoStatus] = useState<number>(0);
   const { authSlice } = useSelector((state: RootState) => state);
   const client = new ApiClient();
   const dispatch = useDispatch();
   const [searchParams] = useSearchParams();
-  const baseRedirectUrl = redirect_url({ type: "new" });
+  const baseRedirectUrl = redirect_url({ type: "old" });
   // const baseRedirectUrl = "https://neccampus.srmtech.com/stepper/success"; //old url
   // const baseRedirectUrl =
   //   "https://campustrust.srmnec.com/stepper/success"; //new url
@@ -46,6 +48,7 @@ const SuccessView = () => {
 
   const onPageInit = async () => {
     if (!code) return;
+    setLoading(true);
     const payload = {
       code: code,
       redirectURL: baseRedirectUrl,
@@ -74,6 +77,10 @@ const SuccessView = () => {
         authSlice.token,
       );
       console.log(response, "exchangecode-----");
+      const error_parse = JSON.parse(response?.photoBase64);
+      if (typeof error_parse === "object") {
+        return setError(true);
+      }
 
       if (response) {
         // Clean the base64 string by removing all whitespace and line breaks
@@ -100,13 +107,20 @@ const SuccessView = () => {
         }
       }
     } catch (error) {
-      console.log(error);
+    } finally {
+      setLoading(false);
     }
+  };
+
+  const createQr = () => {
+    authSlice.usertype?.toLowerCase() === "faculty"
+      ? navigate("/faculty/dashboard")
+      : navigate("/stepper/qr");
   };
 
   const onPageInit_faculty = async () => {
     if (!code) return;
-
+    setLoading(true);
     const payload = {
       code: code,
       redirectURL: baseRedirectUrl,
@@ -176,7 +190,8 @@ const SuccessView = () => {
         }
       }
     } catch (error) {
-      console.log(error);
+    } finally {
+      setLoading(false);
     }
   };
   // const reCall = () => {
@@ -238,33 +253,40 @@ const SuccessView = () => {
       <section className="flex flex-col justify-center items-center gap-5 my-5">
         {/* <SuccessIcon /> */}
         <img
-          src={`data:image/jpeg;base64,${authSlice?.photo}`}
+          src={
+            error_catch ? no_pic : `data:image/jpeg;base64,${authSlice?.photo}`
+          }
           style={{ height: "100px", width: "100px", borderRadius: "50%" }}
         />
         {/* heading */}
-        <section className="w-full flex flex-col md:gap-1 gap-2 items-center md:my-1 my-2">
-          <h1 className="font-dm-sans md:text-[20px] text-[22px]">
-            Photo Submitted!
-          </h1>
-          <p className="font-dm-sans md:text-[15px] text-[16px] text-terms-gray">
-            Photo saved successfully
-          </p>
-        </section>
+        {!error_catch && (
+          <section className="w-full flex flex-col md:gap-1 gap-2 items-center md:my-1 my-2">
+            <h1 className="font-dm-sans md:text-[20px] text-[22px]">
+              Photo Submitted!
+            </h1>
+            <p className="font-dm-sans md:text-[15px] text-[16px] text-terms-gray">
+              Photo saved successfully
+            </p>
+          </section>
+        )}
         {/* button section */}
-        <ButtonField
-          containerStyle="mt-3"
-          className={Styles.btn}
-          title={
-            authSlice.usertype?.toLowerCase() === "faculty"
-              ? "Go to Dashboard"
-              : "Initiate Credentials"
-          }
-          onClick={() =>
-            authSlice.usertype?.toLowerCase() === "faculty"
-              ? navigate("/faculty/dashboard")
-              : navigate("/stepper/qr")
-          }
-        />
+        {error_catch ? (
+          <span className="text-red-500 font-dm-sans md:text-[15px] text-[16px]">
+            Something Went Wrong Please Try Again !
+          </span>
+        ) : (
+          <ButtonField
+            containerStyle="mt-3"
+            className={Styles.btn}
+            disabled={loading}
+            title={
+              authSlice.usertype?.toLowerCase() === "faculty"
+                ? "Go to Dashboard"
+                : "Initiate Credentials"
+            }
+            onClick={createQr}
+          />
+        )}
       </section>
     </div>
   );
