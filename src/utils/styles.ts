@@ -21,8 +21,8 @@ const Styles: BTN = {
    btn_outline_disable: "md:h-9 md:text-[14px] h-12 text-[16px] rounded-[10px] text-black border border-custom-gray focus:outline-none px-12 font-dm-sans cursor-not-allowed opacity-60",
   // stepper
   stepperContainer:
-    "flex justify-start items-start gap-10 border-b border-custom-gray md:pb-3 pb-4",
-  stepperTag: "font-dm-sans md:text-[16px] text-[18px] font-thin ",
+    "flex min-w-0 items-center gap-3 overflow-x-auto border-b border-custom-gray pb-3 sm:gap-6 md:gap-10",
+  stepperTag: "shrink-0 font-dm-sans text-[13px] font-thin sm:text-[15px] md:text-[16px]",
 };
 
 export { Styles };

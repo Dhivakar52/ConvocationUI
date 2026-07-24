@@ -127,6 +127,7 @@ const TimeTableScreen = () => {
           timeTables={timeTables}
           timeSlots={timeSlots}
           orgTime={orgTime}
+          viewType={routeStudentId ? "student" : undefined}
         />
       )}
     </section>

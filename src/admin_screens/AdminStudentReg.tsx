@@ -80,7 +80,7 @@ const StatusBadge = ({ value }: { value?: string | null }) => {
 
   return (
     <span
-      className={`px-3 py-2 rounded-full text-xs font-semibold ${
+      className={`inline-flex px-2.5 py-1 rounded-full text-[11px] font-semibold ${
         active ? "bg-emerald-100 text-emerald-700" : "bg-gray-100 text-gray-500"
       }`}
     >
@@ -116,15 +116,15 @@ const SummaryCard = ({
   color_b: string;
 }) => (
   <div
-    className="rounded-2xl border-t-4 bg-white p-5 shadow-sm"
+    className="rounded-xl border-t-[3px] bg-white p-3.5 shadow-sm"
     style={{ borderTopColor: color_b }}
   >
     <div className="flex items-center justify-between">
       <div>
-        <h2 className="mt-2 text-3xl font-bold">{value}</h2>
-        <p className="text-sm text-gray-500">{title}</p>
+        <h2 className="text-[22px] font-bold leading-tight">{value}</h2>
+        <p className="text-[12px] text-gray-500">{title}</p>
       </div>
-      <div className={`rounded-xl p-3 ${badge(title.toLowerCase())}`}>
+      <div className={`rounded-lg p-2.5 ${badge(title.toLowerCase())}`}>
         {icon}
       </div>
     </div>
@@ -246,8 +246,8 @@ const AdminStudentReg = () => {
   const shouldShowLastPage = !pageNumbers.includes(totalPages);
 
   return (
-    <div className="min-h-screen bg-slate-100 p-6">
-      <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+    <div className="min-h-screen bg-slate-100 p-3">
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         <SummaryCard
           title="Total Students"
           value={studentSummary?.students?.total_count ?? 0}
@@ -274,22 +274,22 @@ const AdminStudentReg = () => {
         />
       </div>
 
-      <div className="mt-6 overflow-hidden rounded-2xl bg-white shadow-sm">
-        <div className="flex flex-col items-center justify-between gap-4 p-6 md:flex-row">
-          <h2 className="text-xl font-semibold">
+      <div className="mt-3 overflow-hidden rounded-xl bg-white shadow-sm">
+        <div className="flex flex-col items-center justify-between gap-3 p-3 md:flex-row">
+          <h2 className="text-[16px] font-semibold">
             Enrollment & Credential Status
           </h2>
-          <div className="flex gap-3">
+          <div className="flex gap-2">
             <div className="relative">
-              <FiSearch className="absolute left-4 top-3.5 text-gray-400" />
+              <FiSearch className="absolute left-3 top-2.5 text-gray-400" />
               <input
-                className="w-72 rounded-xl py-3 pl-11 pr-4 shadow-md focus:outline-none"
+                className="h-[36px] w-64 rounded-lg py-2 pl-9 pr-3 text-[12px] shadow-sm focus:outline-none"
                 placeholder="Search Student..."
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
               />
             </div>
-            <button className="flex items-center gap-2 rounded-xl px-5 font-medium hover:bg-gray-50">
+            <button className="flex h-[36px] items-center gap-2 rounded-lg px-3 text-[12px] font-medium hover:bg-gray-50">
               <FiFilter />
               Filter
             </button>
@@ -314,7 +314,7 @@ const AdminStudentReg = () => {
                 ].map((item) => (
                   <th
                     key={item}
-                    className="px-6 py-4 text-left text-sm font-semibold"
+                    className="px-3 py-2.5 text-left text-[11px] font-semibold"
                   >
                     {item}
                   </th>
@@ -326,7 +326,7 @@ const AdminStudentReg = () => {
                 <tr>
                   <td
                     colSpan={7}
-                    className="px-6 py-12 text-center text-sm text-gray-500"
+                    className="px-3 py-8 text-center text-[12px] text-gray-500"
                   >
                     Loading enrollment details...
                   </td>
@@ -335,19 +335,19 @@ const AdminStudentReg = () => {
                 <tr>
                   <td
                     colSpan={7}
-                    className="px-6 py-12 text-center text-sm text-red-500"
+                    className="px-3 py-8 text-center text-[12px] text-red-500"
                   >
                     {error}
                   </td>
                 </tr>
               ) : students.length ? (
                 students.map((student) => (
-                  <tr key={`${student.student_id}-${student.no}`}>
+                  <tr key={`${student.student_id}-${student.no}`} className="text-[12px]">
                     {/* <td className="px-6 py-2">{student.no}</td> */}
-                    <td className="px-6 py-2">{student.student_id}</td>
-                    <td className="px-6 py-2">
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-blue-100 font-semibold text-blue-700">
+                    <td className="px-3 py-1.5">{student.student_id}</td>
+                    <td className="px-3 py-1.5">
+                      <div className="flex items-center gap-2">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-100 text-[11px] font-semibold text-blue-700">
                           {getInitials(student.applicant_name)}
                         </div>
                         <span className="font-medium">
@@ -355,17 +355,17 @@ const AdminStudentReg = () => {
                         </span>
                       </div>
                     </td>
-                    <td className="px-6 py-2">{student.degree}</td>
+                    <td className="px-3 py-1.5">{student.degree}</td>
                     {/* <td className="px-6 py-2">{student.program}</td> */}
                     {/* <td className="px-6 py-2">{student.officialmail_id}</td> */}
                     {/* <td className="px-6 py-2">{student.stud_mobile_no}</td> */}
-                    <td className="px-6 py-2">
+                    <td className="px-3 py-1.5">
                       <StatusBadge value={student.photo_saved} />
                     </td>
-                    <td className="px-6 py-2">
+                    <td className="px-3 py-1.5">
                       <StatusBadge value={student.enrolled} />
                     </td>
-                    <td className="px-6 py-2">
+                    <td className="px-3 py-1.5">
                       <StatusBadge value={student.credential_saved} />
                     </td>
                   </tr>
@@ -374,7 +374,7 @@ const AdminStudentReg = () => {
                 <tr>
                   <td
                     colSpan={7}
-                    className="px-6 py-12 text-center text-sm text-gray-500"
+                    className="px-3 py-8 text-center text-[12px] text-gray-500"
                   >
                     No enrollment details found
                   </td>
@@ -384,8 +384,8 @@ const AdminStudentReg = () => {
           </table>
         </div>
 
-        <div className="h-[68px] px-5 md:px-8 flex items-center justify-between">
-          <p className="text-[14px] text-[#697386]">
+        <div className="min-h-[50px] gap-3 px-3 py-2 flex flex-wrap items-center justify-between">
+          <p className="text-[12px] text-[#697386]">
             Showing{" "}
             <span className="text-[#202124]">
               {students.length ? (currentPage - 1) * pageSize + 1 : 0}-
@@ -400,15 +400,15 @@ const AdminStudentReg = () => {
             </span>{" "}
             students
           </p>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               disabled={currentPage === 1 || isLoading}
               onClick={() => fetchPage(currentPage - 1)}
-              className="h-[36px] w-[36px] rounded-[8px] border border-[#CCD3E1] bg-white flex items-center justify-center text-[#747782] disabled:opacity-50"
+              className="h-[32px] w-[32px] rounded-[6px] border border-[#CCD3E1] bg-white flex items-center justify-center text-[#747782] disabled:opacity-50"
               aria-label="Previous page"
             >
-              <ChevronLeft size={18} />
+              <ChevronLeft size={16} />
             </button>
             {pageNumbers.map((page) => (
               <button
@@ -416,7 +416,7 @@ const AdminStudentReg = () => {
                 key={page}
                 disabled={isLoading}
                 onClick={() => fetchPage(page)}
-                className={`h-[36px] min-w-[36px] rounded-[8px] border text-[14px] ${
+                className={`h-[32px] min-w-[32px] rounded-[6px] border text-[12px] ${
                   currentPage === page
                     ? "border-[#2459D6] bg-[#2459D6] text-white"
                     : "border-[#CCD3E1] bg-white text-[#565D6D]"
@@ -429,7 +429,7 @@ const AdminStudentReg = () => {
               <button
                 type="button"
                 disabled
-                className="h-[36px] min-w-[36px] rounded-[8px] border border-[#CCD3E1] bg-white text-[14px] text-[#565D6D]"
+                className="h-[32px] min-w-[32px] rounded-[6px] border border-[#CCD3E1] bg-white text-[12px] text-[#565D6D]"
               >
                 ...
               </button>
@@ -439,7 +439,7 @@ const AdminStudentReg = () => {
                 type="button"
                 disabled={isLoading}
                 onClick={() => fetchPage(totalPages)}
-                className={`h-[36px] min-w-[36px] rounded-[8px] border text-[14px] ${
+                className={`h-[32px] min-w-[32px] rounded-[6px] border text-[12px] ${
                   currentPage === totalPages
                     ? "border-[#2459D6] bg-[#2459D6] text-white"
                     : "border-[#CCD3E1] bg-white text-[#565D6D]"
@@ -452,12 +452,12 @@ const AdminStudentReg = () => {
               type="button"
               disabled={currentPage === totalPages || isLoading}
               onClick={() => fetchPage(currentPage + 1)}
-              className="h-[36px] w-[36px] rounded-[8px] border border-[#CCD3E1] bg-white flex items-center justify-center text-[#747782] disabled:opacity-50"
+              className="h-[32px] w-[32px] rounded-[6px] border border-[#CCD3E1] bg-white flex items-center justify-center text-[#747782] disabled:opacity-50"
               aria-label="Next page"
             >
-              <ChevronRight size={18} />
+              <ChevronRight size={16} />
             </button>
-            <div className="ml-2 flex items-center gap-2 text-[14px] text-[#697386]">
+            <div className="ml-1 flex items-center gap-2 text-[12px] text-[#697386]">
               <span>Go to</span>
               <input
                 type="number"
@@ -475,7 +475,7 @@ const AdminStudentReg = () => {
                     setJumpPage(String(currentPage));
                   }
                 }}
-                className="h-[36px] w-[70px] rounded-[8px] border border-[#CCD3E1] bg-white px-2 text-center text-[14px] text-[#202124] outline-none focus:border-[#2459D6]"
+                className="h-[32px] w-[60px] rounded-[6px] border border-[#CCD3E1] bg-white px-2 text-center text-[12px] text-[#202124] outline-none focus:border-[#2459D6]"
                 aria-label="Go to page"
               />
               <span>of {totalPages}</span>
@@ -483,7 +483,7 @@ const AdminStudentReg = () => {
                 type="button"
                 disabled={isLoading}
                 onClick={goToPage}
-                className="h-[36px] rounded-[8px] border border-[#2459D6] bg-white px-3 text-[14px] font-semibold text-[#2459D6] disabled:opacity-50"
+                className="h-[32px] rounded-[6px] border border-[#2459D6] bg-white px-3 text-[12px] font-semibold text-[#2459D6] disabled:opacity-50"
               >
                 Go
               </button>

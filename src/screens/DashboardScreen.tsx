@@ -18,7 +18,11 @@ const DashboardScreen = ({ side_nav_data }: { side_nav_data: T_SIDENAV[] }) => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(() =>
+    typeof window === "undefined"
+      ? false
+      : window.matchMedia("(min-width: 1024px)").matches,
+  );
   const isStudentDetails = location.pathname === "/student/dashboard";
 
   useEffect(() => {
@@ -70,14 +74,14 @@ const DashboardScreen = ({ side_nav_data }: { side_nav_data: T_SIDENAV[] }) => {
 
               ${
                 isSidebarOpen
-                  ? "w-[260px] translate-x-0"
-                  : "w-0 -translate-x-full lg:translate-x-0 lg:w-[80px]"
+                  ? "w-[220px] translate-x-0"
+                  : "w-0 -translate-x-full lg:translate-x-0 lg:w-[68px]"
               }
             `}
           >
             {/* Sidebar Header */}
             <div
-              className="p-3 relative flex items-center"
+              className="p-2 relative flex items-center"
               style={{
                 justifyContent: isSidebarOpen ? "flex-end" : "center",
               }}
@@ -86,17 +90,22 @@ const DashboardScreen = ({ side_nav_data }: { side_nav_data: T_SIDENAV[] }) => {
               <button
                 onClick={() => setIsSidebarOpen(!isSidebarOpen)}
                 style={{
-                  borderRadius: "50%",
-                  padding: "2px 7px",
                   fontWeight: "800",
                   color: COLOR.darkBlue,
                 }}
                 className="
+                  hidden
+                  lg:flex
                   absolute
-                  -right-3
+                  -right-2.5
                   top-0
                   z-[9999]
-                  rounded-[50%]
+                  h-6
+                  w-6
+                  items-center
+                  justify-center
+                  rounded-full
+                  p-0
                   hover:bg-gray-100
                   transition
                   bg-white
@@ -107,11 +116,11 @@ const DashboardScreen = ({ side_nav_data }: { side_nav_data: T_SIDENAV[] }) => {
               >
                 {!isSidebarOpen ? (
                   <RightOutlined
-                    style={{ borderRadius: "50%", fontSize: "14px" }}
+                    style={{ borderRadius: "50%", fontSize: "11px" }}
                   />
                 ) : (
                   <LeftOutlined
-                    style={{ borderRadius: "50%", fontSize: "14px" }}
+                    style={{ borderRadius: "50%", fontSize: "11px" }}
                   />
                 )}
               </button>

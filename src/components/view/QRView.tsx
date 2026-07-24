@@ -89,25 +89,35 @@ const QRView = () => {
   }, [data]);
 
   if (isLoader) {
-    return <div>{error ? error : "Loading..."}</div>;
+    return (
+      <div className="flex min-h-[260px] items-center justify-center px-4 text-center text-sm text-gray-600 sm:min-h-[360px]">
+        {error ? error : "Loading..."}
+      </div>
+    );
   }
   return (
-    <div className="h-[70vh] flex flex-col justify-center items-center gap-5 p-8">
-      <div className="text-center max-w-md">
-        <h2 className="text-2xl font-bold text-gray-800 mb-4">
+    <div className="flex min-h-[calc(100dvh-90px)] w-full flex-col items-center justify-center gap-4 overflow-y-auto px-4 py-6 sm:gap-5 sm:px-6 sm:py-8 md:min-h-[70vh]">
+      <div className="w-full max-w-md text-center">
+        <h2 className="mb-2 text-xl font-bold leading-tight text-gray-800 sm:mb-4 sm:text-2xl">
           ✅ QR Code Generated Successfully!
         </h2>
-        <p className="text-lg text-gray-600 mb-6 leading-relaxed">
+        <p className="mb-3 text-sm leading-relaxed text-gray-600 sm:mb-6 sm:text-base md:text-lg">
           Your QR code is ready to use. Open your mobile camera or any QR
           scanner app and point it at the code below to scan instantly.
         </p>
       </div>
 
-      <div className="p-4 bg-white rounded-xl shadow-lg border-2 border-dashed border-gray-200">
-        <QRCode value={Qr ?? ""} title="QR Code" level="L" />
+      <div className="w-full max-w-[260px] rounded-xl border-2 border-dashed border-gray-200 bg-white p-3 shadow-lg sm:max-w-[290px] sm:p-4">
+        <QRCode
+          value={Qr ?? ""}
+          title="QR Code"
+          level="L"
+          size={256}
+          style={{ height: "auto", maxWidth: "100%", width: "100%" }}
+        />
       </div>
 
-      <p className="text-sm text-gray-500 text-center">
+      <p className="max-w-sm px-2 text-center text-xs leading-relaxed text-gray-500 sm:text-sm">
         Tip: Works with iPhone Camera, Google Lens, or any QR scanner app
       </p>
     </div>

@@ -34,7 +34,7 @@ const DashboardSideNavView: React.FC<{
     <div className="w-full h-full flex flex-col justify-between">
       <div
         style={{ backgroundColor: COLOR.bg }}
-        className="w-full max-w-full min-w-full h-full  py-5 px-4  flex flex-col "
+        className="w-full max-w-full min-w-full h-full py-3 px-3 flex flex-col"
       >
         {nav_data?.map((nav, i) => {
           const hasChildren = Boolean(nav.children?.length);
@@ -57,12 +57,12 @@ const DashboardSideNavView: React.FC<{
                       [nav.path]: !isOpen,
                     }));
                   }}
-                  className={`flex w-full ${!isSideBarOpen ? "justify-center" : "justify-between gap-4 pl-2 pr-2"} items-center py-2 my-2 rounded-md`}
+                  className={`flex w-full ${!isSideBarOpen ? "justify-center" : "justify-between gap-3 px-2"} items-center py-1.5 my-1.5 rounded-md`}
                   style={{
                     backgroundColor: isParentActive ? COLOR.hoverNav : "",
                   }}
                 >
-                  <span className="flex items-center gap-4">
+                  <span className="flex items-center gap-3">
                     <span>{nav.icon(isParentActive)}</span>
                     {isSideBarOpen && (
                       <h3
@@ -70,7 +70,7 @@ const DashboardSideNavView: React.FC<{
                           color: COLOR.white,
                           opacity: isParentActive ? 1 : 0.4,
                         }}
-                        className="font-dm-sans md:text-[14px] text-[16px]"
+                        className="font-dm-sans text-[13px]"
                       >
                         {nav.title}
                       </h3>
@@ -94,7 +94,7 @@ const DashboardSideNavView: React.FC<{
                         key={`${child.path}-${childIndex}`}
                         end
                         className={({ isActive }) =>
-                          `flex items-center gap-3 rounded-md py-2 pl-2 my-1 ${
+                          `flex items-center gap-2.5 rounded-md py-1.5 pl-2 my-1 ${
                             isActive ? "" : ""
                           }`
                         }
@@ -110,7 +110,7 @@ const DashboardSideNavView: React.FC<{
                                 color: COLOR.white,
                                 opacity: isActive ? 1 : 0.55,
                               }}
-                              className="font-dm-sans text-[13px]"
+                              className="font-dm-sans text-[12px]"
                             >
                               {child.title}
                             </h3>
@@ -130,9 +130,9 @@ const DashboardSideNavView: React.FC<{
               key={i}
               end
               className={({ isActive }) => {
-                const baseClass = `flex ${!isSideBarOpen ? "justify-center" : "justify-start gap-4 pl-2"} items-center  py-2 my-2`;
+                const baseClass = `flex ${!isSideBarOpen ? "justify-center" : "justify-start gap-3 px-2"} items-center py-1.5 my-1.5`;
                 if (isActive) {
-                  return `flex ${!isSideBarOpen ? "justify-center" : "justify-start pl-2 gap-4"} items-center   py-2 my-2  rounded-md`;
+                  return `flex ${!isSideBarOpen ? "justify-center" : "justify-start gap-3 px-2"} items-center py-1.5 my-1.5 rounded-md`;
                 }
                 return baseClass;
               }}
@@ -148,7 +148,7 @@ const DashboardSideNavView: React.FC<{
                       color: COLOR.white,
                       opacity: isActive ? 1 : 0.4,
                     }}
-                    className="font-dm-sans md:text-[14px] text-[16px]"
+                    className="font-dm-sans text-[13px]"
                   >
                     {isSideBarOpen && nav.title}
                   </h3>
@@ -159,7 +159,7 @@ const DashboardSideNavView: React.FC<{
         })}
       </div>
       <div
-        className="h-[200px] w-full flex  justify-start items-center"
+        className="h-[150px] w-full flex justify-start items-center"
         style={{
           borderTop: "0.5px solid white",
         }}

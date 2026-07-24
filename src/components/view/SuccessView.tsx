@@ -242,42 +242,43 @@ const SuccessView = () => {
 
   if (loading)
     return (
-      <div className="p-5 flex justify-left items-center">
+      <div className="flex min-h-[240px] items-center justify-center gap-2 p-5 text-sm sm:justify-start">
         Loading
         <div className="loader"></div>
       </div>
     );
 
   return (
-    <div className=" flex flex-col h-auto overflow-auto scroll-none bg-white mt-8 rounded-2xl px-7 py-5 font-thin gap-2">
-      <section className="flex flex-col justify-center items-center gap-5 my-5">
+    <div className="scroll-none mt-4 flex h-auto w-full flex-col gap-2 overflow-auto rounded-xl bg-white px-4 py-6 font-thin shadow-sm sm:mt-8 sm:rounded-2xl sm:px-7 sm:py-7">
+      <section className="my-2 flex flex-col items-center justify-center gap-4 sm:my-5 sm:gap-5">
         {/* <SuccessIcon /> */}
         <img
           src={
             error_catch ? no_pic : `data:image/jpeg;base64,${authSlice?.photo}`
           }
-          style={{ height: "100px", width: "100px", borderRadius: "50%" }}
+          alt="Submitted student"
+          className="h-[84px] w-[84px] rounded-full border border-[#E2E4EA] object-cover sm:h-[100px] sm:w-[100px]"
         />
         {/* heading */}
         {!error_catch && (
           <section className="w-full flex flex-col md:gap-1 gap-2 items-center md:my-1 my-2">
-            <h1 className="font-dm-sans md:text-[20px] text-[22px]">
+            <h1 className="text-center font-dm-sans text-[19px] sm:text-[22px] md:text-[20px]">
               Photo Submitted!
             </h1>
-            <p className="font-dm-sans md:text-[15px] text-[16px] text-terms-gray">
+            <p className="text-center font-dm-sans text-[14px] text-terms-gray sm:text-[16px] md:text-[15px]">
               Photo saved successfully
             </p>
           </section>
         )}
         {/* button section */}
         {error_catch ? (
-          <span className="text-red-500 font-dm-sans md:text-[15px] text-[16px]">
+          <span className="text-center font-dm-sans text-[14px] text-red-500 sm:text-[16px] md:text-[15px]">
             Something Went Wrong Please Try Again !
           </span>
         ) : (
           <ButtonField
-            containerStyle="mt-3"
-            className={Styles.btn}
+            containerStyle="mt-3 w-full sm:w-auto"
+            className={`${Styles.btn} w-full sm:w-auto`}
             disabled={loading}
             title={
               authSlice.usertype?.toLowerCase() === "faculty"

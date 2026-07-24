@@ -1,8 +1,8 @@
 import {
   Activity,
+  CalendarCheck2,
   CalendarX2,
   Clock3,
-  HeartPulse,
   UsersRound,
 } from "lucide-react";
 import type {
@@ -92,7 +92,7 @@ const StudentDayAttendancePanel = ({
       text: "text-[#6d28d9]",
       iconBg: "bg-[#f3e8ff]",
       iconColor: "#7c3aed",
-      icon: HeartPulse,
+      icon: CalendarCheck2,
     },
 
     {
@@ -131,12 +131,11 @@ const StudentDayAttendancePanel = ({
       iconColor: "#e11d48",
       icon: CalendarX2,
     },
-
     {
       label: "Total Duration",
       value: summary?.total_spent_duration?.length
         ? summary.total_spent_duration
-        : "0 hour 0 min",
+        : "0h 0m",
       border: "border-t-[#059669]", // Changed to emerald/green
       text: "text-[#065f46]", // Changed to emerald dark
       iconBg: "bg-[#ecfdf5]", // Changed to emerald light background
@@ -144,6 +143,7 @@ const StudentDayAttendancePanel = ({
       icon: CalendarX2,
     },
   ];
+
   return (
     <div className="min-w-0 space-y-3">
       <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
@@ -175,9 +175,9 @@ const StudentDayAttendancePanel = ({
       </div>
 
       <div className="min-w-0 overflow-hidden rounded-lg bg-white">
-        <div className="flex h-[50px] items-center gap-2 border-b border-[#dfe3eb] px-4">
-          <Clock3 size={18} className="text-[#2563eb]" />
-          <h2 className="text-[16px] font-semibold text-[#050816]">
+        <div className="flex h-[44px] items-center gap-2 border-b border-[#dfe3eb] px-3">
+          <Clock3 size={16} className="text-[#2563eb]" />
+          <h2 className="text-[14px] font-semibold text-[#050816]">
             Day Attendance
           </h2>
         </div>
@@ -192,24 +192,24 @@ const StudentDayAttendancePanel = ({
               attendanceRows.map((row, index) => (
                 <div
                   key={`${row.id}-${index}`}
-                  className="grid min-h-[64px] min-w-0 grid-cols-1 items-center gap-3 px-4 py-3 lg:grid-cols-[110px_minmax(0,1fr)_80px_minmax(150px,176px)]"
+                  className="grid min-h-[52px] min-w-0 grid-cols-1 items-center gap-2.5 px-3 py-2 lg:grid-cols-[105px_minmax(0,1fr)_75px_minmax(150px,176px)]"
                 >
-                  <div className="min-w-0 text-[14px] font-medium text-[#667085]">
+                  <div className="min-w-0 text-[13px] font-medium text-[#667085]">
                     {row.timing}
                   </div>
 
                   <div className="min-w-0">
-                    <h3 className="break-words text-[14px] font-semibold leading-tight text-[#101322]">
+                    <h3 className="break-words text-[13px] font-semibold leading-tight text-[#101322]">
                       {row.subject}
                     </h3>
-                    <p className="mt-1 break-words text-[12px] text-[#667085]">
+                    <p className="mt-0.5 break-words text-[11px] text-[#667085]">
                       {getRoomLabel(row.room)} <span className="mx-2">•</span>{" "}
                       {row.faculty}
                     </p>
                   </div>
 
                   <span
-                    className={`w-fit rounded-md px-2 py-1.5 text-[12px] font-medium lg:justify-self-center ${getStatusBadgeClass(
+                    className={`w-fit rounded-md px-2 py-1 text-[11px] font-medium lg:justify-self-center ${getStatusBadgeClass(
                       row.status,
                     )}`}
                   >
@@ -217,11 +217,11 @@ const StudentDayAttendancePanel = ({
                   </span>
 
                   <div className="grid w-full min-w-0 grid-cols-2 gap-2 lg:justify-self-end">
-                    <span className="min-w-0 rounded-md bg-[#e8fbf3] px-2 py-1.5 text-center text-[12px] font-medium text-[#009b72]">
+                    <span className="min-w-0 rounded-md bg-[#e8fbf3] px-2 py-1 text-center text-[11px] font-medium text-[#009b72]">
                       In{" "}
                       {row.checkIn?.length ? formatTime(row.checkIn) : "--:--"}
                     </span>
-                    <span className="min-w-0 rounded-md bg-[#fff1f4] px-2 py-1.5 text-center text-[12px] font-medium text-[#e11d48]">
+                    <span className="min-w-0 rounded-md bg-[#fff1f4] px-2 py-1 text-center text-[11px] font-medium text-[#e11d48]">
                       Out{" "}
                       {row.checkOut?.length
                         ? formatTime(row.checkOut)

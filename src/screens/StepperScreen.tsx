@@ -22,21 +22,21 @@ const StepperScreen = () => {
   const location = useLocation();
 
   return (
-    <div className="h-dvh w-full flex justify-center items-center bg-black">
+    <div className="min-h-dvh w-full bg-silver-bg md:flex md:items-center md:justify-center md:bg-black">
       {/* inner white container  start*/}
       <div
         // style={{
         //   minHeight: location.pathname === "/stepper" ? "83vh" : "100vh",
         //   maxHeight: location.pathname === "/stepper" ? "83vh" : "100vh",
         // }}
-        className="min-h-full max-h-full w-full flex flex-wrap items-center  bg-silver-bg"
+        className="min-h-dvh w-full bg-silver-bg md:flex md:items-stretch"
       >
         {/* left section start */}
         <LeftNavbarView isHeight={location.pathname === "/stepper"} />
         {/* left section end */}
 
         {/* right section start */}
-        <div className="flex flex-col mt-5 mb-auto w-[80%] px-36 justify-between ">
+        <div className="mb-auto flex w-full min-w-0 flex-col justify-between px-4 py-4 sm:px-6 md:w-[80%] md:px-10 md:py-5 lg:px-20 xl:px-36">
           <StepperView
             tags={tags}
             className={`${Styles.stepperContainer}`}

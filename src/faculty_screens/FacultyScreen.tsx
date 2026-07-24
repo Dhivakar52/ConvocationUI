@@ -15,6 +15,7 @@ const FacultyScreen = ({
   timeTables,
   timeSlots,
   orgTime,
+  viewType,
 }: {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   timeTables?: any[];
@@ -22,9 +23,11 @@ const FacultyScreen = ({
   timeSlots?: any[];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   orgTime?: any[];
+  viewType?: "student" | "faculty";
 }) => {
   const { userType } = useSelector((state: RootState) => state.authSlice);
-  const type = userType?.toLowerCase() as "student" | "faculty";
+  const type =
+    viewType || (userType?.toLowerCase() as "student" | "faculty");
 
   return (
     <div className="py-2">

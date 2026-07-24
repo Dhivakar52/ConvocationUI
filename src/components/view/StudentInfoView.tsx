@@ -198,8 +198,8 @@ const StudentInfoView = () => {
 
   return (
     <div className="min-h-full w-full bg-[#F4F4F6] font-dm-sans">
-      <div className="grid min-h-full grid-cols-1 gap-2.5 p-2.5 md:grid-cols-2 xl:h-full xl:min-h-[650px] xl:grid-cols-[minmax(250px,30%)_minmax(0,1fr)] xl:grid-rows-[220px_minmax(320px,1fr)] xl:p-3">
-        <section className="overflow-hidden rounded-[9px] bg-white p-3 shadow-sm xl:min-h-0">
+      <div className="grid min-h-full min-w-0 grid-cols-1 gap-2 p-1 sm:gap-2.5 sm:p-2.5 md:grid-cols-2 xl:h-full xl:min-h-[650px] xl:grid-cols-[minmax(250px,30%)_minmax(0,1fr)] xl:grid-rows-[220px_minmax(320px,1fr)] xl:p-3">
+        <section className="min-w-0 overflow-hidden rounded-[9px] bg-white p-3 shadow-sm xl:min-h-0">
           <div className="flex flex-col items-center text-center">
             <img
               src={profileImage}
@@ -223,15 +223,15 @@ const StudentInfoView = () => {
           </div>
         </section>
 
-        <section className="overflow-hidden rounded-[10px] bg-white shadow-sm xl:min-h-0">
-          <div className="flex h-[42px] items-center gap-2 border-b border-[#E5E7EB] px-4">
+        <section className="min-w-0 overflow-hidden rounded-[10px] bg-white shadow-sm xl:min-h-0">
+          <div className="flex h-[40px] items-center gap-2 border-b border-[#E5E7EB] px-3 sm:h-[42px] sm:px-4">
             <User size={18} strokeWidth={2.4} />
-            <h2 className="text-[16px] font-medium text-[#111111]">
+            <h2 className="text-[14px] font-medium text-[#111111] sm:text-[16px]">
               Student Information
             </h2>
           </div>
 
-          <div className="relative grid grid-cols-1 gap-x-5 gap-y-2.5 px-4 py-3 pb-10 sm:grid-cols-2 xl:pb-3">
+          <div className="relative grid min-w-0 grid-cols-1 gap-x-5 gap-y-2.5 px-3 py-3 pb-10 sm:grid-cols-2 sm:px-4 xl:pb-3">
             {infoItems.map((item, index) => (
               <div
                 key={`${item.label}-${index}`}
@@ -257,19 +257,19 @@ const StudentInfoView = () => {
           </div>
         </section>
 
-        <section className="overflow-hidden rounded-[10px] bg-white shadow-sm xl:min-h-0">
-          <div className="flex h-[42px] items-center gap-2 border-b border-[#E5E7EB] px-4">
+        <section className="min-w-0 overflow-hidden rounded-[10px] bg-white shadow-sm xl:min-h-0">
+          <div className="flex h-[40px] items-center gap-2 border-b border-[#E5E7EB] px-3 sm:h-[42px] sm:px-4">
             <KeyRound size={18} strokeWidth={2.4} />
-            <h2 className="text-[16px] font-medium text-[#111111]">
+            <h2 className="text-[14px] font-medium text-[#111111] sm:text-[16px]">
               Student Digital ID
             </h2>
           </div>
 
-          <div className="flex flex-col items-center justify-center gap-3 px-4 py-3 xl:h-[calc(100%-42px)]">
+          <div className="flex flex-col items-center justify-center gap-3 px-3 py-3 sm:px-4 xl:h-[calc(100%-42px)]">
             <section className="rounded-[7px] border border-[#DADDE4] bg-white p-2.5">
               <QRCode
                 value={authState?.authSlice?.Qr as string}
-                className="h-[120px] w-[120px]"
+                className="h-auto w-full max-w-[120px]"
               />
             </section>
             <button
@@ -282,15 +282,15 @@ const StudentInfoView = () => {
           </div>
         </section>
 
-        <section className="overflow-hidden rounded-[10px] bg-white shadow-sm xl:min-h-0">
-          <div className="flex h-[42px] items-center gap-2 border-b border-[#E5E7EB] px-4">
+        <section className="min-w-0 overflow-hidden rounded-[10px] bg-white shadow-sm xl:min-h-0">
+          <div className="flex h-[40px] items-center gap-2 border-b border-[#E5E7EB] px-3 sm:h-[42px] sm:px-4">
             <WalletCards size={18} strokeWidth={2.4} />
-            <h2 className="text-[16px] font-medium text-[#111111]">
+            <h2 className="text-[14px] font-medium text-[#111111] sm:text-[16px]">
               Wallet Details
             </h2>
           </div>
 
-          <div className="px-4 py-2.5 xl:h-[calc(100%-42px)] xl:overflow-y-auto">
+          <div className="min-w-0 overflow-hidden px-3 py-2.5 sm:px-4 xl:h-[calc(100%-42px)] xl:overflow-y-auto">
             <WalletCardView />
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {actionCards.map((action) => (

@@ -235,22 +235,26 @@ const FilterSection = ({
   selected,
   onChange,
 }: FilterSectionProps) => (
-  <div className="mb-3">
-    <h4 className="text-[13px] font-medium text-[#7A8499] mb-2 capitalize">{title}</h4>
-    <div className="max-h-[150px] overflow-y-auto space-y-1.5">
+  <div className="mb-2">
+    <h4 className="mb-1.5 text-[12px] font-medium capitalize text-[#7A8499]">
+      {title}
+    </h4>
+    <div className="max-h-[120px] space-y-1 overflow-y-auto">
       {options.map((option) => (
         <label
           key={option}
-          className="flex items-center gap-2 cursor-pointer text-[14px] text-[#202124] hover:text-[#2459D6]"
+          className="flex cursor-pointer items-center gap-1.5 text-[12px] text-[#202124] hover:text-[#2459D6]"
         >
           <input
             type="checkbox"
             checked={selected.includes(option)}
             onChange={() => onChange(option)}
-            className="h-4 w-4 rounded border-[#CCD3E1] text-[#2459D6] focus:ring-[#2459D6] checked:bg-[#2459D6] checked:border-[#2459D6]"
+            className="h-3.5 w-3.5 rounded border-[#CCD3E1] text-[#2459D6] focus:ring-[#2459D6] checked:border-[#2459D6] checked:bg-[#2459D6]"
           />
           <span className="truncate">{option}</span>
-          {selected.includes(option) && <Check size={14} strokeWidth={3} className="text-[#2459D6]" />}
+          {selected.includes(option) && (
+            <Check size={12} strokeWidth={3} className="text-[#2459D6]" />
+          )}
         </label>
       ))}
     </div>
@@ -267,7 +271,8 @@ const AdminEnrolmentIdvs = () => {
   const [search, setSearch] = useState<string>("");
   const [totalCount, setTotalCount] = useState<number>(11980);
   const [currentPage, setCurrentPage] = useState<number>(1);
-  const pageSize = 10;
+  const [pageSize, setPageSize] = useState<number>(10);
+  const [jumpPage, setJumpPage] = useState<string>("1");
   const [filterAnchor, setFilterAnchor] = useState<HTMLElement | null>(null);
   const [filters, setFilters] = useState<{
     campus: string[];
@@ -311,11 +316,11 @@ const AdminEnrolmentIdvs = () => {
     setSelectedMdocStudent("");
   };
 
-  const getEnrolmentIdvsDetail = async () => {
+  const getEnrolmentIdvsDetail = async (pageNo = currentPage) => {
     try {
       setLoader(true);
       const response: StudentDataResponse = await client.getMethod(
-        `studentdetailwithcredential`,
+        `studentdetailwithcredential?pageNo=${pageNo}&recordCount=${pageSize}`,
         token,
       );
       const manipulated =
@@ -349,7 +354,9 @@ const AdminEnrolmentIdvs = () => {
           ...new Set(response?.data?.map((d) => d.program).filter(Boolean)),
         ] as string[];
         const uniqueAcademicYears = [
-          ...new Set(response?.data?.map((d) => d.academic_year).filter(Boolean)),
+          ...new Set(
+            response?.data?.map((d) => d.academic_year).filter(Boolean),
+          ),
         ] as string[];
         const uniqueStatuses = [
           ...new Set(manipulated.map((d) => d.status).filter(Boolean)),
@@ -375,8 +382,12 @@ const AdminEnrolmentIdvs = () => {
   };
 
   useEffect(() => {
-    getEnrolmentIdvsDetail();
-  }, []);
+    getEnrolmentIdvsDetail(currentPage);
+  }, [currentPage, pageSize, token]);
+
+  useEffect(() => {
+    setJumpPage(String(currentPage));
+  }, [currentPage]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -439,31 +450,63 @@ const AdminEnrolmentIdvs = () => {
     });
 
     setFilteredRows(filtered);
-    setCurrentPage(1);
   }, [rows, search, selectedFilters]);
 
-  const totalRows = search ? filteredRows.length : totalCount;
-  const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, selectedFilters]);
+
+  const hasLocalCriteria =
+    search.trim().length > 0 ||
+    Object.values(selectedFilters).some((values) => values.length > 0);
+  const totalRows = hasLocalCriteria ? filteredRows.length : totalCount;
+  const totalPages = Math.max(1, Math.ceil(totalRows / pageSize));
   const startIndex = filteredRows.length ? (currentPage - 1) * pageSize : 0;
-  const endIndex = Math.min(startIndex + pageSize, filteredRows.length);
-  const visibleRows = filteredRows.slice(startIndex, endIndex);
-  const pageNumbers = [1, 2, 3].filter((page) => page <= totalPages);
+  const visibleRows = hasLocalCriteria
+    ? filteredRows.slice(startIndex, startIndex + pageSize)
+    : filteredRows;
+  const pageNumbers = Array.from(
+    { length: Math.min(3, totalPages) },
+    (_, index) =>
+      Math.max(1, Math.min(currentPage - 1, totalPages - 2)) + index,
+  ).filter((page, index, pages) => pages.indexOf(page) === index);
+  const lastVisiblePage = pageNumbers[pageNumbers.length - 1] ?? 1;
+  const shouldShowEllipsis = lastVisiblePage < totalPages - 1;
+  const shouldShowLastPage = !pageNumbers.includes(totalPages);
+  const pageSizeOptions = Array.from(
+    new Set([10, 20, 50, 100, totalCount].filter((size) => size > 0)),
+  ).sort((a, b) => a - b);
+  const rangeStart = visibleRows.length ? startIndex + 1 : 0;
+  const rangeEnd = visibleRows.length
+    ? Math.min(startIndex + visibleRows.length, totalRows)
+    : 0;
+  const goToPage = () => {
+    const page = Number(jumpPage);
+    if (!Number.isFinite(page)) {
+      setJumpPage(String(currentPage));
+      return;
+    }
+
+    const nextPage = Math.min(totalPages, Math.max(1, Math.floor(page)));
+    setCurrentPage(nextPage);
+    setJumpPage(String(nextPage));
+  };
 
   return (
     <div className="h-full bg-silver-bg p-2 sm:p-3">
-      <section className="w-full h-full overflow-hidden rounded-[12px] border border-[#E0E4ED] bg-white">
-        <div className="min-h-[80px] px-4 py-4 sm:px-6 lg:px-10 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between border-b border-[#E0E4ED]">
-          <h1 className="text-[20px] font-semibold text-black">
+      <section className="filter-section-scroll flex h-full w-full flex-col overflow-hidden rounded-[12px] border border-[#E0E4ED] bg-white">
+        <div className="min-h-[60px] px-3 py-2 sm:px-4 lg:px-6 flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between border-b border-[#E0E4ED]">
+          <h1 className="text-[18px] font-semibold text-black">
             Enrolment & IDVS Status
           </h1>
 
-          <div className="w-full lg:w-auto flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
-            <label className="h-[40px] w-full sm:w-[290px] rounded-[7px] border border-[#CCD3E1] px-4 flex items-center gap-3 text-[#7A8499]">
-              <Search size={22} strokeWidth={2} />
+          <div className="w-full lg:w-auto flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2">
+            <label className="h-[34px] w-full sm:w-[270px] rounded-[6px] border border-[#CCD3E1] px-3 flex items-center gap-2 text-[#7A8499]">
+              <Search size={18} strokeWidth={2} />
               <input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                className="h-full w-full bg-transparent text-[16px] text-black outline-none placeholder:text-[#7A8499]"
+                className="h-full w-full bg-transparent text-[13px] text-black outline-none placeholder:text-[#7A8499]"
                 placeholder="Search Student..."
                 type="text"
               />
@@ -471,14 +514,21 @@ const AdminEnrolmentIdvs = () => {
             <button
               type="button"
               ref={filterButtonRef}
-              onClick={() => setFilterAnchor((prev) => (prev ? null : filterButtonRef.current))}
-              className="h-[40px] rounded-[7px] border border-[#CCD3E1] bg-white px-4 flex items-center gap-3 text-[16px] text-[#111827]"
+              onClick={() =>
+                setFilterAnchor((prev) =>
+                  prev ? null : filterButtonRef.current,
+                )
+              }
+              className="h-[34px] rounded-[6px] border border-[#CCD3E1] bg-white px-3 flex items-center gap-2 text-[13px] text-[#111827]"
             >
-              <Filter size={24} strokeWidth={2.2} />
+              <Filter size={18} strokeWidth={2.2} />
               Filter
               {Object.values(selectedFilters).some((arr) => arr.length > 0) && (
                 <span className="h-5 w-5 rounded-full bg-[#2459D6] flex items-center justify-center text-white text-[10px]">
-                  {Object.values(selectedFilters).reduce((sum, arr) => sum + arr.length, 0)}
+                  {Object.values(selectedFilters).reduce(
+                    (sum, arr) => sum + arr.length,
+                    0,
+                  )}
                 </span>
               )}
             </button>
@@ -488,10 +538,10 @@ const AdminEnrolmentIdvs = () => {
         {filterAnchor && (
           <div
             ref={filterMenuRef}
-            className="absolute z-50 mt-1 w-[320px] right-4 lg:right-10 bg-white border border-[#E0E4ED] rounded-[12px] shadow-lg px-4 py-3"
+            className="absolute z-50 mt-1 w-[290px] right-4 lg:right-6 bg-white border border-[#E0E4ED] rounded-[10px] shadow-lg px-3 py-2"
           >
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-[16px] font-semibold text-black">Filters</h3>
+              <h3 className="text-[14px] font-semibold text-black">Filters</h3>
               <button
                 type="button"
                 onClick={() => setFilterAnchor(null)}
@@ -606,7 +656,7 @@ const AdminEnrolmentIdvs = () => {
           </div>
         )}
 
-        <div className="xl:hidden p-4 space-y-3">
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 pb-5 xl:hidden filter-section-scroll">
           {loader ? (
             <div className="min-h-[260px] flex items-center justify-center text-sm text-[#697386]">
               Loading enrolment status...
@@ -685,9 +735,9 @@ const AdminEnrolmentIdvs = () => {
           )}
         </div>
 
-        <div className="hidden xl:block">
-          <div>
-            <div className="grid grid-cols-[1.35fr_1.8fr_1.2fr_0.85fr_1fr_1.2fr_190px] h-[51px] items-center gap-4 border-b border-[#EAECEF] bg-[#FAFAFB] px-6 text-[14px] font-semibold uppercase tracking-[0.03em] text-[#747782]">
+        <div className="hidden min-h-0 flex-1 xl:flex xl:flex-col">
+          <div className="flex min-h-0 flex-1 flex-col">
+            <div className="grid h-[38px] shrink-0 grid-cols-[1.35fr_1.8fr_1.2fr_0.85fr_1fr_1.2fr_150px] items-center gap-3 border-b border-[#EAECEF] bg-[#FAFAFB] px-4 text-[11px] font-semibold uppercase tracking-[0.03em] text-[#747782]">
               <span>ID</span>
               <span>Name</span>
               <span>Enrolment</span>
@@ -697,9 +747,9 @@ const AdminEnrolmentIdvs = () => {
               <span>Document Type</span>
             </div>
 
-            <div className="min-h-[610px]">
+            <div className="min-h-0 flex-1 overflow-y-auto pb-2">
               {loader ? (
-                <div className="h-[610px] flex items-center justify-center text-sm text-[#697386]">
+                <div className="flex h-full min-h-[200px] items-center justify-center text-[12px] text-[#697386]">
                   Loading enrolment status...
                 </div>
               ) : visibleRows.length ? (
@@ -709,20 +759,20 @@ const AdminEnrolmentIdvs = () => {
                   return (
                     <div
                       key={`${row.id}-${row.documentType}`}
-                      className="grid grid-cols-[1.35fr_1.8fr_1.2fr_0.85fr_1fr_1.2fr_190px] h-[61px] items-center gap-4 border-b border-[#EAECEF] px-6 text-sm text-[#202124]"
+                      className="grid grid-cols-[1.35fr_1.8fr_1.2fr_0.85fr_1fr_1.2fr_150px] h-[46px] items-center gap-3 border-b border-[#EAECEF] px-4 text-[12px] text-[#202124]"
                     >
                       <span className="min-w-0 truncate">{row.id}</span>
-                      <span className="min-w-0 flex items-center gap-3">
-                        <span className="h-[42px] w-[42px] shrink-0 rounded-full bg-[#EAF0FF] flex items-center justify-center text-sm font-semibold text-[#2459D6]">
+                      <span className="min-w-0 flex items-center gap-2">
+                        <span className="h-[30px] w-[30px] shrink-0 rounded-full bg-[#EAF0FF] flex items-center justify-center text-[11px] font-semibold text-[#2459D6]">
                           {getInitials(row.name)}
                         </span>
-                        <span className="min-w-0 truncate text-sm font-medium">
+                        <span className="min-w-0 truncate text-[12px] font-medium">
                           {row.name}
                         </span>
                       </span>
                       <span>
-                        <span className="inline-flex h-[32px] items-center gap-2 rounded-full bg-[#DFF8ED] px-4 text-sm font-semibold text-[#00956B]">
-                          <span className="h-[7px] w-[7px] rounded-full bg-[#00956B]" />
+                        <span className="inline-flex h-[25px] items-center gap-1.5 rounded-full bg-[#DFF8ED] px-2.5 text-[11px] font-semibold text-[#00956B]">
+                          <span className="h-[6px] w-[6px] rounded-full bg-[#00956B]" />
                           Enrolled
                         </span>
                       </span>
@@ -730,10 +780,10 @@ const AdminEnrolmentIdvs = () => {
                       <span className="truncate">{row.batchYear}</span>
                       <span>
                         <span
-                          className={`inline-flex h-[32px] items-center gap-2 rounded-full px-4 text-sm font-semibold ${statusClass.pill}`}
+                          className={`inline-flex h-[25px] items-center gap-1.5 rounded-full px-2.5 text-[11px] font-semibold ${statusClass.pill}`}
                         >
                           <span
-                            className={`h-[7px] w-[7px] rounded-full ${statusClass.dot}`}
+                            className={`h-[6px] w-[6px] rounded-full ${statusClass.dot}`}
                           />
                           {row.status}
                         </span>
@@ -741,16 +791,16 @@ const AdminEnrolmentIdvs = () => {
                       <button
                         type="button"
                         onClick={() => openMdocDrawer(row)}
-                        className="min-w-0 flex items-center gap-2 text-[#2459D6] hover:text-[#174BD2]"
+                        className="min-w-0 flex items-center gap-1.5 text-[12px] text-[#2459D6] hover:text-[#174BD2]"
                       >
-                        <IdCard size={20} strokeWidth={1.9} />
+                        <IdCard size={16} strokeWidth={1.9} />
                         <span className="truncate">mDoc</span>
                       </button>
                     </div>
                   );
                 })
               ) : (
-                <div className="h-[610px] flex items-center justify-center text-sm text-[#697386]">
+                <div className="flex h-full min-h-[200px] items-center justify-center text-[12px] text-[#697386]">
                   No enrolment status found
                 </div>
               )}
@@ -758,32 +808,52 @@ const AdminEnrolmentIdvs = () => {
           </div>
         </div>
 
-        <div className="min-h-[80px] px-4 py-4 sm:px-6 lg:px-10 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <p className="text-[16px] text-[#697386]">
-            Showing{" "}
-            <span className="text-[#202124]">
-              {filteredRows.length ? startIndex + 1 : 0}-{endIndex}
-            </span>{" "}
-            of{" "}
-            <span className="text-[#202124]">{totalRows.toLocaleString()}</span>{" "}
-            active tokens
-          </p>
+        <div className="min-h-[50px] shrink-0 border-t border-[#EAECEF] px-3 py-2 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between">
+          <div className="flex items-center gap-3 text-[12px] text-[#697386]">
+            <p>
+              Showing{" "}
+              <span className="text-[#202124]">
+                {rangeStart}-{rangeEnd}
+              </span>{" "}
+              of{" "}
+              <span className="text-[#202124]">{totalRows.toLocaleString()}</span>{" "}
+              active tokens
+            </p>
+            <label className="flex items-center gap-2">
+              Rows
+              <select
+                value={pageSize}
+                onChange={(event) => {
+                  setPageSize(Number(event.target.value));
+                  setCurrentPage(1);
+                }}
+                className="h-[32px] rounded-[6px] border border-[#CCD3E1] bg-white px-2 text-[12px] text-[#202124] outline-none focus:border-[#2459D6]"
+                aria-label="Rows per page"
+              >
+                {pageSizeOptions.map((size) => (
+                  <option key={size} value={size}>
+                    {size === totalCount ? `${size} (All)` : size}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex max-w-full flex-wrap items-center gap-3">
             <button
               type="button"
               disabled={currentPage === 1}
               onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
-              className="h-[40px] w-[40px] shrink-0 rounded-[8px] border border-[#CCD3E1] bg-white flex items-center justify-center text-[#747782] disabled:opacity-50"
+              className="h-[36px] w-[36px] rounded-[8px] border border-[#CCD3E1] bg-white flex items-center justify-center text-[#747782] disabled:opacity-50"
             >
-              <ChevronLeft size={22} />
+              <ChevronLeft size={18} />
             </button>
             {pageNumbers.map((page) => (
               <button
                 type="button"
                 key={page}
                 onClick={() => setCurrentPage(page)}
-                className={`h-[40px] min-w-[40px] shrink-0 rounded-[8px] border text-[16px] ${
+                className={`h-[36px] min-w-[36px] rounded-[8px] border text-[14px] ${
                   currentPage === page
                     ? "border-[#2459D6] bg-[#2459D6] text-white"
                     : "border-[#CCD3E1] bg-white text-[#565D6D]"
@@ -792,19 +862,20 @@ const AdminEnrolmentIdvs = () => {
                 {page}
               </button>
             ))}
-            {totalPages > 4 && (
+            {shouldShowEllipsis && (
               <button
                 type="button"
-                className="h-[40px] min-w-[40px] shrink-0 rounded-[8px] border border-[#CCD3E1] bg-white text-[16px] text-[#565D6D]"
+                disabled
+                className="h-[36px] min-w-[36px] rounded-[8px] border border-[#CCD3E1] bg-white text-[14px] text-[#565D6D]"
               >
                 ...
               </button>
             )}
-            {totalPages > 3 && (
+            {shouldShowLastPage && (
               <button
                 type="button"
                 onClick={() => setCurrentPage(totalPages)}
-                className={`h-[40px] min-w-[40px] shrink-0 rounded-[8px] border text-[16px] ${
+                className={`h-[36px] min-w-[36px] rounded-[8px] border text-[14px] ${
                   currentPage === totalPages
                     ? "border-[#2459D6] bg-[#2459D6] text-white"
                     : "border-[#CCD3E1] bg-white text-[#565D6D]"
@@ -819,10 +890,36 @@ const AdminEnrolmentIdvs = () => {
               onClick={() =>
                 setCurrentPage((page) => Math.min(totalPages, page + 1))
               }
-              className="h-[40px] w-[40px] shrink-0 rounded-[8px] border border-[#CCD3E1] bg-white flex items-center justify-center text-[#747782] disabled:opacity-50"
+              className="h-[36px] w-[36px] rounded-[8px] border border-[#CCD3E1] bg-white flex items-center justify-center text-[#747782] disabled:opacity-50"
             >
-              <ChevronRight size={22} />
+              <ChevronRight size={18} />
             </button>
+            <div className="ml-2 flex items-center gap-2 text-[14px] text-[#697386]">
+              <span>Go to</span>
+              <input
+                type="number"
+                min={1}
+                max={totalPages}
+                value={jumpPage}
+                onChange={(event) => setJumpPage(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") goToPage();
+                }}
+                onBlur={() => {
+                  if (!jumpPage) setJumpPage(String(currentPage));
+                }}
+                className="h-[36px] w-[70px] rounded-[8px] border border-[#CCD3E1] bg-white px-2 text-center text-[14px] text-[#202124] outline-none focus:border-[#2459D6]"
+                aria-label="Go to page"
+              />
+              <span>of {totalPages}</span>
+              <button
+                type="button"
+                onClick={goToPage}
+                className="h-[36px] rounded-[8px] border border-[#2459D6] bg-white px-3 text-[14px] font-semibold text-[#2459D6]"
+              >
+                Go
+              </button>
+            </div>
           </div>
         </div>
       </section>
