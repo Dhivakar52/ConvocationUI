@@ -56,6 +56,8 @@ const StudentInfoView = () => {
         authState?.authSlice?.token,
       );
 
+      console.log(res?.data?.at(0)?.mdoc_credential);
+
       if (res?.data?.at(0)?.mdoc_credential?.length > 0) {
         const img_tag = res?.data?.at(0)?.mdoc_credential?.at(0)?.credentials;
 

@@ -2,10 +2,12 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Button, DatePicker, Popover } from "antd";
 import dayjs from "dayjs";
 import {
+  Bell,
   ChevronDown,
   ChevronLeft,
   Columns3,
   Download,
+  FileWarning,
   Filter,
   LogOut,
   Search,
@@ -48,6 +50,10 @@ const DashboardNavbarView = ({
     location.pathname === "/student/dashboard/attendance-summary";
   const isAdminStudentInfo =
     location.pathname === "/admin/dashboard/studentInfo";
+  const isAdminFacultyInfo =
+    location.pathname === "/admin/dashboard/facultyInfo";
+  const isAdminDefaulterReport =
+    location.pathname === "/admin/dashboard/defaulter-report";
   const isAdminStudentTimetable =
     location.pathname === "/admin/dashboard/studentInfo/timetable";
   const isAdminConvocation =
@@ -55,25 +61,49 @@ const DashboardNavbarView = ({
   const isAdminConvocationLog =
     location.pathname === "/admin/dashboard/convocation-log";
   const isFacultyDashboard = location.pathname === "/faculty/dashboard";
+  const isAdminFacultyTimetable =
+    location.pathname === "/admin/dashboard/facultyInfo/timetable";
+  const isAdminFacultyClassAttendance =
+    location.pathname === "/admin/dashboard/facultyInfo/class-attendance";
   const isFacultyDataStructure =
-    location.pathname === "/faculty/dashboard/data-structure";
+    location.pathname === "/faculty/dashboard/data-structure" ||
+    isAdminFacultyClassAttendance;
   const isFacultyWeeklyAttendance =
     location.pathname === "/faculty/dashboard/weekly-attendance";
+  const isAdminFacultyWeeklyAttendance =
+    location.pathname === "/admin/dashboard/facultyInfo/attendance";
   const selectedDate = searchParams.get("attendanceDate");
   const studentSearch = searchParams.get("studentSearch") ?? "";
   const hiddenStudentColumns = new Set(
     (searchParams.get("hiddenStudentColumns") ?? "").split(",").filter(Boolean),
   );
+  const facultySearch = searchParams.get("facultySearch") ?? "";
+  const hiddenFacultyColumns = new Set(
+    (searchParams.get("hiddenFacultyColumns") ?? "").split(",").filter(Boolean),
+  );
   const studentColumns = [
     ["studentId", "Student ID"],
     ["name", "Name"],
     ["department", "Department"],
+    ["email", "Email"],
     ["program", "Program"],
     ["academicYear", "Academic Year"],
     ["status", "Status"],
   ];
+  const facultyColumns = [
+    ["facultyId", "Faculty ID"],
+    ["name", "Name"],
+    ["department", "Department"],
+    ["email", "Email"],
+    ["phoneNumber", "Phone Number"],
+    ["designation", "Designation"],
+    ["status", "Status"],
+  ];
   const selectedStudentColumnCount = studentColumns.filter(
     ([key]) => !hiddenStudentColumns.has(key),
+  ).length;
+  const selectedFacultyColumnCount = facultyColumns.filter(
+    ([key]) => !hiddenFacultyColumns.has(key),
   ).length;
   const convocationSearch = searchParams.get("convocationSearch") ?? "";
   const convocationLogSearch = searchParams.get("convocationLogSearch") ?? "";
@@ -119,6 +149,9 @@ const DashboardNavbarView = ({
 
     navigate("/admin/dashboard/studentInfo");
   };
+  const handleAdminFacultyBack = () => {
+    navigate("/admin/dashboard/facultyInfo");
+  };
   const updateStudentSearch = (value: string) => {
     const nextParams = new URLSearchParams(searchParams);
 
@@ -148,6 +181,35 @@ const DashboardNavbarView = ({
     }
     setSearchParams(nextParams);
   };
+  const updateFacultySearch = (value: string) => {
+    const nextParams = new URLSearchParams(searchParams);
+
+    if (value) {
+      nextParams.set("facultySearch", value);
+    } else {
+      nextParams.delete("facultySearch");
+    }
+
+    setSearchParams(nextParams);
+  };
+  const toggleFacultyColumn = (columnKey: string) => {
+    const nextHiddenColumns = new Set(hiddenFacultyColumns);
+
+    if (nextHiddenColumns.has(columnKey)) {
+      nextHiddenColumns.delete(columnKey);
+    } else if (nextHiddenColumns.size < facultyColumns.length - 1) {
+      nextHiddenColumns.add(columnKey);
+    }
+
+    const nextParams = new URLSearchParams(searchParams);
+    const serializedColumns = [...nextHiddenColumns].join(",");
+    if (serializedColumns) {
+      nextParams.set("hiddenFacultyColumns", serializedColumns);
+    } else {
+      nextParams.delete("hiddenFacultyColumns");
+    }
+    setSearchParams(nextParams);
+  };
   const headerOffsetClass = isSidebarOpen
     ? "pl-[56px] lg:pl-[240px]"
     : "pl-[56px] lg:pl-[88px]";
@@ -157,6 +219,8 @@ const DashboardNavbarView = ({
       className={`relative flex w-full items-center justify-between bg-white px-2 sm:px-5 ${
         isAttendanceSummary
           ? "min-h-[88px] py-3"
+          : isAdminDefaulterReport
+            ? "min-h-[76px] py-2"
           : "min-h-[68px] py-2"
       }`}
       style={{
@@ -220,26 +284,40 @@ const DashboardNavbarView = ({
         </section>
       )}
 
-      {isFacultyDashboard && (
+      {(isFacultyDashboard || isAdminFacultyTimetable) && (
         <section
           className={`flex w-full min-w-0 flex-wrap items-center justify-between gap-2 transition-[padding] duration-200 ${headerOffsetClass}`}
         >
-          <div className="min-w-0">
-            <h1 className="text-[21px] font-semibold leading-tight text-[#080B12]">
-              Faculty Timetable
-            </h1>
-            {/* <p className="mt-0.5 text-[14px] text-[#62666F]">
-              Week of 04 May - 08 May 2026 · SRM Lab 102, Building C
-            </p> */}
+          <div className="flex min-w-0 items-center gap-3">
+            {isAdminFacultyTimetable && (
+              <button
+                type="button"
+                onClick={handleAdminFacultyBack}
+                className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[7px] border border-[#CCD3E1] bg-white text-[#2459D6] hover:bg-[#F3F6FC]"
+                aria-label="Back to faculty info"
+              >
+                <ChevronLeft size={20} strokeWidth={2.4} />
+              </button>
+            )}
+            <div className="min-w-0">
+              <h1 className="text-[21px] font-semibold leading-tight text-[#080B12]">
+                Faculty Timetable
+              </h1>
+              {/* <p className="mt-0.5 text-[14px] text-[#62666F]">
+                Week of 04 May - 08 May 2026 · SRM Lab 102, Building C
+              </p> */}
+            </div>
           </div>
 
-          <button
-            onClick={handleLogout}
-            type="button"
-            className="flex h-[42px] items-center gap-3 rounded-[7px] border border-[#CCD3E1] bg-white px-4 text-[15px] font-semibold text-[#111827]"
-          >
-            <LogOut />
-          </button>
+          {!isAdminFacultyTimetable && (
+            <button
+              onClick={handleLogout}
+              type="button"
+              className="flex h-[42px] items-center gap-3 rounded-[7px] border border-[#CCD3E1] bg-white px-4 text-[15px] font-semibold text-[#111827]"
+            >
+              <LogOut />
+            </button>
+          )}
         </section>
       )}
 
@@ -247,14 +325,26 @@ const DashboardNavbarView = ({
         <section
           className={`flex w-full min-w-0 flex-wrap items-center justify-between gap-2 transition-[padding] duration-200 ${headerOffsetClass}`}
         >
-          <div className="min-w-0">
-            <h1 className="text-[21px] font-semibold leading-tight text-[#080B12]">
-              Class Attendance
-            </h1>
-            <p className="mt-0.5 text-[14px] text-[#62666F]">
-              {classDate ? formatClassDate(classDate) : "All Dates"} ·{" "}
-              {selectedClassLabel}
-            </p>
+          <div className="flex min-w-0 items-center gap-3">
+            {isAdminFacultyClassAttendance && (
+              <button
+                type="button"
+                onClick={handleAdminFacultyBack}
+                className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[7px] border border-[#CCD3E1] bg-white text-[#2459D6] hover:bg-[#F3F6FC]"
+                aria-label="Back to faculty info"
+              >
+                <ChevronLeft size={20} strokeWidth={2.4} />
+              </button>
+            )}
+            <div className="min-w-0">
+              <h1 className="text-[21px] font-semibold leading-tight text-[#080B12]">
+                Class Attendance
+              </h1>
+              <p className="mt-0.5 text-[14px] text-[#62666F]">
+                {classDate ? formatClassDate(classDate) : "All Dates"} ·{" "}
+                {selectedClassLabel}
+              </p>
+            </div>
           </div>
 
           <label className="flex h-[42px] w-full max-w-[310px] items-center gap-3 rounded-[7px] border border-[#CCD3E1] bg-white px-4 text-[#8E96AA]">
@@ -281,17 +371,29 @@ const DashboardNavbarView = ({
         </section>
       )}
 
-      {isFacultyWeeklyAttendance && (
+      {(isFacultyWeeklyAttendance || isAdminFacultyWeeklyAttendance) && (
         <section
           className={`flex w-full min-w-0 flex-wrap items-center justify-between gap-3 transition-[padding] duration-200 ${headerOffsetClass}`}
         >
-          <div className="min-w-0">
-            <h1 className="text-[21px] font-semibold leading-tight text-[#080B12]">
-              Weekly Attendance
-            </h1>
-            <p className="mt-0.5 text-[14px] text-[#62666F]">
-              {formatDisplayDate(weeklyFrom)} - {formatDisplayDate(weeklyTo)}
-            </p>
+          <div className="flex min-w-0 items-center gap-3">
+            {isAdminFacultyWeeklyAttendance && (
+              <button
+                type="button"
+                onClick={handleAdminFacultyBack}
+                className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[7px] border border-[#CCD3E1] bg-white text-[#2459D6] hover:bg-[#F3F6FC]"
+                aria-label="Back to faculty info"
+              >
+                <ChevronLeft size={20} strokeWidth={2.4} />
+              </button>
+            )}
+            <div className="min-w-0">
+              <h1 className="text-[21px] font-semibold leading-tight text-[#080B12]">
+                Weekly Attendance
+              </h1>
+              <p className="mt-0.5 text-[14px] text-[#62666F]">
+                {formatDisplayDate(weeklyFrom)} - {formatDisplayDate(weeklyTo)}
+              </p>
+            </div>
           </div>
 
           <DatePicker.RangePicker
@@ -391,6 +493,132 @@ const DashboardNavbarView = ({
             >
               <Download size={15} strokeWidth={2.4} />
               Export
+            </button>
+          </div>
+        </section>
+      )}
+
+      {isAdminFacultyInfo && (
+        <section
+          className={`flex w-full min-w-0 flex-wrap items-center justify-between gap-3 transition-[padding] duration-200 ${headerOffsetClass}`}
+        >
+          <div className="min-w-0">
+            <h1 className="text-[16px] font-semibold leading-tight text-[#080B12]">
+              Faculty Information
+            </h1>
+            <p className="mt-0.5 text-[11px] text-[#62666F]">
+              Academic Year 2026-27
+            </p>
+          </div>
+
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <label className="flex h-[34px] w-[220px] items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[#8E96AA]">
+              <Search size={15} strokeWidth={2.2} />
+              <input
+                value={facultySearch}
+                onChange={(event) => updateFacultySearch(event.target.value)}
+                type="text"
+                placeholder="Search Faculty..."
+                className="h-full w-full bg-transparent text-[12px] text-[#111827] outline-none placeholder:text-[#8E96AA]"
+              />
+            </label>
+            <Popover
+              trigger="click"
+              placement="bottomRight"
+              content={
+                <div className="min-w-[180px] py-1">
+                  <p className="mb-2 px-2 text-[12px] font-semibold text-[#697386]">
+                    Show columns
+                  </p>
+                  {facultyColumns.map(([key, label]) => (
+                    <label
+                      key={key}
+                      className="flex h-[34px] cursor-pointer items-center gap-2 rounded-[5px] px-2 text-[13px] text-[#202124] hover:bg-[#F4F6FA]"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={!hiddenFacultyColumns.has(key)}
+                        onChange={() => toggleFacultyColumn(key)}
+                        className="h-4 w-4 accent-[#2459D6]"
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+              }
+            >
+              <button
+                type="button"
+                className="flex h-[34px] items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[11px] font-semibold text-[#111827]"
+              >
+                <Columns3 size={15} strokeWidth={2.2} />
+                Show/Hide Columns
+                <span className="rounded-full bg-[#EDF3FF] px-1.5 py-0.5 text-[9px] font-semibold text-[#2459D6]">
+                  {selectedFacultyColumnCount}/{facultyColumns.length}
+                </span>
+              </button>
+            </Popover>
+            <button
+              type="button"
+              onClick={() =>
+                window.dispatchEvent(new Event("admin-faculty-open-filter"))
+              }
+              className="flex h-[34px] items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[11px] font-semibold text-[#111827]"
+            >
+              <Filter size={15} strokeWidth={2.2} />
+              Filter
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                window.dispatchEvent(new Event("admin-faculty-export"))
+              }
+              className="flex h-[34px] items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[11px] font-semibold text-[#111827]"
+            >
+              <Download size={15} strokeWidth={2.4} />
+              Export
+            </button>
+          </div>
+        </section>
+      )}
+
+      {isAdminDefaulterReport && (
+        <section
+          className={`flex w-full min-w-0 flex-wrap items-center justify-between gap-3 transition-[padding] duration-200 ${headerOffsetClass}`}
+        >
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <FileWarning size={20} className="shrink-0 text-[#2459D6]" />
+              <h1 className="truncate text-[16px] font-semibold leading-tight text-[#080B12]">
+                Defaulter Report
+              </h1>
+            </div>
+            <p className="mt-0.5 truncate text-[11px] text-[#62666F]">
+              Dr. Ramesh Kumar - Students below 75% attendance threshold -
+              Semester 4, 2025-26
+            </p>
+          </div>
+
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              className="inline-flex h-[34px] min-w-[120px] items-center justify-between gap-2 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[11px] font-semibold text-[#1F2430]"
+            >
+              Semester 4 <ChevronDown size={15} />
+            </button>
+            <button
+              type="button"
+              className="inline-flex h-[34px] items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[11px] font-semibold text-[#1F2430] hover:border-[#2459D6] hover:text-[#2459D6]"
+            >
+              <Download size={15} />
+              Export PDF
+            </button>
+            <button
+              type="button"
+              className="inline-flex h-[34px] items-center gap-1.5 rounded-[6px] border border-[#2459D6] bg-[#2459D6] px-2.5 text-[11px] font-semibold text-white"
+            >
+              <Bell size={15} />
+              Notify All
             </button>
           </div>
         </section>

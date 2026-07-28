@@ -430,6 +430,7 @@ const DataStructureScreen: React.FC<{
   const routeCourseId = searchParams.get("CourseId");
   const routeSemesterId = searchParams.get("SemesterId");
   const routeSectionId = searchParams.get("SecId");
+  const selectedProfessorId = routeProfessorId ?? emp_id;
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState<boolean>(false);
   const [date, setDate] = useState<string | null>(
@@ -545,7 +546,7 @@ const DataStructureScreen: React.FC<{
   const getAllMasterData = async () => {
     const valid_date = toApiDate(date);
     const params = new URLSearchParams({
-      p_emp_id: String(emp_id),
+      p_emp_id: String(selectedProfessorId),
       p_from_date: valid_date,
     });
 
@@ -624,7 +625,7 @@ const DataStructureScreen: React.FC<{
     const valid_date = toApiDate(date);
     try {
       const params = new URLSearchParams({
-        ProfessorId: String(routeProfessorId ?? emp_id),
+        ProfessorId: String(selectedProfessorId),
         Date: valid_date,
       });
 
@@ -668,12 +669,13 @@ const DataStructureScreen: React.FC<{
     api_data.section_id,
     date,
     routeProfessorId,
+    selectedProfessorId,
   ]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     getAllMasterData();
-  }, [date]);
+  }, [date, selectedProfessorId]);
 
   const summary = studentAttendance?.overall_summary;
   const student = studentAttendance?.student_details?.at(0);

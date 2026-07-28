@@ -102,8 +102,8 @@ const QRView = () => {
           ✅ QR Code Generated Successfully!
         </h2>
         <p className="mb-3 text-sm leading-relaxed text-gray-600 sm:mb-6 sm:text-base md:text-lg">
-          Your QR code is ready to use. Open your mobile camera or any QR
-          scanner app and point it at the code below to scan instantly.
+          Your QR code is ready to use. Open your SRM wallet app and point it at
+          the code below to scan instantly.
         </p>
       </div>
 
@@ -118,7 +118,7 @@ const QRView = () => {
       </div>
 
       <p className="max-w-sm px-2 text-center text-xs leading-relaxed text-gray-500 sm:text-sm">
-        Tip: Works with iPhone Camera, Google Lens, or any QR scanner app
+        Tip: Use SRM wallet app to scan this QR code for a seamless experience.
       </p>
     </div>
   );

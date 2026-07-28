@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/exhaustive-deps */
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ApiClient } from "../utils/api";
 import { useSelector } from "react-redux";
 import type { RootState } from "../redux/store";
@@ -16,7 +16,7 @@ import {
   Check,
 } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Popover } from "antd";
+import { Modal, Popover } from "antd";
 import QRCode from "react-qr-code";
 
 export interface StudentDataResponse {
@@ -31,6 +31,9 @@ interface StudentData {
   total_count: number;
   stud_id: number;
   student_id: number;
+  netid?: string | number;
+  officialmail_id?: string;
+  photo_base64?: string | null;
   student_name: string;
   student_ref_id: string;
   application_no: string;
@@ -60,6 +63,7 @@ interface StudentData {
 
 export interface ManipulatedStudentData {
   id: string;
+  rowKey: string;
   name: string;
   department: string;
   email: string;
@@ -68,6 +72,8 @@ export interface ManipulatedStudentData {
   program?: string;
   academic_year?: string;
 }
+
+type DigitalCardType = "digitalId" | "pharmacy" | "travel";
 
 const getInitials = (name: string) =>
   name
@@ -93,14 +99,131 @@ const getDepartmentBadgeClass = (department: string) => {
 };
 
 const formatStudentId = (student?: StudentData) =>
+  student?.netid?.toString().toUpperCase() ||
   student?.student_ref_id ||
   student?.enrollment_no ||
   `SRM${String(student?.student_id ?? "").padStart(3, "0")}`;
 
 const formatEmail = (student?: StudentData) =>
+  student?.officialmail_id ||
   student?.application_no ||
   student?.enrollment_no ||
   `${student?.student_name?.replace(/\s+/g, "")?.toLowerCase()}@srmist.edu.in`;
+
+const getStudentPhotoSrc = (student?: StudentData) => {
+  const photo = student?.photo_base64?.trim();
+  if (!photo) return undefined;
+
+  return photo.startsWith("data:image")
+    ? photo
+    : `data:image/jpeg;base64,${photo}`;
+};
+
+const findStudentCollection = (value: unknown, depth = 0): StudentData[] => {
+  if (typeof value === "string") {
+    try {
+      return findStudentCollection(JSON.parse(value), depth + 1);
+    } catch {
+      return [];
+    }
+  }
+
+  if (Array.isArray(value)) {
+    return value.flatMap((item) => findStudentCollection(item, depth + 1));
+  }
+
+  if (!value || typeof value !== "object" || depth > 5) return [];
+
+  const record = value as Record<string, unknown>;
+  const preferredKeys = [
+    "data",
+    "result",
+    "results",
+    "response",
+    "payload",
+    "items",
+    "Item1",
+    "item1",
+    "Table",
+    "table",
+    "records",
+    "students",
+    "student",
+    "rows",
+  ];
+
+  for (const key of preferredKeys) {
+    const collection = findStudentCollection(record[key], depth + 1);
+    if (collection.length) return collection;
+  }
+
+  const normalizedRecordKeys = Object.keys(record).map((key) =>
+    key.replace(/[^a-z0-9]/gi, "").toLowerCase(),
+  );
+  const looksLikeStudent = [
+    "studid",
+    "studentid",
+    "netid",
+    "studentname",
+    "studentrefid",
+    "applicationno",
+    "enrollmentno",
+    "officialmailid",
+  ].some((key) => normalizedRecordKeys.includes(key));
+
+  if (looksLikeStudent) return [record as unknown as StudentData];
+
+  const nestedCollections = Object.values(record).flatMap((nestedValue) =>
+    findStudentCollection(nestedValue, depth + 1),
+  );
+
+  return nestedCollections;
+};
+
+const getResponseNumber = (
+  response: unknown,
+  keys: string[],
+  fallback: number,
+) => {
+  if (!response || typeof response !== "object") return fallback;
+
+  const record = response as Record<string, unknown>;
+  const value = keys
+    .map((key) => record[key])
+    .find((candidate) => typeof candidate === "number");
+
+  return typeof value === "number" ? value : fallback;
+};
+
+const StudentAvatar = ({
+  student,
+  name,
+  className,
+  fallbackClassName,
+}: {
+  student?: StudentData;
+  name: string;
+  className: string;
+  fallbackClassName: string;
+}) => {
+  const photoSrc = getStudentPhotoSrc(student);
+
+  if (photoSrc) {
+    return (
+      <img
+        src={photoSrc}
+        alt={`${name} profile`}
+        className={`${className} object-cover`}
+      />
+    );
+  }
+
+  return (
+    <span className={`${className} ${fallbackClassName}`}>
+      {getInitials(name)}
+    </span>
+  );
+};
 
 const getMasterDataOptions = (
   response: unknown,
@@ -193,10 +316,7 @@ const FilterSection = ({
 
   useEffect(() => {
     const closeOnOutsideClick = (event: PointerEvent) => {
-      if (
-        isOpen &&
-        !dropdownRef.current?.contains(event.target as Node)
-      ) {
+      if (isOpen && !dropdownRef.current?.contains(event.target as Node)) {
         setIsOpen(false);
         setInputValue(selectedText);
       }
@@ -210,8 +330,7 @@ const FilterSection = ({
   const searchValue =
     inputValue === selectedText ? "" : inputValue.trim().toLowerCase();
   const visibleOptions = options.filter(
-    (option) =>
-      !searchValue || option.toLowerCase().includes(searchValue),
+    (option) => !searchValue || option.toLowerCase().includes(searchValue),
   );
 
   return (
@@ -254,39 +373,39 @@ const FilterSection = ({
         </div>
         {isOpen && (
           <div className="filter-section-scroll absolute left-0 right-0 z-20 mt-1 max-h-[140px] space-y-0.5 overflow-y-auto rounded-[5px] border border-[#CCD3E1] bg-white p-1 shadow-lg">
-          {visibleOptions.length ? (
-            visibleOptions.map((option) => {
-              const isSelected = selected.includes(option);
-              return (
-                <label
-                  key={option}
-                  className="flex cursor-pointer items-center gap-1.5 rounded px-1.5 py-1 text-[11px] text-[#202124] hover:bg-[#F3F6FC]"
-                >
-                  <input
-                    type="checkbox"
-                    checked={isSelected}
-                    onChange={() => {
-                      onChange(option);
-                      setInputValue("");
-                    }}
-                    className="h-3.5 w-3.5 rounded border-[#CCD3E1] accent-[#2459D6]"
-                  />
-                  <span className="min-w-0 flex-1 truncate">{option}</span>
-                  {isSelected && (
-                    <Check
-                      size={12}
-                      strokeWidth={3}
-                      className="text-[#2459D6]"
+            {visibleOptions.length ? (
+              visibleOptions.map((option) => {
+                const isSelected = selected.includes(option);
+                return (
+                  <label
+                    key={option}
+                    className="flex cursor-pointer items-center gap-1.5 rounded px-1.5 py-1 text-[11px] text-[#202124] hover:bg-[#F3F6FC]"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={isSelected}
+                      onChange={() => {
+                        onChange(option);
+                        setInputValue("");
+                      }}
+                      className="h-3.5 w-3.5 rounded border-[#CCD3E1] accent-[#2459D6]"
                     />
-                  )}
-                </label>
-              );
-            })
-          ) : (
-            <p className="px-2 py-1.5 text-[11px] text-[#9AA1B3]">
-              No matching options
-            </p>
-          )}
+                    <span className="min-w-0 flex-1 truncate">{option}</span>
+                    {isSelected && (
+                      <Check
+                        size={12}
+                        strokeWidth={3}
+                        className="text-[#2459D6]"
+                      />
+                    )}
+                  </label>
+                );
+              })
+            ) : (
+              <p className="px-2 py-1.5 text-[11px] text-[#9AA1B3]">
+                No matching options
+              </p>
+            )}
           </div>
         )}
       </div>
@@ -309,6 +428,14 @@ const AdminStudentInfo = () => {
     unknown
   > | null>(null);
   const [isDigitalInfoLoading, setIsDigitalInfoLoading] = useState(false);
+  const [pendingRevokeCard, setPendingRevokeCard] =
+    useState<DigitalCardType | null>(null);
+  const [revokedDigitalCards, setRevokedDigitalCards] = useState<
+    Record<string, boolean>
+  >({});
+  const [flippedDigitalCards, setFlippedDigitalCards] = useState<
+    Record<string, boolean>
+  >({});
   const [loader, setLoader] = useState<boolean>(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
   const [isDrawerVisible, setIsDrawerVisible] = useState<boolean>(false);
@@ -322,6 +449,7 @@ const AdminStudentInfo = () => {
     studentId: "165px",
     name: "minmax(240px, 1.45fr)",
     department: "160px",
+    email: "220px",
     program: "180px",
     academicYear: "150px",
     status: "120px",
@@ -339,6 +467,7 @@ const AdminStudentInfo = () => {
     studentId: 165,
     name: 240,
     department: 160,
+    email: 220,
     program: 180,
     academicYear: 150,
     status: 120,
@@ -394,20 +523,167 @@ const AdminStudentInfo = () => {
   const openDrawer = (record: ManipulatedStudentData) => {
     setSelectedRow(record);
     setOpenActionRowId(null);
+    setIsDigitalInfoDrawerOpen(false);
     setIsDrawerOpen(true);
   };
 
+  const getDigitalCardStatusKey = (card: DigitalCardType) =>
+    `${selectedRow?.rowKey || selectedRow?.id || "student"}-${card}`;
+
+  const isDigitalCardRevoked = (card: DigitalCardType) =>
+    Boolean(revokedDigitalCards[getDigitalCardStatusKey(card)]);
+
+  const isDigitalCardFlipped = (card: DigitalCardType) =>
+    Boolean(flippedDigitalCards[getDigitalCardStatusKey(card)]);
+
+  const toggleDigitalCardFlip = (card: DigitalCardType) => {
+    const key = getDigitalCardStatusKey(card);
+    setFlippedDigitalCards((prev) => ({
+      ...prev,
+      [key]: !prev[key],
+    }));
+  };
+
+  const confirmRevokeDigitalCard = () => {
+    if (!pendingRevokeCard) return;
+
+    setRevokedDigitalCards((prev) => ({
+      ...prev,
+      [getDigitalCardStatusKey(pendingRevokeCard)]: true,
+    }));
+    setPendingRevokeCard(null);
+  };
+
+  const renderDigitalCardStatusButton = (
+    card: DigitalCardType,
+    className: string,
+  ) => {
+    const isRevoked = isDigitalCardRevoked(card);
+
+    return (
+      <button
+        type="button"
+        disabled={isRevoked}
+        onClick={(event) => {
+          event.stopPropagation();
+          setPendingRevokeCard(card);
+        }}
+        className={`${className} disabled:cursor-not-allowed disabled:opacity-70`}
+      >
+        {isRevoked ? "Revoke" : "Active"}
+      </button>
+    );
+  };
+
+  const getDigitalCardTitle = (card: DigitalCardType) => {
+    switch (card) {
+      case "digitalId":
+        return "Digital ID";
+      case "pharmacy":
+        return "Pharmacy Card";
+      case "travel":
+        return "Travel Card";
+    }
+  };
+
+  const getDigitalCardQrValue = (card: DigitalCardType) => {
+    const studentId =
+      formatStudentId(selectedRow?.data) || selectedRow?.id || "";
+    const basePayload = {
+      type: getDigitalCardTitle(card),
+      studentId,
+      name: selectedRow?.name || "",
+      department: selectedRow?.department || "",
+      program: selectedRow?.data?.program || selectedRow?.program || "",
+      academicYear: selectedRow?.data?.academic_year || "",
+    };
+
+    if (card === "digitalId") {
+      const credential =
+        selectedRow?.data?.callback_credential ||
+        (Array.isArray(selectedRow?.data?.mdoc_credential)
+          ? selectedRow?.data?.mdoc_credential?.[0]?.credentials
+          : selectedRow?.data?.mdoc_credential);
+
+      if (typeof credential === "string" && credential.trim()) {
+        return credential;
+      }
+    }
+
+    return JSON.stringify(basePayload);
+  };
+
+  const renderDigitalCardBack = (
+    card: DigitalCardType,
+    backClassName: string,
+  ) => (
+    <div
+      className={`absolute inset-0 flex [backface-visibility:hidden] [transform:rotateY(180deg)] flex-col items-center justify-center rounded-[10px] p-4 text-white shadow-[0_8px_20px_rgba(15,23,42,0.12)] ${backClassName}`}
+    >
+      <p className="mb-2 text-[12px] font-semibold">
+        {getDigitalCardTitle(card)}
+      </p>
+      <div className="rounded-[10px] bg-white/12 p-2 ring-1 ring-white/25">
+        <QRCode
+          value={getDigitalCardQrValue(card)}
+          size={92}
+          level="M"
+          bgColor="transparent"
+          fgColor="#FFFFFF"
+          aria-label={`${getDigitalCardTitle(card)} QR code for ${selectedRow?.name || "student"}`}
+        />
+      </div>
+      <p className="mt-2 max-w-[210px] truncate text-center text-[10px] font-medium text-white/80">
+        {formatStudentId(selectedRow?.data) || selectedRow?.id || "--"}
+      </p>
+    </div>
+  );
+
+  const renderFlippableDigitalCard = (
+    card: DigitalCardType,
+    frontContent: ReactNode,
+    backClassName: string,
+  ) => (
+    <div
+      role="button"
+      tabIndex={0}
+      aria-label={`${getDigitalCardTitle(card)}. Click to ${isDigitalCardFlipped(card) ? "show card details" : "show QR code"}.`}
+      onClick={() => toggleDigitalCardFlip(card)}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          toggleDigitalCardFlip(card);
+        }
+      }}
+      className="digital-card-float h-[164px] cursor-pointer outline-none [perspective:1000px] focus-visible:ring-2 focus-visible:ring-[#2459D6] focus-visible:ring-offset-2"
+    >
+      <div
+        className={`relative h-full w-full transition-transform duration-500 [transform-style:preserve-3d] ${
+          isDigitalCardFlipped(card) ? "[transform:rotateY(180deg)]" : ""
+        }`}
+      >
+        <div className="absolute inset-0 [backface-visibility:hidden]">
+          {frontContent}
+        </div>
+        {renderDigitalCardBack(card, backClassName)}
+      </div>
+    </div>
+  );
+
   const closeDrawer = () => {
     setIsDrawerOpen(false);
+    setOpenActionRowId(null);
   };
 
   const openDigitalInfoDrawer = async (record: ManipulatedStudentData) => {
     setSelectedRow(record);
     setOpenActionRowId(null);
+    setIsDrawerOpen(false);
     setIsDigitalInfoDrawerOpen(true);
     setDigitalInfo(null);
+    setFlippedDigitalCards({});
 
-    const studentId = record.data?.student_id;
+    const studentId = formatStudentId(record.data);
     if (!studentId) return;
 
     try {
@@ -447,16 +723,30 @@ const AdminStudentInfo = () => {
   };
 
   const getStudentDetail = async (pageNo = currentPage) => {
+    if (!token) {
+      setLoader(false);
+      return;
+    }
+
     try {
       setLoader(true);
       const response: StudentDataResponse = await client.getMethod(
         `studentdetailwithcredential?pageNo=${pageNo}&recordCount=${pageSize}&search_text=${encodeURIComponent(apiSearchText)}`,
         token,
       );
-      console.log("API Response:", response);
+      const students = findStudentCollection(response);
       const manipulated =
-        response?.data?.map((itm) => ({
+        students?.map((itm, index) => ({
           id: formatStudentId(itm),
+          rowKey: [
+            pageNo,
+            index,
+            itm?.stud_id,
+            itm?.student_id,
+            formatStudentId(itm),
+          ]
+            .filter((value) => value != null && String(value).trim() !== "")
+            .join("-"),
           name: itm?.student_name,
           department: itm?.degree,
           data: itm,
@@ -466,7 +756,9 @@ const AdminStudentInfo = () => {
           academic_year: itm?.academic_year as string,
         })) ?? [];
       const normalizeFilterValue = (value: unknown) =>
-        String(value ?? "").trim().toLowerCase();
+        String(value ?? "")
+          .trim()
+          .toLowerCase();
       const matchesSelectedValues = (
         selectedValues: string[],
         rowValues: unknown[],
@@ -511,18 +803,29 @@ const AdminStudentInfo = () => {
         : manipulated;
       const validatedTotal = shouldValidateCombinedFilters
         ? validatedStudents.length
-        : (response?.total_count ?? manipulated.length);
+        : getResponseNumber(
+            response,
+            ["total_count", "totalCount"],
+            manipulated.length,
+          );
       setTotalCount(validatedTotal);
       setServerTotalPages(
         shouldValidateCombinedFilters
           ? Math.max(1, Math.ceil(validatedStudents.length / pageSize))
-          : (response?.total_pages ??
+          : getResponseNumber(
+              response,
+              ["total_pages", "totalPages"],
               Math.max(
                 1,
                 Math.ceil(
-                  (response?.total_count ?? manipulated.length) / pageSize,
+                  getResponseNumber(
+                    response,
+                    ["total_count", "totalCount"],
+                    manipulated.length,
+                  ) / pageSize,
                 ),
-              )),
+              ),
+            ),
       );
       setStudentData(validatedStudents);
     } catch (error) {
@@ -533,10 +836,9 @@ const AdminStudentInfo = () => {
   };
 
   useEffect(() => {
-    if (
-      previousApiSearchText.current !== apiSearchText &&
-      currentPage !== 1
-    ) {
+    if (!token) return;
+
+    if (previousApiSearchText.current !== apiSearchText && currentPage !== 1) {
       previousApiSearchText.current = apiSearchText;
       setCurrentPage(1);
       return;
@@ -547,6 +849,8 @@ const AdminStudentInfo = () => {
   }, [currentPage, pageSize, token, apiSearchText]);
 
   useEffect(() => {
+    if (!token) return;
+
     const getFilterOptions = async () => {
       try {
         const [
@@ -667,7 +971,21 @@ const AdminStudentInfo = () => {
         (candidate) =>
           typeof candidate === "string" || typeof candidate === "number",
       );
-    return value == null || String(value).trim() === "" ? undefined : String(value);
+    return value == null || String(value).trim() === ""
+      ? undefined
+      : String(value);
+  };
+  const getStudentDataValue = (...keys: string[]) => {
+    const data = selectedRow?.data as Record<string, unknown> | undefined;
+    const value = keys
+      .map((key) => data?.[key])
+      .find(
+        (candidate) =>
+          typeof candidate === "string" || typeof candidate === "number",
+      );
+    return value == null || String(value).trim() === ""
+      ? undefined
+      : String(value);
   };
   const formatYesNo = (value: unknown, fallback = false) => {
     if (value == null || String(value).trim() === "") {
@@ -683,53 +1001,6 @@ const AdminStudentInfo = () => {
   };
   const digitalInfoRows = selectedRow
     ? [
-        [
-          "Given name",
-          getDigitalInfoValue("given_name", "givenName") ||
-            selectedRow.name?.split(" ")[0],
-        ],
-        [
-          "Family name",
-          getDigitalInfoValue("family_name", "familyName") ||
-            selectedRow.name?.split(" ").slice(1).join(" "),
-        ],
-        [
-          "Student ID",
-          getDigitalInfoValue("student_id", "studentId") ||
-            selectedRow.data?.student_id ||
-            selectedRow.id,
-        ],
-        [
-          "Registration no",
-          getDigitalInfoValue("registration_no", "registrationNo") ||
-            selectedRow.data?.enrollment_no,
-        ],
-        [
-          "Program",
-          getDigitalInfoValue("program") || selectedRow.data?.program,
-        ],
-        [
-          "Degree",
-          getDigitalInfoValue("degree") || selectedRow.data?.degree,
-        ],
-        [
-          "Academic year",
-          getDigitalInfoValue("academic_year", "academicYear") ||
-            selectedRow.data?.academic_year,
-        ],
-        [
-          "Campus",
-          getDigitalInfoValue("campus", "institution_name", "institution") ||
-            selectedRow.data?.institution_name ||
-            selectedRow.data?.institution ||
-            selectedRow.data?.campus,
-        ],
-        ["Gender", getDigitalInfoValue("gender")],
-        [
-          "Date of birth",
-          getDigitalInfoValue("date_of_birth", "dateOfBirth", "dob"),
-        ],
-        ["Issue date", getDigitalInfoValue("issue_date", "issueDate")],
         [
           "Photo saved",
           formatYesNo(
@@ -754,14 +1025,54 @@ const AdminStudentInfo = () => {
               selectedRow.data?.credential_saved,
             Boolean(
               selectedRow.data?.callback_credential ||
-                (Array.isArray(selectedRow.data?.mdoc_credential)
-                  ? selectedRow.data.mdoc_credential.length
-                  : selectedRow.data?.mdoc_credential),
+              (Array.isArray(selectedRow.data?.mdoc_credential)
+                ? selectedRow.data.mdoc_credential.length
+                : selectedRow.data?.mdoc_credential),
             ),
           ),
         ],
-        ["City", getDigitalInfoValue("city")],
-        ["Address", getDigitalInfoValue("address")],
+        [
+          "Enroll date",
+          getDigitalInfoValue(
+            "enroll_date",
+            "enrol_date",
+            "enrolled_date",
+            "enrollment_date",
+            "enrolment_date",
+            "enrollmentDate",
+            "date_of_enrollment",
+          ) ||
+            getStudentDataValue(
+              "enroll_date",
+              "enrol_date",
+              "enrolled_date",
+              "enrollment_date",
+              "enrolment_date",
+              "enrollmentDate",
+              "date_of_enrollment",
+            ),
+        ],
+        [
+          "Credential issue date",
+          getDigitalInfoValue(
+            "credential_issue_date",
+            "credentialIssueDate",
+            "credential_issued_date",
+            "credentialIssuedDate",
+            "issue_date",
+            "issueDate",
+            "issued_date",
+          ) ||
+            getStudentDataValue(
+              "credential_issue_date",
+              "credentialIssueDate",
+              "credential_issued_date",
+              "credentialIssuedDate",
+              "issue_date",
+              "issueDate",
+              "issued_date",
+            ),
+        ],
       ]
     : [];
 
@@ -789,15 +1100,17 @@ const AdminStudentInfo = () => {
         "Student ID",
         "Name",
         "Department",
+        "Email",
         "Campus",
         "Program",
         "Academic Year",
         "Status",
       ];
       const rows = filteredStudents.map((student) => [
-        student.data?.student_id ?? student.id,
+        formatStudentId(student.data) || student.id,
         student.name,
         student.department,
+        student.email || "--",
         student.data?.campus || "--",
         student.data?.program || "--",
         student.data?.academic_year || "--",
@@ -824,12 +1137,14 @@ const AdminStudentInfo = () => {
   }, [filteredStudents]);
 
   const getStudentRouteId = (student: ManipulatedStudentData) =>
-    student?.data?.student_id?.toString() || student.id;
+    formatStudentId(student.data) || student.id;
   const getStudentName = (student: ManipulatedStudentData) =>
     student?.data?.student_name?.toString() || student.name;
 
   const openStudentAttendance = (student: ManipulatedStudentData) => {
     setOpenActionRowId(null);
+    setIsDrawerOpen(false);
+    setIsDigitalInfoDrawerOpen(false);
     navigate(
       `/admin/dashboard/studentInfo/attendance?studentID=${encodeURIComponent(
         getStudentRouteId(student),
@@ -841,6 +1156,8 @@ const AdminStudentInfo = () => {
 
   const openStudentTimetable = (student: ManipulatedStudentData) => {
     setOpenActionRowId(null);
+    setIsDrawerOpen(false);
+    setIsDigitalInfoDrawerOpen(false);
     navigate(
       `/admin/dashboard/studentInfo/timetable?studentID=${encodeURIComponent(
         getStudentRouteId(student),
@@ -891,6 +1208,9 @@ const AdminStudentInfo = () => {
                 {isColumnVisible("department") && (
                   <span className="min-w-0 truncate">Department</span>
                 )}
+                {isColumnVisible("email") && (
+                  <span className="min-w-0 truncate">Email</span>
+                )}
                 {isColumnVisible("program") && (
                   <span className="min-w-0 truncate">Program</span>
                 )}
@@ -913,16 +1233,16 @@ const AdminStudentInfo = () => {
                 ) : visibleStudents.length ? (
                   visibleStudents.map((student) => (
                     <div
-                      key={student.id}
+                      key={student.rowKey}
                       style={tableGridStyle}
                       className="grid h-[46px] items-center gap-2 border-b border-[#EAECEF] px-3 text-[12px] text-[#202124]"
                     >
                       {isColumnVisible("studentId") && (
                         <span
                           className="sticky left-0 z-10 flex h-full min-w-0 items-center truncate bg-white pl-6"
-                          title={student?.data?.student_id?.toString()}
+                          title={formatStudentId(student.data)}
                         >
-                          {student?.data?.student_id?.toString()}
+                          {formatStudentId(student.data)}
                         </span>
                       )}
                       {isColumnVisible("name") && (
@@ -955,6 +1275,14 @@ const AdminStudentInfo = () => {
                           </span>
                         </span>
                       )}
+                      {isColumnVisible("email") && (
+                        <span
+                          className="min-w-0 truncate"
+                          title={student.email || "--"}
+                        >
+                          {student.email || "--"}
+                        </span>
+                      )}
                       {isColumnVisible("program") && (
                         <span
                           className="min-w-0"
@@ -982,17 +1310,26 @@ const AdminStudentInfo = () => {
                       {isColumnVisible("action") && (
                         <span className="flex h-[40px] items-center">
                           <Popover
+                            key={student.rowKey}
                             trigger="click"
                             placement="bottomRight"
-                            open={openActionRowId === student.id}
-                            onOpenChange={(open) =>
-                              setOpenActionRowId(open ? student.id : null)
-                            }
+                            destroyOnHidden
+                            open={openActionRowId === student.rowKey}
+                            onOpenChange={(open) => {
+                              if (open) {
+                                setIsDrawerOpen(false);
+                                setIsDigitalInfoDrawerOpen(false);
+                              }
+                              setOpenActionRowId(open ? student.rowKey : null);
+                            }}
                             content={
                               <div className="flex min-w-[160px] flex-col p-1">
                                 <button
                                   type="button"
-                                  onClick={() => openStudentAttendance(student)}
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    openStudentAttendance(student);
+                                  }}
                                   className="flex h-[34px] w-full items-center gap-2 border-b border-[#E2E4EA] px-2 text-left text-[12px] text-[#202124] hover:bg-[#EDF4FF]"
                                   aria-label={`View attendance for ${student.name}`}
                                 >
@@ -1005,7 +1342,10 @@ const AdminStudentInfo = () => {
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => openStudentTimetable(student)}
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    openStudentTimetable(student);
+                                  }}
                                   className="flex h-[34px] w-full items-center gap-2 border-b border-[#E2E4EA] px-2 text-left text-[12px] text-[#202124] hover:bg-[#F1E6FF]"
                                   aria-label={`View timetable for ${student.name}`}
                                 >
@@ -1018,8 +1358,11 @@ const AdminStudentInfo = () => {
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => openDrawer(student)}
-                                  className="flex h-[34px] w-full items-center gap-2 border-b border-[#E2E4EA] px-2 text-left text-[12px] text-[#202124] hover:bg-[#F7F8FB]"
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    openDrawer(student);
+                                  }}
+                                  className="flex h-[34px] w-full items-center gap-2 px-2 text-left text-[12px] text-[#202124] hover:bg-[#F7F8FB]"
                                   aria-label={`Open details for ${student.name}`}
                                 >
                                   <PanelRightOpen
@@ -1031,7 +1374,10 @@ const AdminStudentInfo = () => {
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => openDigitalInfoDrawer(student)}
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    openDigitalInfoDrawer(student);
+                                  }}
                                   className="flex h-[34px] w-full items-center gap-2 px-2 text-left text-[12px] text-[#202124] hover:bg-[#EDF4FF]"
                                   aria-label={`Open digital info for ${student.name}`}
                                 >
@@ -1048,7 +1394,7 @@ const AdminStudentInfo = () => {
                             <button
                               type="button"
                               className="h-[32px] w-[38px] rounded-[6px] border border-[#CCD3E1] bg-white flex items-center justify-center text-[#747782] hover:border-[#2459D6] hover:text-[#2459D6]"
-                              aria-expanded={openActionRowId === student.id}
+                              aria-expanded={openActionRowId === student.rowKey}
                               aria-label={`Show actions for ${student.name}`}
                             >
                               <MoreHorizontal size={22} strokeWidth={2.4} />
@@ -1355,19 +1701,21 @@ const AdminStudentInfo = () => {
             <div className="filter-section-scroll flex-1 overflow-y-auto p-5">
               <div className="flex items-start justify-between">
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className="h-[42px] w-[42px] shrink-0 rounded-full bg-[#EAF0FF] flex items-center justify-center text-[15px] font-semibold text-[#2459D6]">
-                    {getInitials(selectedRow.name)}
-                  </span>
+                  <StudentAvatar
+                    student={selectedRow.data}
+                    name={selectedRow.name}
+                    className="h-[42px] w-[42px] shrink-0 rounded-full"
+                    fallbackClassName="bg-[#EAF0FF] flex items-center justify-center text-[15px] font-semibold text-[#2459D6]"
+                  />
                   <div className="min-w-0">
                     <h3 className="truncate text-[14px] leading-tight font-medium text-[#202124]">
                       {selectedRow.name}
                     </h3>
                     <p className="mt-0.5 truncate text-[12px] text-[#6B6F79]">
-                      {selectedRow.data?.student_id || selectedRow.id}
+                      {formatStudentId(selectedRow.data) || selectedRow.id}
                     </p>
                   </div>
                 </div>
-
               </div>
 
               <div className="mt-5 space-y-0">
@@ -1392,7 +1740,7 @@ const AdminStudentInfo = () => {
                   ["Academic year", selectedRow.data?.academic_year],
                   [
                     "Student ID",
-                    selectedRow.data?.student_id || selectedRow.id,
+                    formatStudentId(selectedRow.data) || selectedRow.id,
                   ],
                   ["Application no", selectedRow.data?.application_no],
                   ["Enrollment no", selectedRow.data?.enrollment_no],
@@ -1409,23 +1757,6 @@ const AdminStudentInfo = () => {
                       : selectedRow.data?.mdoc_credential
                         ? "Available"
                         : "Not available",
-                  ],
-                  [
-                    "Photo saved",
-                    formatYesNo(selectedRow.data?.photo_saved),
-                  ],
-                  ["Enrolled", formatYesNo(selectedRow.data?.enrolled)],
-                  [
-                    "Credential saved",
-                    formatYesNo(
-                      selectedRow.data?.credential_saved,
-                      Boolean(
-                        selectedRow.data?.callback_credential ||
-                          (Array.isArray(selectedRow.data?.mdoc_credential)
-                            ? selectedRow.data.mdoc_credential.length
-                            : selectedRow.data?.mdoc_credential),
-                      ),
-                    ),
                   ],
                 ].map(([label, value]) => (
                   <div
@@ -1461,12 +1792,6 @@ const AdminStudentInfo = () => {
               >
                 Regenerate
               </button> */}
-              <button
-                type="button"
-                className="h-[36px] min-w-[96px] rounded-[6px] border border-[#E84C3D] bg-white text-[12px] font-medium text-[#D64232]"
-              >
-                Revoke
-              </button>
             </div>
           </aside>
         </div>
@@ -1478,7 +1803,10 @@ const AdminStudentInfo = () => {
             type="button"
             aria-label="Close student digital info overlay"
             className="absolute inset-0 cursor-default bg-black/25"
-            onClick={() => setIsDigitalInfoDrawerOpen(false)}
+            onClick={() => {
+              setOpenActionRowId(null);
+              setIsDigitalInfoDrawerOpen(false);
+            }}
           />
           <aside className="relative z-10 flex h-full w-full max-w-[380px] flex-col border-l border-[#D9DDE5] bg-white shadow-2xl">
             <div className="flex h-[68px] items-center justify-between border-b border-[#D9DDE5] bg-[#F7F8FB] px-6">
@@ -1487,7 +1815,10 @@ const AdminStudentInfo = () => {
               </h2>
               <button
                 type="button"
-                onClick={() => setIsDigitalInfoDrawerOpen(false)}
+                onClick={() => {
+                  setOpenActionRowId(null);
+                  setIsDigitalInfoDrawerOpen(false);
+                }}
                 className="text-[#101218]"
                 aria-label="Close student digital info"
               >
@@ -1501,125 +1832,252 @@ const AdminStudentInfo = () => {
                 </div>
               ) : (
                 <>
-                <section className="rounded-[10px] border border-[#D9DDE5] bg-white p-4">
-                  <div className="flex items-center gap-3 border-b border-[#E2E4EA] pb-4">
-                    <span className="flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-[8px] bg-[#EAF0FF] text-[16px] font-semibold text-[#2459D6]">
-                      {getInitials(selectedRow.name)}
-                    </span>
-                    <div className="min-w-0">
-                      <span className="inline-flex rounded-[5px] bg-[#2459D6] px-2 py-0.5 text-[10px] font-semibold text-white">
-                        mDoc
-                      </span>
-                      <h3 className="mt-1 truncate text-[14px] font-semibold text-[#202124]">
-                        {selectedRow.name}
-                      </h3>
-                      <p className="truncate text-[11px] text-[#697386]">
-                        {digitalInfo
-                          ? "Digital credential available"
-                          : "Credential details unavailable"}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3">
-                    {digitalInfoRows.map(([label, value]) => (
-                      <div
-                        key={String(label)}
-                        className={
-                          label === "Address" ? "col-span-2" : "min-w-0"
-                        }
-                      >
-                        <p className="text-[10px] font-medium uppercase text-[#747782]">
-                          {label}
-                        </p>
-                        <p className="mt-0.5 break-words text-[12px] font-medium text-[#202124]">
-                          {value ? String(value) : "--"}
+                  <section className="bg-white">
+                    <div className="flex items-center gap-3 pb-4">
+                      <StudentAvatar
+                        student={selectedRow.data}
+                        name={selectedRow.name}
+                        className="h-[48px] w-[48px] shrink-0 rounded-[8px]"
+                        fallbackClassName="flex items-center justify-center bg-[#EAF0FF] text-[16px] font-semibold text-[#2459D6]"
+                      />
+                      <div className="min-w-0">
+                        <h3 className="truncate text-[14px] font-semibold text-[#202124]">
+                          {selectedRow.name}
+                        </h3>
+                        <p className="mt-0.5 truncate text-[12px] text-[#697386]">
+                          {formatStudentId(selectedRow.data) || selectedRow.id}
                         </p>
                       </div>
-                    ))}
-                  </div>
-                </section>
-                <section className="mt-4 rounded-[10px] border border-[#D9DDE5] bg-white p-4">
-                  <div className="mb-3">
-                    <h3 className="text-[13px] font-semibold text-[#202124]">
-                      mDoc QR Code
-                    </h3>
-                  </div>
-                  <div className="mb-3 text-center">
-                    <p className="text-[13px] font-semibold text-[#202124]">
-                      {selectedRow.name}
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-[#697386]">
-                      Student ID:{" "}
-                      {selectedRow.data?.student_id ?? selectedRow.id}
-                    </p>
-                  </div>
-                  <div className="flex justify-center rounded-[8px] border border-[#E2E4EA] bg-white p-4">
-                    <QRCode
-                      value={`MDOC-DUMMY-${selectedRow.data?.student_id ?? selectedRow.id}`}
-                      size={148}
-                      level="M"
-                      aria-label={`Dummy mDoc QR code for ${selectedRow.name}`}
-                    />
-                  </div>
-                  <div className="mt-4 overflow-hidden rounded-[10px] bg-[linear-gradient(135deg,#2459D6,#173B9C)] p-4 text-white shadow-[0_8px_20px_rgba(36,89,214,0.24)]">
-                    <div className="flex items-center justify-between border-b border-white/20 pb-3">
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/20 text-[12px] font-semibold">
-                          {getInitials(selectedRow.name)}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="truncate text-[12px] font-semibold">
-                            {selectedRow.name}
-                          </p>
-                          <p className="mt-0.5 text-[10px] text-white/75">
-                            {selectedRow.data?.student_id ?? selectedRow.id}
-                          </p>
-                        </div>
-                      </div>
-                      <span className="rounded-full bg-white/15 px-2 py-1 text-[9px] font-semibold uppercase">
-                        Active
-                      </span>
                     </div>
 
-                    <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2.5">
-                      {[
-                        [
-                          "Institution",
-                          selectedRow.data?.institution_name ||
-                            selectedRow.data?.institution ||
-                            selectedRow.data?.campus,
-                        ],
-                        [
-                          "Program",
-                          selectedRow.data?.program || selectedRow.program,
-                        ],
-                        [
-                          "Semester",
-                          selectedRow.data?.current_semester ||
-                            selectedRow.data?.semester,
-                        ],
-                        ["Academic year", selectedRow.data?.academic_year],
-                      ].map(([label, value]) => (
-                        <div key={String(label)} className="min-w-0">
-                          <p className="text-[9px] uppercase text-white/65">
+                    <div className="mt-1 space-y-0">
+                      {digitalInfoRows.map(([label, value]) => (
+                        <div
+                          key={String(label)}
+                          className="flex min-h-[43px] items-center justify-between gap-3 border-b border-[#E2E4EA] py-1.5 text-[12px]"
+                        >
+                          <span className="shrink-0 text-[#62666F]">
                             {label}
-                          </p>
-                          <p className="mt-0.5 truncate text-[10px] font-medium">
+                          </span>
+                          <span className="max-w-[58%] truncate text-right font-medium text-[#111318]">
                             {value ? String(value) : "--"}
-                          </p>
+                          </span>
                         </div>
                       ))}
                     </div>
-                  </div>
-                </section>
+                  </section>
+
+                  <section className="mt-4 space-y-4 rounded-[10px] border border-[#D9DDE5] bg-white p-4">
+                    {renderFlippableDigitalCard(
+                      "digitalId",
+                      <div className="h-full overflow-hidden rounded-[10px] bg-[linear-gradient(135deg,#2459D6,#173B9C)] p-4 text-white shadow-[0_8px_20px_rgba(36,89,214,0.24)]">
+                        <div className="flex items-center justify-between border-b border-white/20 pb-3">
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <StudentAvatar
+                              student={selectedRow.data}
+                              name={selectedRow.name}
+                              className="h-9 w-9 shrink-0 rounded-full"
+                              fallbackClassName="flex items-center justify-center bg-white/20 text-[12px] font-semibold"
+                            />
+                            <div className="min-w-0">
+                              <p className="truncate text-[12px] font-semibold">
+                                {selectedRow.name}
+                              </p>
+                              <p className="mt-0.5 text-[10px] text-white/75">
+                                {formatStudentId(selectedRow.data) ||
+                                  selectedRow.id}
+                              </p>
+                            </div>
+                          </div>
+                          {renderDigitalCardStatusButton(
+                            "digitalId",
+                            "rounded-full bg-white/15 px-2 py-1 text-[9px] font-semibold uppercase",
+                          )}
+                        </div>
+
+                        <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2.5">
+                          {[
+                            [
+                              "Institution",
+                              selectedRow.data?.institution_name ||
+                                selectedRow.data?.institution ||
+                                selectedRow.data?.campus,
+                            ],
+                            [
+                              "Program",
+                              selectedRow.data?.program || selectedRow.program,
+                            ],
+                            [
+                              "Semester",
+                              selectedRow.data?.current_semester ||
+                                selectedRow.data?.semester,
+                            ],
+                            ["Academic year", selectedRow.data?.academic_year],
+                          ].map(([label, value]) => (
+                            <div key={String(label)} className="min-w-0">
+                              <p className="text-[9px] uppercase text-white/65">
+                                {label}
+                              </p>
+                              <p className="mt-0.5 truncate text-[10px] font-medium">
+                                {value ? String(value) : "--"}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>,
+                      "bg-[linear-gradient(135deg,#2459D6,#173B9C)]",
+                    )}
+
+                    {renderFlippableDigitalCard(
+                      "pharmacy",
+                      <div className="relative h-full w-full overflow-hidden rounded-[10px] bg-[#0E86A0] p-4 text-white shadow-[0_8px_20px_rgba(15,23,42,0.18)]">
+                        <div className="absolute inset-0 bg-[radial-gradient(circle_at_62%_48%,rgba(255,255,255,0.22)_0_0,transparent_34%)] opacity-60" />
+                        <div className="absolute left-[40%] top-[18%] h-[46%] w-[34%] -rotate-[28deg] rounded-[50%] bg-white/20" />
+                        <div className="relative z-10 flex h-full flex-col justify-between">
+                          <div className="flex items-center justify-between gap-3">
+                            <p className="text-[13px] font-bold tracking-[0.04em]">
+                              PHARMACY CARD
+                            </p>
+                            {renderDigitalCardStatusButton(
+                              "pharmacy",
+                              "rounded-full bg-white/20 px-2 py-1 text-[8px] font-semibold uppercase",
+                            )}
+                          </div>
+                          <div>
+                            <p className="text-[15px] font-bold tracking-[0.04em]">
+                              {selectedRow.name || "Student"}
+                            </p>
+                            <p className="mt-1 text-[12px] font-semibold text-white/80">
+                              {formatStudentId(selectedRow.data) ||
+                                selectedRow.id}
+                            </p>
+                          </div>
+                          <div className="flex items-end justify-between gap-4">
+                            <div className="grid flex-1 grid-cols-2 gap-x-3 gap-y-2">
+                              {[
+                                [
+                                  "Institution",
+                                  selectedRow.data?.institution_name ||
+                                    selectedRow.data?.institution ||
+                                    selectedRow.data?.campus,
+                                ],
+                                [
+                                  "Program",
+                                  selectedRow.data?.program ||
+                                    selectedRow.program,
+                                ],
+                                [
+                                  "Semester",
+                                  selectedRow.data?.current_semester ||
+                                    selectedRow.data?.semester,
+                                ],
+                                [
+                                  "Academic year",
+                                  selectedRow.data?.academic_year,
+                                ],
+                              ].map(([label, value]) => (
+                                <div key={String(label)} className="min-w-0">
+                                  <p className="text-[8px] uppercase text-white/65">
+                                    {label}
+                                  </p>
+                                  <p className="mt-0.5 truncate text-[9px] font-medium">
+                                    {value ? String(value) : "--"}
+                                  </p>
+                                </div>
+                              ))}
+                            </div>
+                            <div className="text-right">
+                              <p className="text-[16px] font-bold leading-none">
+                                Apollo
+                              </p>
+                              <p className="text-[8px] font-semibold tracking-[0.12em]">
+                                HOSPITALS
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>,
+                      "bg-[#0E86A0]",
+                    )}
+
+                    {renderFlippableDigitalCard(
+                      "travel",
+                      <div className="relative h-full w-full overflow-hidden rounded-[10px] bg-[#116FB2] p-4 text-white shadow-[0_8px_20px_rgba(15,23,42,0.18)]">
+                        <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(0,126,196,0.92),rgba(10,95,160,0.72))]" />
+                        <div className="absolute bottom-0 left-0 h-[72%] w-[45%] rounded-tr-[42px] bg-white/24" />
+                        <div className="absolute bottom-0 left-[28%] h-[86%] w-[18%] bg-white/18" />
+                        <div className="absolute bottom-0 right-[18%] h-[58%] w-[44%] rounded-t-full border-[18px] border-white/18" />
+                        <div className="absolute bottom-0 right-0 h-[88%] w-[15%] bg-white/22" />
+                        <div className="absolute bottom-0 left-[38%] h-[28%] w-[54%] skew-x-[-18deg] rounded-t-[28px" />
+                        <div className="absolute bottom-[10%] left-[54%] h-[10px] w-[62px] rounded-full bg-[#2459D6]" />
+                        <div className="absolute bottom-[10%] right-[22%] h-[26px] w-[26px] rounded-full " />
+                        <div className="relative z-10 flex h-full flex-col justify-between">
+                          <div className="flex items-start justify-between gap-3">
+                            <p className="font-serif text-[16px] font-bold">
+                              Travel Card
+                            </p>
+                            {renderDigitalCardStatusButton(
+                              "travel",
+                              "rounded-full bg-white/20 px-2 py-1 text-[8px] font-semibold uppercase",
+                            )}
+                          </div>
+                          <div>
+                            <p className="truncate text-[14px] font-semibold tracking-[0.06em]">
+                              {selectedRow.name || "Student"}
+                            </p>
+                            <p className="mt-1 text-[12px] font-semibold text-white/80">
+                              {formatStudentId(selectedRow.data) ||
+                                selectedRow.id}
+                            </p>
+                          </div>
+                          <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+                            {[
+                              [
+                                "Institution",
+                                selectedRow.data?.institution_name ||
+                                  selectedRow.data?.institution ||
+                                  selectedRow.data?.campus,
+                              ],
+                              [
+                                "Program",
+                                selectedRow.data?.program ||
+                                  selectedRow.program,
+                              ],
+                              [
+                                "Semester",
+                                selectedRow.data?.current_semester ||
+                                  selectedRow.data?.semester,
+                              ],
+                              [
+                                "Academic year",
+                                selectedRow.data?.academic_year,
+                              ],
+                            ].map(([label, value]) => (
+                              <div key={String(label)} className="min-w-0">
+                                <p className="text-[8px] uppercase text-white/65">
+                                  {label}
+                                </p>
+                                <p className="mt-0.5 truncate text-[9px] font-medium">
+                                  {value ? String(value) : "--"}
+                                </p>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>,
+                      "bg-[#116FB2]",
+                    )}
+                  </section>
                 </>
               )}
             </div>
             <div className="flex h-[72px] items-center justify-end border-t border-[#E2E4EA] px-6">
               <button
                 type="button"
-                onClick={() => setIsDigitalInfoDrawerOpen(false)}
+                onClick={() => {
+                  setOpenActionRowId(null);
+                  setIsDigitalInfoDrawerOpen(false);
+                }}
                 className="h-[38px] min-w-[100px] rounded-[7px] border border-[#CCD3E1] bg-white text-[13px] font-semibold text-[#1F2430]"
               >
                 Close
@@ -1628,6 +2086,18 @@ const AdminStudentInfo = () => {
           </aside>
         </div>
       )}
+
+      <Modal
+        open={Boolean(pendingRevokeCard)}
+        title="Confirm revoke"
+        okText="Revoke"
+        cancelText="Cancel"
+        onOk={confirmRevokeDigitalCard}
+        onCancel={() => setPendingRevokeCard(null)}
+        centered
+      >
+        <p>Are you sure you want to revoke?</p>
+      </Modal>
     </div>
   );
 };

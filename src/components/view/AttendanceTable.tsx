@@ -3,7 +3,7 @@ import { Drawer } from "antd";
 import PeopleIcon from "../../assets/icons/PeopleIcon";
 import type { AttendancePerDate } from "../../constants/FacultyAttendanceType";
 import { RxHamburgerMenu } from "react-icons/rx";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 import type { RootState } from "../../redux/store";
 import { formatDisplayDate } from "../../utils/helpers";
@@ -20,7 +20,19 @@ const AttendanceTable: React.FC<{ data: AttendancePerDate[] }> = ({ data }) => {
   const [selectedDate, setSelectedDate] = useState<AttendancePerDate | null>(
     null,
   );
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
   const { emp_id } = useSelector((state: RootState) => state.authSlice);
+  const selectedProfessorId =
+    searchParams.get("ProfessorId") ||
+    searchParams.get("professorID") ||
+    searchParams.get("professorId") ||
+    emp_id;
+  const classAttendancePath = location.pathname.startsWith(
+    "/admin/dashboard/facultyInfo",
+  )
+    ? "/admin/dashboard/facultyInfo/class-attendance"
+    : "/faculty/dashboard/data-structure";
 
   const filteredData = data.filter((item) =>
     [
@@ -232,7 +244,7 @@ const AttendanceTable: React.FC<{ data: AttendancePerDate[] }> = ({ data }) => {
                       <p className="mt-1 text-xs text-gray-500">
                         Section - {period.section} | Room - {period.room_no} |{" "}
                         <Link
-                          to={`/faculty/dashboard/data-structure?ProfessorId=${emp_id}&Date=${selectedDate.attendance_date}&CourseId=${period.course_id}&SemesterId=${period.semester_id}&SecId=${period.section_id}`}
+                          to={`${classAttendancePath}?ProfessorId=${selectedProfessorId}&Date=${selectedDate.attendance_date}&CourseId=${period.course_id}&SemesterId=${period.semester_id}&SecId=${period.section_id}&classCourse=${encodeURIComponent(period.course ?? "")}&classSection=${encodeURIComponent(period.section ?? "")}`}
                         >
                           {period.start_time?.slice(0, 5)} -{" "}
                           {period.end_time?.slice(0, 5)}

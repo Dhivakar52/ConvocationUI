@@ -16,6 +16,8 @@ const WeeklyAttendance = () => {
   const [searchParams] = useSearchParams();
   const client = new ApiClient();
   dayjs.extend(weekday);
+  const selectedProfessorId =
+    searchParams.get("professorID") || searchParams.get("professorId") || emp_id;
 
   const weeklyFrom =
     searchParams.get("weeklyFrom") ?? dayjs().startOf("week").format("YYYY-MM-DD");
@@ -29,9 +31,11 @@ const WeeklyAttendance = () => {
     start_date: any;
     end_date: any;
   }) => {
+    if (!selectedProfessorId || !token) return;
+
     try {
       const response = await client.getMethod(
-        `facultyattendance/${emp_id}?fromDate=${start_date}&toDate=${end_date}`,
+        `facultyattendance/${selectedProfessorId}?fromDate=${start_date}&toDate=${end_date}`,
         token,
       );
       console.log(response, "fac---------");
@@ -45,7 +49,7 @@ const WeeklyAttendance = () => {
       start_date: dayjs(weeklyFrom).format("YYYY/MM/DD"),
       end_date: dayjs(weeklyTo).format("YYYY/MM/DD"),
     });
-  }, [weeklyFrom, weeklyTo]);
+  }, [selectedProfessorId, token, weeklyFrom, weeklyTo]);
 
   return (
     <DataStructureScreen

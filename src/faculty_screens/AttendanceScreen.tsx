@@ -3,6 +3,7 @@ import { FacultyHeader } from "./FacultyScreen";
 import { ApiClient } from "../utils/api";
 import { useSelector } from "react-redux";
 import type { RootState } from "../redux/store";
+import { useSearchParams } from "react-router-dom";
 
 type Slot = {
   time: string;
@@ -52,12 +53,17 @@ const slots: Slot[] = [
 
 const AttendanceScreen: React.FC = () => {
   // const [filter, setFilter] = React.useState<"daily" | "weekly">("daily");
-  const { token } = useSelector((state: RootState) => state.authSlice);
+  const { token, emp_id } = useSelector((state: RootState) => state.authSlice);
+  const [searchParams] = useSearchParams();
+  const selectedProfessorId =
+    searchParams.get("professorID") || searchParams.get("professorId") || emp_id;
   const getAttendance = async () => {
+    if (!selectedProfessorId || !token) return;
+
     try {
       const client = new ApiClient();
       const response = await client.getMethod(
-        "classwisestudentattendance?ProfessorId=261&Date=2026-04-29&CourseId=54&SemesterId=21&SecId=2",
+        `classwisestudentattendance?ProfessorId=${selectedProfessorId}&Date=2026-04-29&CourseId=54&SemesterId=21&SecId=2`,
         token,
       );
       console.log("Attendance Data:--------", response);
@@ -68,7 +74,7 @@ const AttendanceScreen: React.FC = () => {
 
   useEffect(() => {
     getAttendance();
-  }, []);
+  }, [selectedProfessorId, token]);
   return (
     <div className="p-6 bg-gray-100 min-h-screen">
       <FacultyHeader />

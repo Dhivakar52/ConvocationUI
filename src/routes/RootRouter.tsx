@@ -12,9 +12,11 @@ import StudentInfoView from "../components/view/StudentInfoView";
 import WalletView from "../components/view/WalletView";
 import type { T_SIDENAV } from "../constants/commonTypes";
 import { COLOR } from "../utils/colors";
-import { PadIcon, UnionIcon, UserIcon, WalletIcon } from "../assets/icons";
+import { UnionIcon, UserIcon, WalletIcon } from "../assets/icons";
 import AdminDashboard from "../admin_screens/AdminDashboard";
 import AdminStudentInfo from "../admin_screens/AdminStudentInfo";
+import AdminFacultyInfo from "../admin_screens/AdminFacultyInfo";
+import AdminDefaulterReport from "../admin_screens/AdminDefaulterReport";
 import AdminCredential from "../admin_screens/AdminCredential";
 import AdminTokenRegistration from "../admin_screens/AdminTokenRegistration";
 import FaceDetectionView from "../components/view/FaceDetectionView";
@@ -26,13 +28,11 @@ import AttendanceScreen from "../faculty_screens/AttendanceScreen";
 import TimeTableScreen from "../screens/TimeTableScreen";
 import FacultyAttendanceScreen from "../faculty_screens/FacultyAttendanceScreen";
 import DataStructureScreen from "../faculty_screens/DataStructureScreen";
-import { TableOutlined, UsergroupAddOutlined } from "@ant-design/icons";
+import { TableOutlined } from "@ant-design/icons";
 import WeeklyAttendance from "../faculty_screens/WeeklyAttendance";
 import AdminConvocationLog from "../admin_screens/AdminConvocationLog";
-import { PiStudent } from "react-icons/pi";
 import AdminEnrolmentIdvs from "../admin_screens/AdminEnrolmentIdvs";
 import { RxDashboard } from "react-icons/rx";
-import { CgNotes } from "react-icons/cg";
 import { SlCalender } from "react-icons/sl";
 import { CiWavePulse1 } from "react-icons/ci";
 import { ImTable2 } from "react-icons/im";
@@ -55,13 +55,13 @@ const realm_id = (type: "old" | "new") => {
   }
 };
 
-const IDV_AUTH_URL = `https://idv-authserver.dev-quantum.necdp.com/realms/${realm_id("old")}/protocol/openid-connect/auth`;
+const IDV_AUTH_URL = `https://idv-authserver.dev-quantum.necdp.com/realms/${realm_id("new")}/protocol/openid-connect/auth`;
 
 const IdvRedirect: React.FC<{ loginHint?: string }> = ({ loginHint }) => {
   useEffect(() => {
     if (!loginHint) return;
 
-    const baseRedirectUrl = redirect_url({ type: "old" });
+    const baseRedirectUrl = redirect_url({ type: "new" });
     const client_id = (type: "old" | "new") => {
       switch (type) {
         case "old":
@@ -72,7 +72,7 @@ const IdvRedirect: React.FC<{ loginHint?: string }> = ({ loginHint }) => {
           return "srmtnt";
       }
     };
-    const redirectUrl = `${IDV_AUTH_URL}?client_id=${client_id("old")}&redirect_uri=${baseRedirectUrl}&response_type=code&scope=openid%20profile%20id_verification&state=${uuidv4()}&nonce=${uuidv1()}&login_hint=${loginHint}`;
+    const redirectUrl = `${IDV_AUTH_URL}?client_id=${client_id("new")}&redirect_uri=${baseRedirectUrl}&response_type=code&scope=openid%20profile%20id_verification&state=${uuidv4()}&nonce=${uuidv1()}&login_hint=${loginHint}`;
 
     window.location.href = redirectUrl;
   }, [loginHint]);
@@ -237,27 +237,57 @@ const RootRouter: React.FC = () => {
         </>
       ),
       onClick: () => {},
-      title: "Student Info",
+      title: "Student",
       path: "/admin/dashboard/studentInfo",
     },
     {
       icon: (isActive) => (
         <>
-          <UsergroupAddOutlined
-            height={30}
-            width={30}
+          <UserIcon
+            color={COLOR.white}
+            opacity={isActive ? 1 : 0.4}
+            height={20}
+          />
+        </>
+      ),
+      onClick: () => {},
+      title: "Faculty",
+      path: "/admin/dashboard/facultyInfo",
+    },
+    {
+      icon: (isActive) => (
+        <>
+          <TableOutlined
             style={{
-              marginLeft: "-1px",
-              color: isActive ? COLOR.white : COLOR.white,
+              color: COLOR.white,
               opacity: isActive ? 1 : 0.4,
+              fontSize: 18,
             }}
           />
         </>
       ),
       onClick: () => {},
-      title: "Student Reg",
-      path: "/admin/dashboard/student-reg",
+      title: "Attendance Exceptions",
+      path: "/admin/dashboard/defaulter-report",
     },
+    // {
+    //   icon: (isActive) => (
+    //     <>
+    //       <UsergroupAddOutlined
+    //         height={30}
+    //         width={30}
+    //         style={{
+    //           marginLeft: "-1px",
+    //           color: isActive ? COLOR.white : COLOR.white,
+    //           opacity: isActive ? 1 : 0.4,
+    //         }}
+    //       />
+    //     </>
+    //   ),
+    //   onClick: () => {},
+    //   title: "Student Reg",
+    //   path: "/admin/dashboard/student-reg",
+    // },
     // {
     //   icon: (isActive) => (
     //     <>
@@ -286,64 +316,64 @@ const RootRouter: React.FC = () => {
     //   title: "Token Regeneration",
     //   path: "/admin/dashboard/tokenRegeneration",
     // },
-    {
-      icon: (isActive) => (
-        <>
-          <CgNotes
-            color={COLOR.white}
-            opacity={isActive ? 1 : 0.4}
-            style={{ fontSize: 19 }}
-          />
-        </>
-      ),
-      onClick: () => {},
-      title: "Enrolment & IDVS",
-      path: "/admin/dashboard/enrolmrntIdvs",
-    },
-    {
-      icon: (isActive) => (
-        <>
-          <PiStudent
-            color={COLOR.white}
-            opacity={isActive ? 1 : 0.4}
-            size={22}
-          />
-        </>
-      ),
-      onClick: () => {},
-      title: "Convocation",
-      path: "/admin/dashboard/convocation",
-      children: [
-        {
-          icon: (isActive) => (
-            <>
-              <PiStudent
-                color={COLOR.white}
-                opacity={isActive ? 1 : 0.4}
-                size={18}
-              />
-            </>
-          ),
-          onClick: () => {},
-          title: "Convocation",
-          path: "/admin/dashboard/convocation",
-        },
-        {
-          icon: (isActive) => (
-            <>
-              <PadIcon
-                color={COLOR.white}
-                opacity={isActive ? 1 : 0.4}
-                height={16}
-              />
-            </>
-          ),
-          onClick: () => {},
-          title: "Convocation Logs",
-          path: "/admin/dashboard/convocation-log",
-        },
-      ],
-    },
+    // {
+    //   icon: (isActive) => (
+    //     <>
+    //       <CgNotes
+    //         color={COLOR.white}
+    //         opacity={isActive ? 1 : 0.4}
+    //         style={{ fontSize: 19 }}
+    //       />
+    //     </>
+    //   ),
+    //   onClick: () => {},
+    //   title: "Enrolment & IDVS",
+    //   path: "/admin/dashboard/enrolmrntIdvs",
+    // },
+    // {
+    //   icon: (isActive) => (
+    //     <>
+    //       <PiStudent
+    //         color={COLOR.white}
+    //         opacity={isActive ? 1 : 0.4}
+    //         size={22}
+    //       />
+    //     </>
+    //   ),
+    //   onClick: () => {},
+    //   title: "Convocation",
+    //   path: "/admin/dashboard/convocation",
+    //   children: [
+    //     {
+    //       icon: (isActive) => (
+    //         <>
+    //           <PiStudent
+    //             color={COLOR.white}
+    //             opacity={isActive ? 1 : 0.4}
+    //             size={18}
+    //           />
+    //         </>
+    //       ),
+    //       onClick: () => {},
+    //       title: "Convocation",
+    //       path: "/admin/dashboard/convocation",
+    //     },
+    //     {
+    //       icon: (isActive) => (
+    //         <>
+    //           <PadIcon
+    //             color={COLOR.white}
+    //             opacity={isActive ? 1 : 0.4}
+    //             height={16}
+    //           />
+    //         </>
+    //       ),
+    //       onClick: () => {},
+    //       title: "Convocation Logs",
+    //       path: "/admin/dashboard/convocation-log",
+    //     },
+    //   ],
+    // },
   ];
 
   const side_nav_data_for_faculty: T_SIDENAV[] = [
@@ -454,6 +484,23 @@ const RootRouter: React.FC = () => {
             >
               <Route index element={<AdminDashboard />} />
               <Route path="studentInfo" element={<AdminStudentInfo />} />
+              <Route path="facultyInfo" element={<AdminFacultyInfo />} />
+              <Route
+                path="facultyInfo/attendance"
+                element={<WeeklyAttendance />}
+              />
+              <Route
+                path="facultyInfo/class-attendance"
+                element={<DataStructureScreen />}
+              />
+              <Route
+                path="facultyInfo/timetable"
+                element={<FacultyAttendanceScreen />}
+              />
+              <Route
+                path="defaulter-report"
+                element={<AdminDefaulterReport />}
+              />
               <Route
                 path="studentInfo/attendance"
                 element={<StudentAttendanceOverViewScreen />}

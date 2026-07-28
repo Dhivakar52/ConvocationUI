@@ -73,6 +73,27 @@ body::-webkit-scrollbar {
   transform: scale(0.98);
   opacity: 0.8;
 }
+
+.digital-card-float {
+  animation: digital-card-float 2.8s ease-in-out infinite;
+}
+
+@keyframes digital-card-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .digital-card-float {
+    animation: none;
+  }
+}
+
 .scroll-none::-webkit-scrollbar {
   width: 5px;
   height: 10px;
