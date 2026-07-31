@@ -55,6 +55,7 @@ const FacultyAttendanceScreen = () => {
       timeTables={timeTables ?? []}
       timeSlots={timeSlots}
       orgTime={orgTime}
+      viewType="faculty"
     />
   );
 };

@@ -30,7 +30,7 @@ const FacultyScreen = ({
     viewType || (userType?.toLowerCase() as "student" | "faculty");
 
   return (
-    <div className="py-2">
+    <div className="py-1">
       <FacultyTableView
         timeTables={timeTables}
         type={type}

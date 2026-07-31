@@ -1,3 +1,4 @@
+/* eslint-disable prefer-const */
 import ButtonField from "../field/ButtonField";
 import { Styles } from "../../utils/styles";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -22,7 +23,7 @@ const SuccessView = () => {
   const client = new ApiClient();
   const dispatch = useDispatch();
   const [searchParams] = useSearchParams();
-  const baseRedirectUrl = redirect_url({ type: "new" });
+  const baseRedirectUrl = redirect_url({ type: "old" });
   // const baseRedirectUrl = "https://neccampus.srmtech.com/stepper/success"; //old url
   // const baseRedirectUrl =
   //   "https://campustrust.srmnec.com/stepper/success"; //new url
@@ -90,6 +91,7 @@ const SuccessView = () => {
         setPhotoStatus(Number(response?.photoSavedStatus) ?? 0);
         dispatch(setImage(cleanBase64));
         if (Number(response?.photoSavedStatus) === 1) {
+          // eslint-disable-next-line @typescript-eslint/no-unused-vars
           payload_enroll = { ...payload_enroll, enrol_status_id: 2 };
           // const res = await client.postMethod(
           //   "enrollmentstatus",
@@ -106,6 +108,7 @@ const SuccessView = () => {
           // console.log(res, "enrollmentstatus----- 1");
         }
       }
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-empty
     } catch (error) {
     } finally {
       setLoading(false);
@@ -113,6 +116,7 @@ const SuccessView = () => {
   };
 
   const createQr = () => {
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     authSlice.usertype?.toLowerCase() === "faculty"
       ? navigate("/faculty/dashboard")
       : navigate("/stepper/qr");
@@ -126,6 +130,7 @@ const SuccessView = () => {
       redirectURL: baseRedirectUrl,
       // eslint-disable-next-line no-constant-binary-expression
       studentId: 0,
+      // eslint-disable-next-line no-constant-binary-expression
       facultyId: Number(authSlice?.emp_id) ?? 0,
       referenceId: authSlice?.ref_id,
       firstName: authSlice?.first_name,
@@ -168,6 +173,7 @@ const SuccessView = () => {
         setPhotoStatus(Number(response?.photoSavedStatus) ?? 0);
         dispatch(setImage(cleanBase64));
         if (Number(response?.photoSavedStatus) === 1) {
+          // eslint-disable-next-line @typescript-eslint/no-unused-vars
           payload_enroll = { ...payload_enroll, enrol_status_id: 2 };
           // const res = await client.postMethod(
           //   "enrollmentstatus",
@@ -189,6 +195,7 @@ const SuccessView = () => {
           // console.log(res, "enrollmentstatus----- 1");
         }
       }
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-empty
     } catch (error) {
     } finally {
       setLoading(false);

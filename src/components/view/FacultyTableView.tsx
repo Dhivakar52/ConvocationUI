@@ -181,11 +181,18 @@ const FacultyTableView: React.FC<{
   const isExpandableView = type === "student" || type === "faculty";
 
   const periods = useMemo(() => {
-    if (!timeTables.length) return [];
+    const timetablePeriodIds = timeTables
+      .map((item) => Number(item.period_id || 0))
+      .filter((periodId) => periodId > 0);
+    const configuredPeriodIds = (orgTime ?? [])
+      .flatMap((item) => Object.keys(item ?? {}))
+      .map(Number)
+      .filter((periodId) => Number.isFinite(periodId) && periodId > 0);
+    const allPeriodIds = [...timetablePeriodIds, ...configuredPeriodIds];
 
-    const maxPeriod = Math.max(
-      ...timeTables.map((item) => Number(item.period_id || 0)),
-    );
+    if (!allPeriodIds.length) return [];
+
+    const maxPeriod = Math.max(...allPeriodIds);
     const periodByTimeLabel = new Map<string, number>();
 
     Array.from({ length: maxPeriod }, (_, index) => index + 1).forEach(
@@ -249,8 +256,9 @@ const FacultyTableView: React.FC<{
         const matched = dayItems.find(
           (item) => Number(item.period_id) === Number(periodId),
         );
+        const subject = formatSubjectLabel(matched?.course_name);
 
-        if (!matched) {
+        if (!matched || !subject) {
           return {
             subject: "No Subject",
             location: "",
@@ -269,7 +277,7 @@ const FacultyTableView: React.FC<{
         }
 
         return {
-          subject: formatSubjectLabel(matched.course_name),
+          subject,
           location: formatLocationLabel(matched.room, matched.block),
           roomLabel: formatRoomLabel(matched.room),
           blockLabel: formatBlockLabel(matched.block),
@@ -289,7 +297,7 @@ const FacultyTableView: React.FC<{
     });
 
     setData(result);
-  }, [timeTables, periods]);
+  }, [timeTables, periods, orgTime]);
 
   const toggleRow = (periodId: number) => {
     if (!isExpandableView) return;
@@ -304,6 +312,9 @@ const FacultyTableView: React.FC<{
   const getTimeLabel = (periodId: number) => {
     return getTimeLabelForPeriod(periodId, orgTime);
   };
+  const currentDay = new Date().toLocaleDateString("en-US", {
+    weekday: "long",
+  });
 
   return (
     <div className="relative isolate min-h-[calc(100dvh-122px)] w-full overflow-auto bg-[#F5F5F7] p-2 sm:p-3 lg:p-4">
@@ -322,7 +333,7 @@ const FacultyTableView: React.FC<{
             <div
               key={day.day}
               className={`flex min-h-0 min-w-0 items-center justify-center overflow-hidden border-b border-r border-[#E5E7EB] bg-white px-1 text-[clamp(11px,1.05vw,17px)] font-semibold ${
-                day.day === "Tuesday" ? "text-[#1857D6]" : "text-[#5F6368]"
+                day.day === currentDay ? "text-[#1857D6]" : "text-[#5F6368]"
               }`}
             >
               <span className="truncate">{day.day}</span>
@@ -382,7 +393,7 @@ const FacultyTableView: React.FC<{
                         ${rowIndex === periods.length - 1 ? "border-b-0" : ""}
                       `}
                     >
-                      {!slot?.isEmpty && (
+                      {slot && !slot.isEmpty && (
                         <div
                           className={`flex min-h-full min-w-0 flex-col justify-center rounded-[7px] px-[clamp(7px,0.9vw,16px)] py-[clamp(4px,0.55vw,10px)] shadow-[0_0_0_1px_rgba(17,24,39,0.01)] ${
                             isLunchSlot ? "bg-[#FFF7E6]" : "bg-[#FAFBFF]"
@@ -421,6 +432,18 @@ const FacultyTableView: React.FC<{
                               Students
                             </p>
                           )}
+                        </div>
+                      )}
+                      {(!slot || slot.isEmpty) && (
+                        <div
+                          className="flex min-h-full min-w-0 flex-col justify-center rounded-[7px] bg-[#FAFBFF] px-[clamp(7px,0.9vw,16px)] py-[clamp(4px,0.55vw,10px)] shadow-[0_0_0_1px_rgba(17,24,39,0.01)]"
+                          style={{
+                            borderLeft: `clamp(3px, 0.3vw, 4px) solid ${dayColors[day.day]}`,
+                          }}
+                        >
+                          <h3 className="text-left text-[clamp(10px,0.9vw,15px)] font-medium leading-[1.2] text-[#697386]">
+                            Free hour
+                          </h3>
                         </div>
                       )}
                     </div>

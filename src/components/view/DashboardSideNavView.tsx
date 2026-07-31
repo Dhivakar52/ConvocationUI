@@ -62,8 +62,10 @@ const DashboardSideNavView: React.FC<{
                     backgroundColor: isParentActive ? COLOR.hoverNav : "",
                   }}
                 >
-                  <span className="flex items-center gap-3">
-                    <span>{nav.icon(isParentActive)}</span>
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center">
+                      {nav.icon(isParentActive)}
+                    </span>
                     {isSideBarOpen && (
                       <h3
                         style={{
@@ -104,7 +106,9 @@ const DashboardSideNavView: React.FC<{
                       >
                         {({ isActive }) => (
                           <>
-                            <span>{child.icon(isActive)}</span>
+                            <span className="flex h-5 w-5 shrink-0 items-center justify-center">
+                              {child.icon(isActive)}
+                            </span>
                             <h3
                               style={{
                                 color: COLOR.white,
@@ -142,7 +146,9 @@ const DashboardSideNavView: React.FC<{
             >
               {({ isActive }) => (
                 <>
-                  <span>{nav.icon(isActive)}</span>
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center">
+                    {nav.icon(isActive)}
+                  </span>
                   <h3
                     style={{
                       color: COLOR.white,

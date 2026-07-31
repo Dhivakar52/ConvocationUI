@@ -24,6 +24,11 @@ const DashboardScreen = ({ side_nav_data }: { side_nav_data: T_SIDENAV[] }) => {
       : window.matchMedia("(min-width: 1024px)").matches,
   );
   const isStudentDetails = location.pathname === "/student/dashboard";
+  const isCompactFacultyRoute = [
+    "/faculty/dashboard/timetable",
+    "/faculty/dashboard/data-structure",
+    "/faculty/dashboard/weekly-attendance",
+  ].includes(location.pathname);
 
   useEffect(() => {
     if (userType === "student") {
@@ -149,9 +154,7 @@ const DashboardScreen = ({ side_nav_data }: { side_nav_data: T_SIDENAV[] }) => {
               transition-all
               duration-300
               overflow-y-auto
-              p-2
-              sm:p-3
-              md:p-4
+              ${isCompactFacultyRoute ? "p-1 sm:p-1.5 md:p-2" : "p-2 sm:p-3 md:p-4"}
               relative
               z-[1]
               scroll-none

@@ -44,7 +44,8 @@ interface StudentData {
   gender?: string;
   campus: string;
   degree: string;
-  program: string;
+  program?: string;
+  prog_name?: string;
   institution?: string;
   institution_name?: string;
   section?: string;
@@ -72,6 +73,31 @@ export interface ManipulatedStudentData {
   program?: string;
   academic_year?: string;
 }
+
+type StudentFilterKey =
+  | "campus"
+  | "degree"
+  | "department"
+  | "program"
+  | "academic_year"
+  | "enrolled_status";
+
+type StudentFilterState = Record<StudentFilterKey, string[]>;
+type StudentFilterIdState = Record<StudentFilterKey, Record<string, string>>;
+
+type StudentInfoNavigationCache = {
+  students?: ManipulatedStudentData[];
+  totalCount: number;
+  currentPage: number;
+  jumpPage: string;
+  serverTotalPages: number;
+  pageSize: number;
+  filters: StudentFilterState;
+  selectedFilters: StudentFilterState;
+  filterIds: StudentFilterIdState;
+};
+
+let studentInfoNavigationCache: StudentInfoNavigationCache | undefined;
 
 type DigitalCardType = "digitalId" | "pharmacy" | "travel";
 
@@ -292,6 +318,51 @@ const getMasterDataOptions = (
   ].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 };
 
+const getMasterDataIdMap = (
+  response: unknown,
+  labelKeys: string[],
+  idKeys: string[],
+): Record<string, string> => {
+  const findCollection = (value: unknown, depth = 0): unknown[] => {
+    if (Array.isArray(value)) return value;
+    if (!value || typeof value !== "object" || depth > 4) return [];
+
+    for (const nestedValue of Object.values(value as Record<string, unknown>)) {
+      const collection = findCollection(nestedValue, depth + 1);
+      if (collection.length) return collection;
+    }
+
+    return [];
+  };
+  const getValue = (
+    record: Record<string, unknown>,
+    candidateKeys: string[],
+  ) => {
+    const normalizedKeys = new Set(
+      candidateKeys.map((key) => key.replace(/[^a-z0-9]/gi, "").toLowerCase()),
+    );
+    return (
+      candidateKeys.map((key) => record[key]).find((value) => value != null) ??
+      Object.entries(record).find(([key, value]) => {
+        const normalizedKey = key.replace(/[^a-z0-9]/gi, "").toLowerCase();
+        return normalizedKeys.has(normalizedKey) && value != null;
+      })?.[1]
+    );
+  };
+
+  return Object.fromEntries(
+    findCollection(response)
+      .map((item) => {
+        if (!item || typeof item !== "object") return ["", ""];
+        const record = item as Record<string, unknown>;
+        const label = String(getValue(record, labelKeys) ?? "").trim();
+        const id = String(getValue(record, idKeys) ?? "").trim();
+        return [label, id];
+      })
+      .filter(([label, id]) => label && id),
+  );
+};
+
 interface FilterSectionProps {
   title: string;
   options: string[];
@@ -418,8 +489,15 @@ const AdminStudentInfo = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const client = new ApiClient();
-  const [studentStateData, setStudentData] =
-    useState<ManipulatedStudentData[]>();
+  const [restoredCache] = useState(() => {
+    const cachedState = studentInfoNavigationCache;
+    studentInfoNavigationCache = undefined;
+    return cachedState;
+  });
+  const skipRestoredFetchRef = useRef(Boolean(restoredCache));
+  const [studentStateData, setStudentData] = useState<
+    ManipulatedStudentData[] | undefined
+  >(restoredCache?.students);
   const [selectedRow, setSelectedRow] = useState<ManipulatedStudentData>();
   const [openActionRowId, setOpenActionRowId] = useState<string | null>(null);
   const [isDigitalInfoDrawerOpen, setIsDigitalInfoDrawerOpen] = useState(false);
@@ -446,14 +524,13 @@ const AdminStudentInfo = () => {
   );
   hiddenColumns.delete("action");
   const columnWidths: Record<string, string> = {
-    studentId: "165px",
-    name: "minmax(240px, 1.45fr)",
-    department: "160px",
-    email: "220px",
-    program: "180px",
-    academicYear: "150px",
-    status: "120px",
-    action: "150px",
+    studentId: "minmax(0, 1fr)",
+    name: "minmax(0, 1fr)",
+    department: "minmax(0, 1fr)",
+    email: "minmax(0, 1fr)",
+    program: "minmax(0, 1fr)",
+    academicYear: "minmax(0, 1fr)",
+    action: "minmax(72px, 0.65fr)",
   };
   const visibleColumnKeys = Object.keys(columnWidths).filter(
     (key) => !hiddenColumns.has(key),
@@ -463,63 +540,84 @@ const AdminStudentInfo = () => {
       .map((key) => columnWidths[key])
       .join(" "),
   };
-  const minimumColumnWidths: Record<string, number> = {
-    studentId: 165,
-    name: 240,
-    department: 160,
-    email: 220,
-    program: 180,
-    academicYear: 150,
-    status: 120,
-    action: 150,
-  };
-  const minimumTableWidth = Math.max(
-    420,
-    visibleColumnKeys.reduce(
-      (total, key) => total + minimumColumnWidths[key],
-      0,
-    ) +
-      Math.max(0, visibleColumnKeys.length - 1) * 8 +
-      32,
-  );
   const isColumnVisible = (key: string) => !hiddenColumns.has(key);
-  const nameStickyOffset = isColumnVisible("studentId") ? 165 : 0;
-  const [totalCount, setTotalCount] = useState<number>(0);
-  const [currentPage, setCurrentPage] = useState<number>(1);
-  const [jumpPage, setJumpPage] = useState<string>("1");
-  const [serverTotalPages, setServerTotalPages] = useState<number>(1);
-  const [pageSize, setPageSize] = useState<number>(10);
+  const nameStickyOffset = 0;
+  const [totalCount, setTotalCount] = useState<number>(
+    restoredCache?.totalCount ?? 0,
+  );
+  const [currentPage, setCurrentPage] = useState<number>(
+    restoredCache?.currentPage ?? 1,
+  );
+  const [jumpPage, setJumpPage] = useState<string>(
+    restoredCache?.jumpPage ?? "1",
+  );
+  const [serverTotalPages, setServerTotalPages] = useState<number>(
+    restoredCache?.serverTotalPages ?? 1,
+  );
+  const [pageSize, setPageSize] = useState<number>(
+    restoredCache?.pageSize ?? 10,
+  );
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState<boolean>(false);
-  const [filters, setFilters] = useState<{
-    campus: string[];
-    degree: string[];
-    program: string[];
-    academic_year: string[];
-  }>({
+  const emptyFilters: StudentFilterState = {
     campus: [],
     degree: [],
+    department: [],
     program: [],
     academic_year: [],
-  });
-  const [selectedFilters, setSelectedFilters] = useState<{
-    campus: string[];
-    degree: string[];
-    program: string[];
-    academic_year: string[];
-  }>({
-    campus: [],
-    degree: [],
-    program: [],
-    academic_year: [],
-  });
+    enrolled_status: [],
+  };
+  const [filters, setFilters] = useState<StudentFilterState>(
+    restoredCache?.filters ?? emptyFilters,
+  );
+  const [selectedFilters, setSelectedFilters] = useState<StudentFilterState>(
+    restoredCache?.selectedFilters ?? emptyFilters,
+  );
+  const [filterIds, setFilterIds] = useState<StudentFilterIdState>(
+    restoredCache?.filterIds ?? {
+      campus: {},
+      degree: {},
+      department: {},
+      program: {},
+      academic_year: {},
+      enrolled_status: {
+        All: "0",
+        "ACS Enrolled": "3",
+        "Credential Issued": "4",
+      },
+    },
+  );
   const [draftFilters, setDraftFilters] = useState(selectedFilters);
-  const apiSearchText = [
-    search.trim(),
-    ...Object.values(selectedFilters).flat(),
-  ]
-    .filter(Boolean)
-    .join(",");
-  const previousApiSearchText = useRef(apiSearchText);
+  const apiSearchText = search.trim();
+  const selectedFilterIds = {
+    int_id: selectedFilters.campus
+      .map((label) => filterIds.campus[label])
+      .filter(Boolean)
+      .join(","),
+    semester_id: selectedFilters.degree
+      .map((label) => filterIds.degree[label])
+      .filter(Boolean)
+      .join(","),
+    degree_id: selectedFilters.department
+      .map((label) => filterIds.department[label])
+      .filter(Boolean)
+      .join(","),
+    program_id: selectedFilters.program
+      .map((label) => filterIds.program[label])
+      .filter(Boolean)
+      .join(","),
+    academic_year_id: selectedFilters.academic_year
+      .map((label) => filterIds.academic_year[label])
+      .filter(Boolean)
+      .join(","),
+    enrol_status_id: selectedFilters.enrolled_status
+      .map((label) => filterIds.enrolled_status[label])
+      .filter(Boolean)
+      .join(","),
+  };
+  const apiFilterSignature = JSON.stringify(selectedFilterIds);
+  const previousApiSearchText = useRef(
+    `${apiSearchText}|${apiFilterSignature}`,
+  );
   const openDrawer = (record: ManipulatedStudentData) => {
     setSelectedRow(record);
     setOpenActionRowId(null);
@@ -730,8 +828,17 @@ const AdminStudentInfo = () => {
 
     try {
       setLoader(true);
+      const params = new URLSearchParams({
+        search_text: apiSearchText,
+        page_no: String(pageNo),
+        record_count: String(pageSize),
+      });
+      Object.entries(selectedFilterIds).forEach(([key, value]) => {
+        if (value) params.set(key, value);
+      });
+      const queryString = params.toString();
       const response: StudentDataResponse = await client.getMethod(
-        `studentdetailwithcredential?pageNo=${pageNo}&recordCount=${pageSize}&search_text=${encodeURIComponent(apiSearchText)}`,
+        `studentdetailwithcredential?${queryString}`,
         token,
       );
       const students = findStudentCollection(response);
@@ -752,82 +859,23 @@ const AdminStudentInfo = () => {
           data: itm,
           email: formatEmail(itm),
           phone_number: "--",
-          program: itm?.program as string,
+          program: (itm?.prog_name || itm?.program || "--") as string,
           academic_year: itm?.academic_year as string,
         })) ?? [];
-      const normalizeFilterValue = (value: unknown) =>
-        String(value ?? "")
-          .trim()
-          .toLowerCase();
-      const matchesSelectedValues = (
-        selectedValues: string[],
-        rowValues: unknown[],
-      ) =>
-        selectedValues.length === 0 ||
-        selectedValues.some((selectedValue) =>
-          rowValues.some(
-            (rowValue) =>
-              normalizeFilterValue(rowValue) ===
-              normalizeFilterValue(selectedValue),
-          ),
-        );
-      const exactMatchStudents = manipulated.filter((student) => {
-        const studentData = student.data;
-
-        return (
-          matchesSelectedValues(selectedFilters.campus, [
-            studentData?.institution_name,
-            studentData?.institution,
-            studentData?.campus,
-          ]) &&
-          matchesSelectedValues(selectedFilters.degree, [
-            studentData?.section_name,
-            studentData?.section,
-            studentData?.degree,
-          ]) &&
-          matchesSelectedValues(selectedFilters.program, [
-            studentData?.program,
-          ]) &&
-          matchesSelectedValues(selectedFilters.academic_year, [
-            studentData?.academic_year,
-          ])
-        );
-      });
-      const selectedFilterCount = Object.values(selectedFilters).reduce(
-        (count, values) => count + values.length,
-        0,
+      const responseTotal = getResponseNumber(
+        response,
+        ["total_count", "totalCount"],
+        manipulated.length,
       );
-      const shouldValidateCombinedFilters = selectedFilterCount > 1;
-      const validatedStudents = shouldValidateCombinedFilters
-        ? exactMatchStudents
-        : manipulated;
-      const validatedTotal = shouldValidateCombinedFilters
-        ? validatedStudents.length
-        : getResponseNumber(
-            response,
-            ["total_count", "totalCount"],
-            manipulated.length,
-          );
-      setTotalCount(validatedTotal);
+      setTotalCount(responseTotal);
       setServerTotalPages(
-        shouldValidateCombinedFilters
-          ? Math.max(1, Math.ceil(validatedStudents.length / pageSize))
-          : getResponseNumber(
-              response,
-              ["total_pages", "totalPages"],
-              Math.max(
-                1,
-                Math.ceil(
-                  getResponseNumber(
-                    response,
-                    ["total_count", "totalCount"],
-                    manipulated.length,
-                  ) / pageSize,
-                ),
-              ),
-            ),
+        getResponseNumber(
+          response,
+          ["total_pages", "totalPages"],
+          Math.max(1, Math.ceil(responseTotal / pageSize)),
+        ),
       );
-      setStudentData(validatedStudents);
+      setStudentData(manipulated);
     } catch (error) {
       console.log(error);
     } finally {
@@ -838,15 +886,24 @@ const AdminStudentInfo = () => {
   useEffect(() => {
     if (!token) return;
 
-    if (previousApiSearchText.current !== apiSearchText && currentPage !== 1) {
-      previousApiSearchText.current = apiSearchText;
+    if (skipRestoredFetchRef.current) {
+      skipRestoredFetchRef.current = false;
+      return;
+    }
+
+    const requestSignature = `${apiSearchText}|${apiFilterSignature}`;
+    if (
+      previousApiSearchText.current !== requestSignature &&
+      currentPage !== 1
+    ) {
+      previousApiSearchText.current = requestSignature;
       setCurrentPage(1);
       return;
     }
 
-    previousApiSearchText.current = apiSearchText;
+    previousApiSearchText.current = requestSignature;
     getStudentDetail(currentPage);
-  }, [currentPage, pageSize, token, apiSearchText]);
+  }, [currentPage, pageSize, token, apiSearchText, apiFilterSignature]);
 
   useEffect(() => {
     if (!token) return;
@@ -856,11 +913,13 @@ const AdminStudentInfo = () => {
         const [
           academicYearResponse,
           sectionResponse,
+          degreeResponse,
           programResponse,
           institutionResponse,
         ] = await Promise.all([
           client.getMethod("academicyear", token),
           client.getMethod("section", token),
+          client.getMethod("degree", token),
           client.getMethod("program", token),
           client.getMethod("institution", token),
         ]);
@@ -879,6 +938,17 @@ const AdminStudentInfo = () => {
             "section_name",
             "sectionName",
             "section",
+            "name",
+            "label",
+          ]),
+          department: getMasterDataOptions(degreeResponse, [
+            "deg_name",
+            "degree_name",
+            "degreeName",
+            "degree",
+            "department_name",
+            "departmentName",
+            "department",
             "name",
             "label",
           ]),
@@ -901,6 +971,82 @@ const AdminStudentInfo = () => {
             "name",
             "label",
           ]),
+          enrolled_status: ["All", "ACS Enrolled", "Credential Issued"],
+        });
+        setFilterIds({
+          academic_year: getMasterDataIdMap(
+            academicYearResponse,
+            [
+              "acad_yr",
+              "academic_year",
+              "academicYear",
+              "academic_year_name",
+              "year",
+              "name",
+              "label",
+            ],
+            [
+              "academic_year_id",
+              "academicYearId",
+              "acad_yr_id",
+              "acadYrId",
+              "year_id",
+              "id",
+            ],
+          ),
+          degree: getMasterDataIdMap(
+            sectionResponse,
+            ["section_name", "sectionName", "section", "name", "label"],
+            [
+              "semester_id",
+              "semesterId",
+              "section_id",
+              "sectionId",
+              "sec_id",
+              "id",
+            ],
+          ),
+          department: getMasterDataIdMap(
+            degreeResponse,
+            [
+              "deg_name",
+              "degree_name",
+              "degreeName",
+              "degree",
+              "department_name",
+              "departmentName",
+              "department",
+              "name",
+              "label",
+            ],
+            ["deg_id", "degree_id", "degreeId", "department_id", "id"],
+          ),
+          program: getMasterDataIdMap(
+            programResponse,
+            ["program_name", "programName", "program", "name", "label"],
+            ["program_id", "programId", "prog_id", "id"],
+          ),
+          campus: getMasterDataIdMap(
+            institutionResponse,
+            [
+              "institution_name",
+              "institutionName",
+              "institution_master_name",
+              "institutionMasterName",
+              "inst_name",
+              "college_name",
+              "institution",
+              "campus",
+              "name",
+              "label",
+            ],
+            ["institution_id", "institutionId", "inst_id", "campus_id", "id"],
+          ),
+          enrolled_status: {
+            All: "0",
+            "ACS Enrolled": "3",
+            "Credential Issued": "4",
+          },
         });
       } catch (error) {
         console.error("Failed to load student filter options:", error);
@@ -1001,14 +1147,14 @@ const AdminStudentInfo = () => {
   };
   const digitalInfoRows = selectedRow
     ? [
-        [
-          "Photo saved",
-          formatYesNo(
-            digitalInfo?.photo_saved ??
-              digitalInfo?.photoSaved ??
-              selectedRow.data?.photo_saved,
-          ),
-        ],
+        // [
+        //   "Photo saved",
+        //   formatYesNo(
+        //     digitalInfo?.photo_saved ??
+        //       digitalInfo?.photoSaved ??
+        //       selectedRow.data?.photo_saved,
+        //   ),
+        // ],
         [
           "Enrolled",
           formatYesNo(
@@ -1081,8 +1227,10 @@ const AdminStudentInfo = () => {
       setDraftFilters({
         campus: [...selectedFilters.campus],
         degree: [...selectedFilters.degree],
+        department: [...selectedFilters.department],
         program: [...selectedFilters.program],
         academic_year: [...selectedFilters.academic_year],
+        enrolled_status: [...selectedFilters.enrolled_status],
       });
       setIsFilterDrawerOpen(true);
     };
@@ -1136,34 +1284,58 @@ const AdminStudentInfo = () => {
     return () => window.removeEventListener("admin-student-export", exportCsv);
   }, [filteredStudents]);
 
-  const getStudentRouteId = (student: ManipulatedStudentData) =>
-    formatStudentId(student.data) || student.id;
+  const getStudentApiId = (student: ManipulatedStudentData) =>
+    student.data?.student_id?.toString() || "";
+  const getStudentNetId = (student: ManipulatedStudentData) =>
+    student.data?.netid?.toString() || formatStudentId(student.data);
   const getStudentName = (student: ManipulatedStudentData) =>
     student?.data?.student_name?.toString() || student.name;
 
+  const preserveStudentInfoState = () => {
+    studentInfoNavigationCache = {
+      students: studentStateData,
+      totalCount,
+      currentPage,
+      jumpPage,
+      serverTotalPages,
+      pageSize,
+      filters,
+      selectedFilters,
+      filterIds,
+    };
+  };
+
   const openStudentAttendance = (student: ManipulatedStudentData) => {
+    preserveStudentInfoState();
     setOpenActionRowId(null);
     setIsDrawerOpen(false);
     setIsDigitalInfoDrawerOpen(false);
     navigate(
       `/admin/dashboard/studentInfo/attendance?studentID=${encodeURIComponent(
-        getStudentRouteId(student),
+        getStudentApiId(student),
       )}&studentName=${encodeURIComponent(
         getStudentName(student),
+      )}&studentNetId=${encodeURIComponent(
+        getStudentNetId(student),
       )}&studentDepartment=${encodeURIComponent(student.department || "--")}`,
+      { state: { fromStudentInfo: true } },
     );
   };
 
   const openStudentTimetable = (student: ManipulatedStudentData) => {
+    preserveStudentInfoState();
     setOpenActionRowId(null);
     setIsDrawerOpen(false);
     setIsDigitalInfoDrawerOpen(false);
     navigate(
       `/admin/dashboard/studentInfo/timetable?studentID=${encodeURIComponent(
-        getStudentRouteId(student),
+        getStudentApiId(student),
       )}&studentName=${encodeURIComponent(
         getStudentName(student),
+      )}&studentNetId=${encodeURIComponent(
+        getStudentNetId(student),
       )}&studentDepartment=${encodeURIComponent(student.department || "--")}`,
+      { state: { fromStudentInfo: true } },
     );
   };
 
@@ -1183,11 +1355,8 @@ const AdminStudentInfo = () => {
     <div className="relative h-full min-h-full bg-[#F4F5F7]">
       <main className="h-full p-0">
         <section className="flex min-h-full w-full flex-col overflow-hidden rounded-[10px] border border-[#E0E4ED] bg-white">
-          <div className="student-table-scroll flex min-h-0 w-full flex-1 overflow-x-auto">
-            <div
-              className="flex min-h-full w-full flex-col"
-              style={{ minWidth: `${minimumTableWidth}px` }}
-            >
+          <div className="student-table-scroll flex min-h-0 w-full flex-1 overflow-x-hidden">
+            <div className="flex min-h-full w-full min-w-0 flex-col">
               <div
                 style={tableGridStyle}
                 className="grid h-[36px] items-center gap-2 border-b border-[#EAECEF] bg-[#FAFAFB] px-3 text-[11px] font-semibold uppercase tracking-[0.03em] text-[#747782]"
@@ -1215,13 +1384,15 @@ const AdminStudentInfo = () => {
                   <span className="min-w-0 truncate">Program</span>
                 )}
                 {isColumnVisible("academicYear") && (
-                  <span className="min-w-0 truncate">Academic Year</span>
+                  <span className="min-w-0 truncate text-center">
+                    Academic Year
+                  </span>
                 )}
-                {isColumnVisible("status") && (
+                {/* {isColumnVisible("status") && (
                   <span className="min-w-0 truncate">Status</span>
-                )}
+                )} */}
                 {isColumnVisible("action") && (
-                  <span className="min-w-0 truncate">Action</span>
+                  <span className="min-w-0 truncate text-center">Action</span>
                 )}
               </div>
 
@@ -1285,30 +1456,30 @@ const AdminStudentInfo = () => {
                       )}
                       {isColumnVisible("program") && (
                         <span
-                          className="min-w-0"
-                          title={student.data?.program || "--"}
+                          className="min-w-0 truncate"
+                          title={student.program || "--"}
                         >
-                          {student.data?.program || "--"}
+                          {student.program || "--"}
                         </span>
                       )}
                       {isColumnVisible("academicYear") && (
                         <span
-                          className="min-w-0 truncate"
+                          className="min-w-0 truncate text-center"
                           title={student.data?.academic_year || "--"}
                         >
                           {student.data?.academic_year || "--"}
                         </span>
                       )}
-                      {isColumnVisible("status") && (
+                      {/* {isColumnVisible("status") && (
                         <span>
                           <span className="inline-flex h-[25px] items-center gap-1.5 rounded-full bg-[#DFF8ED] px-2.5 text-[11px] font-semibold text-[#00956B]">
                             <span className="h-[6px] w-[6px] rounded-full bg-[#00956B]" />
                             Active
                           </span>
                         </span>
-                      )}
+                      )} */}
                       {isColumnVisible("action") && (
-                        <span className="flex h-[40px] items-center">
+                        <span className="flex h-[40px] items-center justify-center">
                           <Popover
                             key={student.rowKey}
                             trigger="click"
@@ -1328,17 +1499,33 @@ const AdminStudentInfo = () => {
                                   type="button"
                                   onClick={(event) => {
                                     event.stopPropagation();
-                                    openStudentAttendance(student);
+                                    openDrawer(student);
+                                  }}
+                                  className="flex h-[34px] w-full items-center gap-2 border-b border-[#E2E4EA] px-2 text-left text-[12px] text-[#202124] hover:bg-[#F7F8FB]"
+                                  aria-label={`Open profile for ${student.name}`}
+                                >
+                                  <PanelRightOpen
+                                    className="text-[#111827]"
+                                    size={16}
+                                    strokeWidth={2.2}
+                                  />
+                                  Profile
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    openDigitalInfoDrawer(student);
                                   }}
                                   className="flex h-[34px] w-full items-center gap-2 border-b border-[#E2E4EA] px-2 text-left text-[12px] text-[#202124] hover:bg-[#EDF4FF]"
-                                  aria-label={`View attendance for ${student.name}`}
+                                  aria-label={`Open digital profile for ${student.name}`}
                                 >
-                                  <UserCheck
+                                  <CreditCard
                                     className="text-[#2459D6]"
                                     size={16}
                                     strokeWidth={2.2}
                                   />
-                                  Student attendance
+                                  Digital Profile
                                 </button>
                                 <button
                                   type="button"
@@ -1354,39 +1541,23 @@ const AdminStudentInfo = () => {
                                     size={16}
                                     strokeWidth={2.2}
                                   />
-                                  Student timetable
+                                  TimeTable
                                 </button>
                                 <button
                                   type="button"
                                   onClick={(event) => {
                                     event.stopPropagation();
-                                    openDrawer(student);
-                                  }}
-                                  className="flex h-[34px] w-full items-center gap-2 px-2 text-left text-[12px] text-[#202124] hover:bg-[#F7F8FB]"
-                                  aria-label={`Open details for ${student.name}`}
-                                >
-                                  <PanelRightOpen
-                                    className="text-[#111827]"
-                                    size={16}
-                                    strokeWidth={2.2}
-                                  />
-                                  Student details
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={(event) => {
-                                    event.stopPropagation();
-                                    openDigitalInfoDrawer(student);
+                                    openStudentAttendance(student);
                                   }}
                                   className="flex h-[34px] w-full items-center gap-2 px-2 text-left text-[12px] text-[#202124] hover:bg-[#EDF4FF]"
-                                  aria-label={`Open digital info for ${student.name}`}
+                                  aria-label={`View attendance for ${student.name}`}
                                 >
-                                  <CreditCard
+                                  <UserCheck
                                     className="text-[#2459D6]"
                                     size={16}
                                     strokeWidth={2.2}
                                   />
-                                  Student digital info
+                                  Attendance
                                 </button>
                               </div>
                             }
@@ -1559,14 +1730,20 @@ const AdminStudentInfo = () => {
                 <button
                   type="button"
                   disabled={activeFilterCount === 0}
-                  onClick={() =>
-                    setDraftFilters({
+                  onClick={() => {
+                    const clearedFilters: StudentFilterState = {
                       campus: [],
                       degree: [],
+                      department: [],
                       program: [],
                       academic_year: [],
-                    })
-                  }
+                      enrolled_status: [],
+                    };
+                    setDraftFilters(clearedFilters);
+                    setSelectedFilters(clearedFilters);
+                    setCurrentPage(1);
+                    setJumpPage("1");
+                  }}
                   className="h-[28px] rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[11px] font-semibold text-[#D64232] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Clear Filters
@@ -1612,6 +1789,20 @@ const AdminStudentInfo = () => {
               />
 
               <FilterSection
+                title="Department"
+                options={filters.department}
+                selected={draftFilters.department}
+                onChange={(value) =>
+                  setDraftFilters((prev) => ({
+                    ...prev,
+                    department: prev.department.includes(value)
+                      ? prev.department.filter((v) => v !== value)
+                      : [...prev.department, value],
+                  }))
+                }
+              />
+
+              <FilterSection
                 title="Program"
                 options={filters.program}
                 selected={draftFilters.program}
@@ -1633,8 +1824,22 @@ const AdminStudentInfo = () => {
                   setDraftFilters((prev) => ({
                     ...prev,
                     academic_year: prev.academic_year.includes(value)
-                      ? prev.academic_year.filter((v) => v !== value)
-                      : [...prev.academic_year, value],
+                      ? []
+                      : [value],
+                  }))
+                }
+              />
+
+              <FilterSection
+                title="Enrolled Status"
+                options={filters.enrolled_status}
+                selected={draftFilters.enrolled_status}
+                onChange={(value) =>
+                  setDraftFilters((prev) => ({
+                    ...prev,
+                    enrolled_status: prev.enrolled_status.includes(value)
+                      ? []
+                      : [value],
                   }))
                 }
               />
@@ -1654,8 +1859,10 @@ const AdminStudentInfo = () => {
                   setSelectedFilters({
                     campus: [...draftFilters.campus],
                     degree: [...draftFilters.degree],
+                    department: [...draftFilters.department],
                     program: [...draftFilters.program],
                     academic_year: [...draftFilters.academic_year],
+                    enrolled_status: [...draftFilters.enrolled_status],
                   });
                   setIsFilterDrawerOpen(false);
                 }}
@@ -1686,7 +1893,7 @@ const AdminStudentInfo = () => {
           >
             <div className="h-[64px] border-b border-[#D9DDE5] bg-[#F7F8FB] px-5 flex items-center justify-between">
               <h2 className="text-[16px] font-semibold text-[#101218]">
-                Student Info
+                Student Detail
               </h2>
               <button
                 type="button"

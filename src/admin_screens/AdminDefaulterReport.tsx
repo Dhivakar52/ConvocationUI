@@ -1,367 +1,590 @@
 import {
-  AlertTriangle,
-  CalendarX2,
+  Bell,
+  ChevronLeft,
+  ChevronRight,
   MoreHorizontal,
-  TrendingDown,
+  RefreshCw,
+  TimerReset,
+  UserRound,
   UsersRound,
+  X,
 } from "lucide-react";
+import { useState } from "react";
 
-const classTabs = [
-  { label: "All Classes", count: 7, active: true },
-  { label: "CS301 - Data Structures", meta: "Sec B", count: 3 },
-  { label: "CS402 - Algorithms", meta: "Sec A", count: 3 },
-  { label: "CS411 - OS Lab", meta: "Sec B", count: 1 },
-];
+const metrics = [
+  [
+    "Total Students",
+    "2,847",
+    "Across 7 Departments",
+    "View all students →",
+    "#2459D6",
+    UsersRound,
+  ],
+  [
+    "Total Defaulters",
+    "412",
+    "14.48% of total students",
+    "View defaulter list →",
+    "#FF4D5E",
+    UserRound,
+  ],
+  [
+    "Critical (<65%)",
+    "128",
+    "4.50% of total students",
+    "Requires immediate action",
+    "#FF5A5F",
+    TimerReset,
+  ],
+  [
+    "Warning (65% - 75%)",
+    "284",
+    "9.98% of total students",
+    "Monitor and support",
+    "#FF9B35",
+    Bell,
+  ],
+  [
+    "Lowest Attendance",
+    "42%",
+    "By John Mathew",
+    "CS301 - Data Structures",
+    "#4489FF",
+    UsersRound,
+  ],
+] as const;
 
-const summaryCards = [
-  {
-    title: "Total Defaulters",
-    value: "7",
-    note: "across all classes",
-    border: "border-t-[#2359d6]",
-    text: "text-[#2359d6]",
-    iconBg: "bg-[#EEF4FF]",
-    iconColor: "#2359d6",
-    icon: UsersRound,
-  },
-  {
-    title: "Critical (<65%)",
-    value: "2",
-    note: "require formal action",
-    border: "border-t-[#e11d48]",
-    text: "text-[#e11d48]",
-    iconBg: "bg-[#FFF1F2]",
-    iconColor: "#e11d48",
-    icon: AlertTriangle,
-  },
-  {
-    title: "Warning (65-75%)",
-    value: "5",
-    note: "borderline students",
-    border: "border-t-[#d97706]",
-    text: "text-[#b45309]",
-    iconBg: "bg-[#FFFBEB]",
-    iconColor: "#d97706",
-    icon: CalendarX2,
-  },
-  {
-    title: "Lowest Attendance",
-    value: "59%",
-    note: "Suresh Babu - CS402",
-    border: "border-t-[#059669]",
-    text: "text-[#065f46]",
-    iconBg: "bg-[#ECFDF5]",
-    iconColor: "#059669",
-    icon: TrendingDown,
-  },
-];
+const students = [
+  [
+    "JM",
+    "John Mathew",
+    "22CS044",
+    "B.Pharm",
+    "Bachelor of Pharmacy",
+    "Pharmacology for Anaesthesia",
+    "230",
+    "4th Year",
+    "Sec B",
+    "42%",
+    "Critical",
+    "18 / 42",
+  ],
+  [
+    "KV",
+    "Kavitha Velu",
+    "22CS031",
+    "B.Pharm (Practice)",
+    "Bachelor of Pharmacy",
+    "Patient Care and Monitoring",
+    "231",
+    "4th Year",
+    "Sec B",
+    "59%",
+    "Critical",
+    "17 / 42",
+  ],
+  [
+    "SB",
+    "Suresh Babu",
+    "22CS053",
+    "B.Optom",
+    "Bachelor of Optometry",
+    "Human Anatomy and Physiology",
+    "227",
+    "4th Year",
+    "Sec A",
+    "63%",
+    "Warning",
+    "16 / 42",
+  ],
+  [
+    "AS",
+    "Anitha Suresh",
+    "22CS048",
+    "B.D.S",
+    "Bachelor of Dental Surgery",
+    "Operation Theatre Techniques",
+    "229",
+    "4th Year",
+    "Sec B",
+    "68%",
+    "Warning",
+    "13 / 42",
+  ],
+  [
+    "PV",
+    "Pooja Verma",
+    "22CS064",
+    "M.Pharm",
+    "Master of Pharmacy",
+    "Sterilization and Infection Control",
+    "232",
+    "3rd Year",
+    "Sec A",
+    "70%",
+    "Warning",
+    "12 / 34",
+  ],
+  [
+    "NK",
+    "Nithya Krishnan",
+    "22CS056",
+    "M.Phil.",
+    "Master of Philosophy",
+    "Basics of Anaesthesia Technology",
+    "228",
+    "2nd Year",
+    "Sec B",
+    "71%",
+    "Warning",
+    "12 / 42",
+  ],
+  [
+    "MS",
+    "Mohammed Siddiq",
+    "22CS043",
+    "M.B.B.S",
+    "Bachelor of Medicine and Surgery",
+    "Human Anatomy and Physiology",
+    "227",
+    "1st Year",
+    "Sec A",
+    "74%",
+    "Warning",
+    "11 / 42",
+  ],
+] as const;
 
-const defaulters = [
-  {
-    initials: "KV",
-    name: "Kavitha Velu",
-    course: "CS301",
-    id: "22CS044",
-    roll: "22CS044",
-    status: "Critical",
-    attendance: 59,
-    missed: "17 of 42",
-    needed: "+26 more",
-    avatar: "bg-[#FFE8EE] text-[#B4235A]",
-  },
-  {
-    initials: "SB",
-    name: "Suresh Babu",
-    course: "CS402",
-    id: "22CS053",
-    roll: "22CS053",
-    status: "Critical",
-    attendance: 63,
-    missed: "16 of 42",
-    needed: "+22 more",
-    avatar: "bg-[#FFE8EE] text-[#B42318]",
-  },
-  {
-    initials: "AS",
-    name: "Anitha Suresh",
-    course: "CS301",
-    id: "22CS048",
-    roll: "22CS048",
-    status: "Warning",
-    attendance: 68,
-    missed: "13 of 42",
-    needed: "+10 more",
-    avatar: "bg-[#FCE7F3] text-[#BE185D]",
-  },
-  {
-    initials: "PV",
-    name: "Pooja Verma",
-    course: "CS411",
-    id: "22CS064",
-    roll: "22CS064",
-    status: "Warning",
-    attendance: 70,
-    missed: "6 of 20",
-    needed: "+4 more",
-    avatar: "bg-[#FCE7F3] text-[#BE185D]",
-  },
-  {
-    initials: "NK",
-    name: "Nithya Krishnan",
-    course: "CS402",
-    id: "22CS056",
-    roll: "22CS056",
-    status: "Warning",
-    attendance: 71,
-    missed: "12 of 42",
-    needed: "+6 more",
-    avatar: "bg-[#FCE7F3] text-[#BE185D]",
-  },
-  {
-    initials: "MS",
-    name: "Mohammed Siddiq",
-    course: "CS301",
-    id: "22CS043",
-    roll: "22CS043",
-    status: "Warning",
-    attendance: 74,
-    missed: "11 of 42",
-    needed: "+2 more",
-    avatar: "bg-[#FFF2D2] text-[#A15C00]",
-  },
-  {
-    initials: "AP",
-    name: "Arjun Patel",
-    course: "CS402",
-    id: "22CS041",
-    roll: "22CS041",
-    status: "Warning",
-    attendance: 74,
-    missed: "11 of 42",
-    needed: "+2 more",
-    avatar: "bg-[#E8F2FF] text-[#2459D6]",
-  },
-];
+const filters = [
+  [
+    "department",
+    "Department",
+    "All Departments",
+    [
+      "B.Pharm",
+      "B.Pharm (Practice)",
+      "B.Optom",
+      "B.D.S",
+      "M.Pharm",
+      "M.Phil.",
+      "M.B.B.S",
+    ],
+  ],
+  [
+    "program",
+    "Program",
+    "All Programs",
+    [
+      "Bachelor of Pharmacy",
+      "Bachelor of Optometry",
+      "Bachelor of Dental Surgery",
+      "Master of Pharmacy",
+      "Master of Philosophy",
+      "Bachelor of Medicine and Surgery",
+    ],
+  ],
+  [
+    "semester",
+    "Semester",
+    "All Semesters",
+    [
+      "Semester 1",
+      "Semester 2",
+      "Semester 3",
+      "Semester 4",
+      "Semester 5",
+      "Semester 6",
+      "Semester 7",
+      "Semester 8",
+    ],
+  ],
+  ["section", "Section", "All Sections", ["Sec A", "Sec B"]],
+  [
+    "course",
+    "Class / Program",
+    "All Classes",
+    [
+      "Pharmacology for Anaesthesia",
+      "Patient Care and Monitoring",
+      "Human Anatomy and Physiology",
+      "Operation Theatre Techniques",
+      "Sterilization and Infection Control",
+      "Basics of Anaesthesia Technology",
+    ],
+  ],
+] as const;
 
-const statusClass: Record<string, string> = {
-  Critical: "bg-[#FFF1F0] text-[#B42318]",
-  Warning: "bg-[#FFF7E6] text-[#8A5A00]",
-};
+const Trend = ({ index }: { index: number }) => (
+  <div className="flex h-6 items-end gap-[3px]">
+    {[8, 14, 6, 18, 10, 22, 9, 16, 12, 20].map((height, bar) => (
+      <i
+        key={bar}
+        className={`w-[3px] rounded-t ${
+          bar > 6 && index > 1
+            ? "bg-[#5FD29A]"
+            : index < 2
+              ? "bg-[#FF6976]"
+              : "bg-[#FFA03C]"
+        }`}
+        style={{ height }}
+      />
+    ))}
+  </div>
+);
+
+const reportTabs = [
+  "All Defaulters",
+  "Critical (< 65%)",
+  "Warning (65% - 75%)",
+] as const;
 
 const AdminDefaulterReport = () => {
-  return (
-    <main className="mx-auto min-h-[calc(100vh-76px)] w-[96%] bg-silver-bg py-4">
-      <section
-        aria-label="Defaulter report totals"
-        className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
-      >
-        {summaryCards.map((card) => {
-          const Icon = card.icon;
-          return (
-            <div
-              key={card.title}
-              className={`flex min-h-[78px] min-w-0 items-center gap-3 rounded-lg border border-[#dfe3eb] border-t-[3px] ${card.border} bg-white px-3 py-3 shadow-sm`}
-            >
-              <div
-                className={`flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-md border border-black/5 ${card.iconBg}`}
-              >
-                <Icon size={19} color={card.iconColor} strokeWidth={2} />
-              </div>
-              <div className="min-w-0">
-                <p
-                  className={`break-words text-[18px] font-bold leading-[1.15] ${card.text}`}
-                >
-                  {card.value}
-                </p>
-                <p className="mt-1 text-[12px] leading-tight text-[#667085]">
-                  {card.title}
-                </p>
-              </div>
-            </div>
-          );
-        })}
-      </section>
+  const [activeTab, setActiveTab] =
+    useState<(typeof reportTabs)[number]>("All Defaulters");
+  const [selectedFilters, setSelectedFilters] = useState<
+    Record<(typeof filters)[number][0], string>
+  >({
+    department: "",
+    program: "",
+    semester: "",
+    section: "",
+    course: "",
+  });
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState("10");
+  const [selectedStudent, setSelectedStudent] = useState<
+    (typeof students)[number] | null
+  >(null);
+  const visibleStudents = students.filter((student) => {
+    const matchesTab =
+      activeTab === "All Defaulters" || activeTab.startsWith(student[10]);
+    return (
+      matchesTab &&
+      (!selectedFilters.department ||
+        student[3] === selectedFilters.department) &&
+      (!selectedFilters.program || student[4] === selectedFilters.program) &&
+      (!selectedFilters.course || student[5] === selectedFilters.course) &&
+      (!selectedFilters.semester ||
+        selectedFilters.semester === "Semester 4") &&
+      (!selectedFilters.section || student[8] === selectedFilters.section)
+    );
+  });
 
-      <section className="mt-4 rounded-[10px] border border-[#DFE4EE] bg-white p-5 shadow-sm">
-        <div className="flex flex-wrap gap-2">
-          {classTabs.map((tab) => (
-            <button
-              key={tab.label}
-              className={`inline-flex h-[38px] min-w-[150px] items-center justify-center gap-2 rounded-[7px] border px-4 text-[13px] font-semibold ${
-                tab.active
-                  ? "border-[#2359d6] bg-[#2359d6] text-white"
-                  : "border-[#D7DCE6] bg-white text-[#697386]"
-              }`}
-            >
-              <span className="truncate">{tab.label}</span>
-              {tab.meta && (
-                <span className="text-[10px] font-bold text-[#9AA1B3]">
-                  {tab.meta}
+  return (
+    <main className="min-h-full bg-[#F7F9FD] p-2 text-[#172033]">
+      <section className="rounded-lg border border-[#E2E7F0] bg-white p-2 shadow-sm">
+        <div className="flex items-end justify-between gap-2">
+          <div className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
+            {filters.map(([key, label, placeholder, options]) => (
+              <label key={key} className="min-w-0">
+                <span className="mb-1 block text-[11px] font-semibold">
+                  {label}
                 </span>
-              )}
-              <span
-                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                  tab.active
-                    ? "bg-white/15 text-white"
-                    : "bg-[#FFF1F0] text-[#B42318]"
-                }`}
-              >
-                {tab.count}
-              </span>
+                <select
+                  value={selectedFilters[key]}
+                  onChange={(event) => {
+                    setSelectedFilters((prev) => ({
+                      ...prev,
+                      [key]: event.target.value,
+                    }));
+                    setCurrentPage(1);
+                  }}
+                  className="h-8 w-full rounded-md border border-[#DDE3ED] bg-white px-2.5 text-[11px] text-[#30394B] outline-none focus:border-[#2459D6]"
+                >
+                  <option value="">{placeholder}</option>
+                  {options.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+          </div>
+          <div className="flex shrink-0 gap-1.5">
+            {/* <button className="flex h-8 items-center gap-1 rounded-md border border-[#2459D6] px-2 text-[11px] font-semibold text-[#2459D6]">
+            <SlidersHorizontal size={12} /> More Filters
+          </button> */}
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedFilters({
+                  department: "",
+                  program: "",
+                  semester: "",
+                  section: "",
+                  course: "",
+                });
+                setCurrentPage(1);
+              }}
+              className="flex h-8 items-center gap-1 rounded-md border border-[#DDE3ED] px-2 text-[11px]"
+            >
+              <RefreshCw size={11} /> Clear
             </button>
+          </div>
+        </div>
+
+        <div className="mt-2 text-right text-[10px] text-[#7B879B]">
+          Last updated: Today, 10:30 AM
+        </div>
+
+        <div className="mt-1.5 grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-5">
+          {metrics.map(([label, value, note, footer, color, Icon]) => (
+            <article
+              key={label}
+              className="min-h-[92px] rounded-lg border border-[#E6EAF2] bg-gradient-to-br from-white to-[#FAFBFF] p-3"
+            >
+              <div className="flex items-start gap-2.5">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#EAF0FF]">
+                  <Icon size={16} color={color} />
+                </span>
+                <div>
+                  <p className="text-[11px] font-semibold" style={{ color }}>
+                    {label}
+                  </p>
+                  <p className="mt-1 text-[20px] font-bold leading-none">
+                    {value}
+                  </p>
+                  <p className="mt-2 text-[10px] text-[#6D788D]">{note}</p>
+                </div>
+              </div>
+              <p className="mt-2 pl-10 text-[10px]" style={{ color }}>
+                {footer}
+              </p>
+            </article>
           ))}
         </div>
+      </section>
 
-        <div className="mt-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <h2 className="text-[14px] font-bold uppercase text-[#4B5563]">
-            7 students below 75% threshold
-          </h2>
-          <div className="flex flex-wrap gap-2">
-            {["All defaulters", "Critical (<65%)", "Warning (65-75%)"].map(
-              (filter, index) => (
-                <button
-                  key={filter}
-                  className={`h-[30px] rounded-full border px-4 text-[12px] font-semibold ${
-                    index === 0
-                      ? "border-[#2359d6] bg-[#2359d6] text-white"
-                      : "border-[#CCD3E1] bg-white text-[#697386]"
-                  }`}
-                >
-                  {filter}
-                </button>
-              ),
-            )}
+      <section className="mt-2 rounded-lg border border-[#E2E7F0] bg-white p-2 shadow-sm">
+        <div className="flex items-center justify-between border-b border-[#E6EAF2]">
+          <div className="flex gap-5">
+            {reportTabs.map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setActiveTab(tab)}
+                aria-pressed={activeTab === tab}
+                className={`h-8 border-b-2 px-1 text-[11px] font-semibold ${
+                  activeTab === tab
+                    ? "border-[#2459D6] text-[#2459D6]"
+                    : "border-transparent text-[#59677E]"
+                }`}
+              >
+                {tab}
+              </button>
+            ))}
           </div>
         </div>
 
-        <section className="mt-3 overflow-hidden rounded-[10px] border border-[#DFE4EE] bg-white">
-          <div className="border-b border-[#DFE4EE] px-4 py-3">
-            <h3 className="text-[14px] font-bold text-[#1F2430]">
-              All classes - Defaulter list
-            </h3>
-            <p className="text-[12px] font-medium text-[#697386]">
-              Combined view across CS301, CS402, CS411
-            </p>
-          </div>
+        <div className="student-table-scroll mt-2 overflow-x-auto rounded-md border border-[#E6EAF2]">
+          <div className="min-w-[1180px]">
+            <div className="grid h-[36px] grid-cols-[28px_1.15fr_.85fr_1fr_1.4fr_.55fr_.55fr_.65fr_.65fr_.65fr_.8fr_.3fr] items-center gap-2 bg-[#F7F8FB] px-2 text-[11px] font-semibold text-[#4D586C]">
+              <input type="checkbox" aria-label="Select all students" />
+              <span>Student</span>
+              <span>Department</span>
+              <span>Program / Course</span>
+              <span>
+                Class / Program
+                <br />
+                <i className="font-normal">Course Code</i>
+              </span>
+              <span>Year</span>
+              <span>Section</span>
+              <span>Attendance %</span>
+              <span>Status</span>
+              <span>Classes Missed</span>
+              <span>
+                Last 10 Sessions
+                <br />
+                <i className="font-normal">(Trend)</i>
+              </span>
+              <span>Action</span>
+            </div>
 
-          <div className="student-table-scroll overflow-x-auto">
-            <div className="min-w-[940px]">
-              <div className="grid grid-cols-[2fr_0.8fr_1fr_1fr_1fr_1.2fr_0.9fr_0.9fr] items-center bg-[#F8FAFD] px-4 py-3 text-[11px] font-bold uppercase text-[#697386]">
-                <span>Student</span>
-                <span>Roll No.</span>
-                <span>Status</span>
-                <span>Attendance %</span>
-                <span>Classes Missed</span>
-                <span>Last 10 Sessions</span>
-                <span>Classes Needed</span>
-                <span>Action</span>
+            {visibleStudents.map((student, index) => {
+              const [
+                initials,
+                name,
+                id,
+                department,
+                program,
+                course,
+                code,
+                year,
+                section,
+                attendance,
+                status,
+                missed,
+              ] = student;
+              const critical = status === "Critical";
+              return (
+                <div
+                  key={id}
+                  className="grid h-[46px] grid-cols-[28px_1.15fr_.85fr_1fr_1.4fr_.55fr_.55fr_.65fr_.65fr_.65fr_.8fr_.3fr] items-center gap-2 border-t border-[#EEF1F6] px-2 text-[12px] text-[#253047]"
+                >
+                  <input type="checkbox" aria-label={`Select ${name}`} />
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#EAF0FF] text-[11px] font-bold text-[#2459D6]">
+                      {initials}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold">{name}</p>
+                      <p className="text-[10px] text-[#7A8597]">{id}</p>
+                    </div>
+                  </div>
+                  <span className="truncate">{department}</span>
+                  <span className="truncate">{program}</span>
+                  <span className="truncate">
+                    {course}
+                    <br />
+                    <i className="text-[10px] text-[#7A8597]">{code}</i>
+                  </span>
+                  <span>{year}</span>
+                  <span>{section}</span>
+                  <b className={critical ? "text-[#FF4958]" : "text-[#FF8C25]"}>
+                    {attendance}
+                  </b>
+                  <span
+                    className={`w-fit rounded px-2 py-1 text-[11px] font-semibold ${critical ? "bg-[#FFE8EB] text-[#F04452]" : "bg-[#FFF1DD] text-[#E9831E]"}`}
+                  >
+                    {status}
+                  </span>
+                  <b>{missed}</b>
+                  <Trend index={index} />
+                  <button
+                    type="button"
+                    onClick={() => setSelectedStudent(student)}
+                    className="grid h-6 w-6 place-items-center rounded text-[#647086] hover:bg-[#EDF4FF] hover:text-[#2459D6]"
+                    aria-label={`More actions for ${name}`}
+                  >
+                    <MoreHorizontal size={16} />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="mt-2 flex items-center justify-between text-[11px] text-[#5E6A80]">
+          <span>
+            Showing {visibleStudents.length} of{" "}
+            {activeTab === "All Defaulters" ? 412 : visibleStudents.length}{" "}
+            defaulters
+          </span>
+          <div className="flex items-center gap-1.5">
+            <button className="grid h-7 w-7 place-items-center rounded border">
+              <ChevronLeft size={11} />
+            </button>
+            {[1, 2, 3, 4].map((page) => (
+              <button
+                key={page}
+                type="button"
+                onClick={() => setCurrentPage(page)}
+                className={`grid h-[30px] min-w-[30px] place-items-center rounded-[6px] border text-[11px] ${
+                  currentPage === page
+                    ? "border-[#2459D6] bg-[#2459D6] text-white"
+                    : "border-[#CCD3E1] bg-white text-[#565D6D]"
+                }`}
+              >
+                {page}
+              </button>
+            ))}
+            <span>... 42</span>
+            <button className="grid h-7 w-7 place-items-center rounded border">
+              <ChevronRight size={11} />
+            </button>
+            <select
+              value={pageSize}
+              onChange={(event) => setPageSize(event.target.value)}
+              className="ml-4 h-[30px] rounded-[6px] border border-[#CCD3E1] bg-white px-2 text-[11px] outline-none focus:border-[#2459D6]"
+              aria-label="Rows per page"
+            >
+              {["10", "20", "50"].map((size) => (
+                <option key={size} value={size}>
+                  {size} / page
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="mt-2 rounded bg-[#EDF4FF] px-2 py-1.5 text-[11px] text-[#66728A]">
+          ⓘ All times and percentages are calculated based on classes conducted
+          vs attended.
+        </div>
+      </section>
+
+      {selectedStudent && (
+        <div className="fixed inset-0 z-[100] flex justify-end">
+          <button
+            type="button"
+            className="absolute inset-0 bg-black/25"
+            aria-label="Close student details"
+            onClick={() => setSelectedStudent(null)}
+          />
+          <aside className="relative z-10 flex h-full w-full max-w-[380px] flex-col bg-white shadow-2xl">
+            <div className="flex h-[64px] items-center justify-between border-b border-[#E2E7F0] bg-[#F7F8FB] px-5">
+              <div>
+                <h2 className="text-[16px] font-semibold text-[#172033]">
+                  Student Details
+                </h2>
+                <p className="text-[11px] text-[#697386]">
+                  Attendance exception information
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedStudent(null)}
+                className="grid h-8 w-8 place-items-center rounded-md hover:bg-[#EAF0FF]"
+                aria-label="Close drawer"
+              >
+                <X size={19} />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-5">
+              <div className="mb-5 flex items-center gap-3">
+                <span className="grid h-12 w-12 place-items-center rounded-full bg-[#EAF0FF] text-[14px] font-bold text-[#2459D6]">
+                  {selectedStudent[0]}
+                </span>
+                <div>
+                  <h3 className="text-[15px] font-semibold text-[#172033]">
+                    {selectedStudent[1]}
+                  </h3>
+                  <p className="text-[12px] text-[#697386]">
+                    {selectedStudent[2]}
+                  </p>
+                </div>
               </div>
 
-              <div className="divide-y divide-[#EEF2F7]">
-                {defaulters.map((student, studentIndex) => (
+              <div className="divide-y divide-[#E8EBF1] rounded-lg border border-[#E2E7F0] px-4">
+                {[
+                  ["Department", selectedStudent[3]],
+                  ["Program", selectedStudent[4]],
+                  ["Class / Program", selectedStudent[5]],
+                  ["Course Code", selectedStudent[6]],
+                  ["Year", selectedStudent[7]],
+                  ["Section", selectedStudent[8]],
+                  ["Attendance", selectedStudent[9]],
+                  ["Status", selectedStudent[10]],
+                  ["Classes Missed", selectedStudent[11]],
+                ].map(([label, value]) => (
                   <div
-                    key={student.id}
-                    className="grid min-h-[72px] grid-cols-[2fr_0.8fr_1fr_1fr_1fr_1.2fr_0.9fr_0.9fr] items-center px-4 py-3 text-[12px] text-[#3A4050]"
+                    key={label}
+                    className="flex min-h-[42px] items-center justify-between gap-4 py-2 text-[12px]"
                   >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[12px] font-bold ${student.avatar}`}
-                      >
-                        {student.initials}
-                      </span>
-                      <span className="min-w-0">
-                        <p className="truncate text-[13px] font-bold text-[#1F2430]">
-                          {student.name}
-                        </p>
-                        <span className="inline-flex items-center gap-1">
-                          <span className="rounded-[4px] bg-[#F2F4F7] px-1.5 text-[10px] font-bold text-[#697386]">
-                            {student.course}
-                          </span>
-                          <span className="text-[11px] font-medium text-[#697386]">
-                            {student.id}
-                          </span>
-                        </span>
-                      </span>
-                    </div>
-                    <span className="font-semibold text-[#697386]">
-                      {student.roll}
+                    <span className="text-[#697386]">{label}</span>
+                    <span className="max-w-[210px] text-right font-medium text-[#202124]">
+                      {value}
                     </span>
-                    <span
-                      className={`inline-flex w-fit items-center gap-1.5 rounded-[5px] px-2 py-1 text-[11px] font-bold ${statusClass[student.status]}`}
-                    >
-                      <i className="h-1.5 w-1.5 rounded-full bg-current" />
-                      {student.status}
-                    </span>
-                    <span className="flex items-center gap-2">
-                      <i
-                        className={`h-1.5 w-3 rounded-full ${
-                          student.status === "Critical"
-                            ? "bg-[#B42318]"
-                            : "bg-[#8A5A00]"
-                        }`}
-                      />
-                      <span
-                        className={`font-bold ${
-                          student.status === "Critical"
-                            ? "text-[#B42318]"
-                            : "text-[#8A5A00]"
-                        }`}
-                      >
-                        {student.attendance}%
-                      </span>
-                    </span>
-                    <span>
-                      <b className="text-[#B42318]">
-                        {student.missed.split(" ")[0]}
-                      </b>{" "}
-                      <span className="text-[#697386]">
-                        {student.missed.replace(/^\S+\s/, "")} classes
-                      </span>
-                    </span>
-                    <span className="flex items-center gap-1">
-                      {Array.from({ length: 10 }).map((_, index) => {
-                        const isMissed = (index + studentIndex) % 4 === 0;
-                        return (
-                          <i
-                            key={`${student.id}-${index}`}
-                            className={`h-3 w-1 rounded-full ${
-                              isMissed ? "bg-[#FAD1D0]" : "bg-[#DDF5E8]"
-                            }`}
-                          />
-                        );
-                      })}
-                    </span>
-                    <span className="inline-flex w-fit rounded-[5px] bg-[#DDEBFF] px-2 py-1 text-[11px] font-bold text-[#2459D6]">
-                      {student.needed}
-                    </span>
-                    <button
-                      type="button"
-                      className="flex h-[32px] w-[38px] items-center justify-center rounded-[6px] border border-[#CCD3E1] bg-white text-[#747782] hover:border-[#2459D6] hover:text-[#2459D6]"
-                      aria-label={`Show actions for ${student.name}`}
-                    >
-                      <MoreHorizontal size={22} strokeWidth={2.4} />
-                    </button>
                   </div>
                 ))}
               </div>
             </div>
-          </div>
-        </section>
-
-        <div className="mt-4 flex flex-col gap-2 text-[12px] font-medium text-[#697386] sm:flex-row sm:items-center sm:justify-between">
-          <span>7 defaulters shown - Semester 4 - 2025-26</span>
-          <span className="flex flex-wrap gap-4">
-            <span className="inline-flex items-center gap-1.5">
-              <i className="h-2.5 w-2.5 rounded-[3px] bg-[#FFF1F0]" />
-              Critical &lt;65%
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <i className="h-2.5 w-2.5 rounded-[3px] bg-[#FFF7E6]" />
-              Warning 65-75%
-            </span>
-          </span>
+          </aside>
         </div>
-      </section>
+      )}
     </main>
   );
 };

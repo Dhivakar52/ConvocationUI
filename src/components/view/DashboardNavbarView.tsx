@@ -2,7 +2,6 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Button, DatePicker, Popover } from "antd";
 import dayjs from "dayjs";
 import {
-  Bell,
   ChevronDown,
   ChevronLeft,
   Columns3,
@@ -31,9 +30,21 @@ const DashboardNavbarView = ({
   const location = useLocation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const { student_Detail, userDetail } = useSelector(
+  const {
+    student_Detail,
+    userDetail,
+    first_name,
+    last_name,
+    username,
+    department_name,
+    emp_id,
+  } = useSelector(
     (state: RootState) => state.authSlice,
   );
+  const facultyDisplayName =
+    [first_name, last_name].filter(Boolean).join(" ") ||
+    username ||
+    "Rahul Sharma";
   const [searchParams, setSearchParams] = useSearchParams();
   const studentRouteTitles: Record<string, string> = {
     "/student/dashboard": "Student Details",
@@ -50,6 +61,7 @@ const DashboardNavbarView = ({
     location.pathname === "/student/dashboard/attendance-summary";
   const isAdminStudentInfo =
     location.pathname === "/admin/dashboard/studentInfo";
+  const isAdminDashboard = location.pathname === "/admin/dashboard";
   const isAdminFacultyInfo =
     location.pathname === "/admin/dashboard/facultyInfo";
   const isAdminDefaulterReport =
@@ -60,7 +72,11 @@ const DashboardNavbarView = ({
     location.pathname === "/admin/dashboard/convocation";
   const isAdminConvocationLog =
     location.pathname === "/admin/dashboard/convocation-log";
-  const isFacultyDashboard = location.pathname === "/faculty/dashboard";
+  const isFacultyDashboard =
+    location.pathname === "/faculty/dashboard/timetable";
+  const isFacultyInfo =
+    location.pathname === "/faculty/dashboard" ||
+    location.pathname === "/faculty/dashboard/faculty-info";
   const isAdminFacultyTimetable =
     location.pathname === "/admin/dashboard/facultyInfo/timetable";
   const isAdminFacultyClassAttendance =
@@ -70,6 +86,10 @@ const DashboardNavbarView = ({
     isAdminFacultyClassAttendance;
   const isFacultyWeeklyAttendance =
     location.pathname === "/faculty/dashboard/weekly-attendance";
+  const isCompactFacultyRoute =
+    isFacultyDashboard ||
+    location.pathname === "/faculty/dashboard/data-structure" ||
+    isFacultyWeeklyAttendance;
   const isAdminFacultyWeeklyAttendance =
     location.pathname === "/admin/dashboard/facultyInfo/attendance";
   const selectedDate = searchParams.get("attendanceDate");
@@ -88,7 +108,6 @@ const DashboardNavbarView = ({
     ["email", "Email"],
     ["program", "Program"],
     ["academicYear", "Academic Year"],
-    ["status", "Status"],
   ];
   const facultyColumns = [
     ["facultyId", "Faculty ID"],
@@ -97,7 +116,6 @@ const DashboardNavbarView = ({
     ["email", "Email"],
     ["phoneNumber", "Phone Number"],
     ["designation", "Designation"],
-    ["status", "Status"],
   ];
   const selectedStudentColumnCount = studentColumns.filter(
     ([key]) => !hiddenStudentColumns.has(key),
@@ -114,8 +132,7 @@ const DashboardNavbarView = ({
     searchParams.get("weeklyTo") ?? dayjs().endOf("week").format("YYYY-MM-DD");
   const classDate = searchParams.get("classDate") ?? "";
   const classCourse = searchParams.get("classCourse") ?? "";
-  const routeStudentId =
-    searchParams.get("studentID") || searchParams.get("studentId");
+  const routeStudentNetId = searchParams.get("studentNetId");
   const routeStudentName = searchParams.get("studentName");
   const routeStudentDepartment =
     searchParams.get("studentDepartment") ||
@@ -142,14 +159,29 @@ const DashboardNavbarView = ({
     navigate("/");
   };
   const handleAdminStudentBack = () => {
-    // if (window.history.length > 1) {
-    //   navigate(-1);
-    //   return;
-    // }
+    const cameFromStudentInfo = Boolean(
+      (location.state as { fromStudentInfo?: boolean } | null)
+        ?.fromStudentInfo,
+    );
+
+    if (cameFromStudentInfo) {
+      navigate(-1);
+      return;
+    }
 
     navigate("/admin/dashboard/studentInfo");
   };
   const handleAdminFacultyBack = () => {
+    const cameFromFacultyInfo = Boolean(
+      (location.state as { fromFacultyInfo?: boolean } | null)
+        ?.fromFacultyInfo,
+    );
+
+    if (cameFromFacultyInfo) {
+      navigate(-1);
+      return;
+    }
+
     navigate("/admin/dashboard/facultyInfo");
   };
   const updateStudentSearch = (value: string) => {
@@ -216,13 +248,7 @@ const DashboardNavbarView = ({
 
   return (
     <div
-      className={`relative flex w-full items-center justify-between bg-white px-2 sm:px-5 ${
-        isAttendanceSummary
-          ? "min-h-[88px] py-3"
-          : isAdminDefaulterReport
-            ? "min-h-[76px] py-2"
-          : "min-h-[68px] py-2"
-      }`}
+      className="relative flex h-[68px] min-h-[68px] w-full shrink-0 items-center justify-between bg-white px-2 py-2 sm:px-5"
       style={{
         boxShadow:
           "rgba(0, 0, 0, 0.1) 0px 4px 6px -1px, rgba(0, 0, 0, 0.06) 0px 2px 4px -1px",
@@ -244,16 +270,48 @@ const DashboardNavbarView = ({
           <img
             src={mainIcon}
             alt="CampusTrust"
-            className="hidden max-h-[46px] max-w-[190px] object-contain lg:block"
+            className={`hidden object-contain lg:block ${
+              isFacultyInfo || isCompactFacultyRoute
+                ? "max-h-[32px] max-w-[145px]"
+                : "max-h-[46px] max-w-[190px]"
+            }`}
           />
         ) : (
           <img
             src={logo}
             alt="CampusTrust"
-            className="hidden h-9 w-9 object-contain lg:block"
+            className="hidden h-11 w-11 object-contain lg:block"
           />
         )}
       </section>
+
+      {isAdminDashboard && (
+        <section
+          className={`flex w-full min-w-0 items-center transition-[padding] duration-200 ${headerOffsetClass}`}
+        >
+          <h1 className="truncate text-[16px] font-semibold leading-tight text-[#080B12]">
+            Dashboard
+          </h1>
+        </section>
+      )}
+
+      {isFacultyInfo && (
+        <section
+          className={`flex w-full min-w-0 items-center justify-between gap-2 transition-[padding] duration-200 ${headerOffsetClass}`}
+        >
+          <div className="min-w-0">
+            <h1 className="truncate text-[15px] font-bold tracking-tight leading-tight text-[#151C2E] sm:text-[18px]">
+              Good Morning, Dr. {facultyDisplayName} <span aria-hidden>👋</span>
+            </h1>
+            <p className="mt-0.5 truncate text-[9px] leading-tight text-[#66758F] sm:text-[10px]">
+              Department of {department_name || "Pharmacy"}
+              <span className="mx-2 text-[#B6BECC]">|</span>
+              Faculty ID: {emp_id || "FAC2025018"}
+            </p>
+          </div>
+
+        </section>
+      )}
 
       {studentRouteTitle && (
         <section
@@ -289,18 +347,8 @@ const DashboardNavbarView = ({
           className={`flex w-full min-w-0 flex-wrap items-center justify-between gap-2 transition-[padding] duration-200 ${headerOffsetClass}`}
         >
           <div className="flex min-w-0 items-center gap-3">
-            {isAdminFacultyTimetable && (
-              <button
-                type="button"
-                onClick={handleAdminFacultyBack}
-                className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[7px] border border-[#CCD3E1] bg-white text-[#2459D6] hover:bg-[#F3F6FC]"
-                aria-label="Back to faculty info"
-              >
-                <ChevronLeft size={20} strokeWidth={2.4} />
-              </button>
-            )}
             <div className="min-w-0">
-              <h1 className="text-[21px] font-semibold leading-tight text-[#080B12]">
+              <h1 className="text-[16px] font-semibold leading-tight text-[#080B12]">
                 Faculty Timetable
               </h1>
               {/* <p className="mt-0.5 text-[14px] text-[#62666F]">
@@ -309,13 +357,22 @@ const DashboardNavbarView = ({
             </div>
           </div>
 
-          {!isAdminFacultyTimetable && (
+          {isAdminFacultyTimetable ? (
+            <button
+              type="button"
+              onClick={handleAdminFacultyBack}
+              className="flex h-[28px] shrink-0 items-center gap-1 rounded-[5px] border border-[#cfd5e1] bg-white px-2 text-[10px] font-medium text-[#111827] hover:border-[#2459d6] hover:text-[#2459d6]"
+            >
+              <ChevronLeft size={13} />
+              Back
+            </button>
+          ) : (
             <button
               onClick={handleLogout}
               type="button"
-              className="flex h-[42px] items-center gap-3 rounded-[7px] border border-[#CCD3E1] bg-white px-4 text-[15px] font-semibold text-[#111827]"
+              className="flex h-[30px] items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[11px] font-semibold text-[#111827]"
             >
-              <LogOut />
+              <LogOut size={15} />
             </button>
           )}
         </section>
@@ -337,18 +394,18 @@ const DashboardNavbarView = ({
               </button>
             )}
             <div className="min-w-0">
-              <h1 className="text-[21px] font-semibold leading-tight text-[#080B12]">
+              <h1 className="text-[16px] font-semibold leading-tight text-[#080B12]">
                 Class Attendance
               </h1>
-              <p className="mt-0.5 text-[14px] text-[#62666F]">
+              <p className="mt-0.5 text-[10px] leading-tight text-[#62666F]">
                 {classDate ? formatClassDate(classDate) : "All Dates"} ·{" "}
                 {selectedClassLabel}
               </p>
             </div>
           </div>
 
-          <label className="flex h-[42px] w-full max-w-[310px] items-center gap-3 rounded-[7px] border border-[#CCD3E1] bg-white px-4 text-[#8E96AA]">
-            <Search size={20} strokeWidth={2.2} />
+          <label className="flex h-[30px] w-full max-w-[250px] items-center gap-2 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[#8E96AA]">
+            <Search size={15} strokeWidth={2.2} />
             <input
               value={studentSearch}
               onChange={(event) => {
@@ -365,7 +422,7 @@ const DashboardNavbarView = ({
               }}
               type="text"
               placeholder="Search Student..."
-              className="h-full w-full bg-transparent text-[15px] text-[#111827] outline-none placeholder:text-[#8E96AA]"
+              className="h-full w-full bg-transparent text-[11px] text-[#111827] outline-none placeholder:text-[#8E96AA]"
             />
           </label>
         </section>
@@ -373,44 +430,46 @@ const DashboardNavbarView = ({
 
       {(isFacultyWeeklyAttendance || isAdminFacultyWeeklyAttendance) && (
         <section
-          className={`flex w-full min-w-0 flex-wrap items-center justify-between gap-3 transition-[padding] duration-200 ${headerOffsetClass}`}
+          className={`flex w-full min-w-0 flex-wrap items-center justify-between gap-1.5 transition-[padding] duration-200 ${headerOffsetClass}`}
         >
-          <div className="flex min-w-0 items-center gap-3">
-            {isAdminFacultyWeeklyAttendance && (
-              <button
-                type="button"
-                onClick={handleAdminFacultyBack}
-                className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[7px] border border-[#CCD3E1] bg-white text-[#2459D6] hover:bg-[#F3F6FC]"
-                aria-label="Back to faculty info"
-              >
-                <ChevronLeft size={20} strokeWidth={2.4} />
-              </button>
-            )}
+          <div className="flex min-w-0 items-center gap-2">
             <div className="min-w-0">
-              <h1 className="text-[21px] font-semibold leading-tight text-[#080B12]">
+              <h1 className="text-[14px] font-semibold leading-tight text-[#080B12]">
                 Weekly Attendance
               </h1>
-              <p className="mt-0.5 text-[14px] text-[#62666F]">
+              <p className="text-[9px] leading-tight text-[#62666F]">
                 {formatDisplayDate(weeklyFrom)} - {formatDisplayDate(weeklyTo)}
               </p>
             </div>
           </div>
 
-          <DatePicker.RangePicker
-            value={[dayjs(weeklyFrom), dayjs(weeklyTo)]}
-            format={DISPLAY_DATE_FORMAT}
-            allowClear={false}
-            className="h-[42px] w-full max-w-[300px] rounded-[7px] text-[15px]"
-            style={{ height: 42 }}
-            onChange={(dates) => {
-              if (!dates?.[0] || !dates?.[1]) return;
+          <div className="flex min-w-0 items-center gap-1.5">
+            <DatePicker.RangePicker
+              value={[dayjs(weeklyFrom), dayjs(weeklyTo)]}
+              format={DISPLAY_DATE_FORMAT}
+              allowClear={false}
+              className="h-[28px] w-full max-w-[225px] rounded-[5px] text-[10px]"
+              style={{ height: 28 }}
+              onChange={(dates) => {
+                if (!dates?.[0] || !dates?.[1]) return;
 
-              const nextParams = new URLSearchParams(searchParams);
-              nextParams.set("weeklyFrom", dates[0].format("YYYY-MM-DD"));
-              nextParams.set("weeklyTo", dates[1].format("YYYY-MM-DD"));
-              setSearchParams(nextParams);
-            }}
-          />
+                const nextParams = new URLSearchParams(searchParams);
+                nextParams.set("weeklyFrom", dates[0].format("YYYY-MM-DD"));
+                nextParams.set("weeklyTo", dates[1].format("YYYY-MM-DD"));
+                setSearchParams(nextParams);
+              }}
+            />
+            {isAdminFacultyWeeklyAttendance && (
+              <button
+                type="button"
+                onClick={handleAdminFacultyBack}
+                className="flex h-[28px] shrink-0 items-center gap-1 rounded-[5px] border border-[#cfd5e1] bg-white px-2 text-[10px] font-medium text-[#111827] hover:border-[#2459d6] hover:text-[#2459d6]"
+              >
+                <ChevronLeft size={13} />
+                Back
+              </button>
+            )}
+          </div>
         </section>
       )}
 
@@ -422,9 +481,6 @@ const DashboardNavbarView = ({
             <h1 className="text-[16px] font-semibold leading-tight text-[#080B12]">
               Student Information
             </h1>
-            <p className="mt-0.5 text-[11px] text-[#62666F]">
-              Academic Year 2026-27
-            </p>
           </div>
 
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -506,9 +562,6 @@ const DashboardNavbarView = ({
             <h1 className="text-[16px] font-semibold leading-tight text-[#080B12]">
               Faculty Information
             </h1>
-            <p className="mt-0.5 text-[11px] text-[#62666F]">
-              Academic Year 2026-27
-            </p>
           </div>
 
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -590,35 +643,21 @@ const DashboardNavbarView = ({
             <div className="flex items-center gap-2">
               <FileWarning size={20} className="shrink-0 text-[#2459D6]" />
               <h1 className="truncate text-[16px] font-semibold leading-tight text-[#080B12]">
-                Defaulter Report
+                Attendance Exception Report
               </h1>
             </div>
             <p className="mt-0.5 truncate text-[11px] text-[#62666F]">
-              Dr. Ramesh Kumar - Students below 75% attendance threshold -
-              Semester 4, 2025-26
+              Monitor and take action on attendance defaulters across all departments and classes.
             </p>
           </div>
 
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <button
               type="button"
-              className="inline-flex h-[34px] min-w-[120px] items-center justify-between gap-2 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[11px] font-semibold text-[#1F2430]"
-            >
-              Semester 4 <ChevronDown size={15} />
-            </button>
-            <button
-              type="button"
               className="inline-flex h-[34px] items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[11px] font-semibold text-[#1F2430] hover:border-[#2459D6] hover:text-[#2459D6]"
             >
               <Download size={15} />
               Export PDF
-            </button>
-            <button
-              type="button"
-              className="inline-flex h-[34px] items-center gap-1.5 rounded-[6px] border border-[#2459D6] bg-[#2459D6] px-2.5 text-[11px] font-semibold text-white"
-            >
-              <Bell size={15} />
-              Notify All
             </button>
           </div>
         </section>
@@ -637,7 +676,7 @@ const DashboardNavbarView = ({
             </h1>
             <p className="mt-0.5 text-[11px] text-[#55565a]">
               {[
-                routeStudentId ? `Student ID ${routeStudentId}` : "",
+                routeStudentNetId ? `NetID ${routeStudentNetId}` : "",
                 routeStudentDepartment || "",
               ]
                 .filter(Boolean)
@@ -754,7 +793,7 @@ const DashboardNavbarView = ({
             <p className="mt-0.5 text-[11px] text-[#55565a]">
               {isAdminStudentAttendance
                 ? [
-                    routeStudentId ? `Student ID ${routeStudentId}` : "",
+                    routeStudentNetId ? `NetID ${routeStudentNetId}` : "",
                     routeStudentDepartment || "",
                   ]
                     .filter(Boolean)

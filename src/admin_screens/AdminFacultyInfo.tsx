@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Popover } from "antd";
 import { useSelector } from "react-redux";
 import {
@@ -19,12 +19,14 @@ import { ApiClient } from "../utils/api";
 interface FacultyData {
   rowKey: string;
   faculty_id: string;
+  netid: string;
   emp_ref_id: string;
   first_name: string;
   last_name: string;
   faculty_name: string;
   inst_id: string;
   institution: string;
+  enrolled_status: string;
   univ_id: string;
   dept_id: string;
   department: string;
@@ -45,7 +47,23 @@ interface FacultyData {
 
 type EmployeeRecord = Record<string, unknown>;
 
-type FilterKey = "department";
+type FilterKey = "institution" | "department" | "enrolled_status";
+type FacultyFilterState = Record<FilterKey, string[]>;
+type FacultyFilterIdState = Record<FilterKey, Record<string, string>>;
+
+type FacultyInfoNavigationCache = {
+  facultyRows: FacultyData[];
+  totalCount: number;
+  currentPage: number;
+  jumpPage: string;
+  serverTotalPages: number;
+  pageSize: number;
+  filters: FacultyFilterState;
+  selectedFilters: FacultyFilterState;
+  filterIds: FacultyFilterIdState;
+};
+
+let facultyInfoNavigationCache: FacultyInfoNavigationCache | undefined;
 
 interface FilterSectionProps {
   title: string;
@@ -112,6 +130,149 @@ const getBooleanValue = (record: EmployeeRecord, keys: string[]) => {
   )?.[1];
 
   return typeof matchedValue === "boolean" ? matchedValue : null;
+};
+
+const getResponseNumber = (
+  response: unknown,
+  keys: string[],
+  fallback: number,
+) => {
+  if (!response || typeof response !== "object") return fallback;
+  const record = response as Record<string, unknown>;
+  const value = keys
+    .map((key) => record[key])
+    .find(
+      (candidate) =>
+        typeof candidate === "number" ||
+        (typeof candidate === "string" && candidate.trim() !== ""),
+    );
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+};
+
+const getMasterDataOptions = (
+  response: unknown,
+  candidateKeys: string[],
+): string[] => {
+  const findCollection = (value: unknown, depth = 0): unknown[] => {
+    if (Array.isArray(value)) return value;
+    if (!value || typeof value !== "object" || depth > 4) return [];
+
+    const record = value as Record<string, unknown>;
+    const preferredKeys = [
+      "data",
+      "result",
+      "results",
+      "items",
+      "institutions",
+      "institution",
+      "degrees",
+    ];
+
+    for (const key of preferredKeys) {
+      const collection = findCollection(record[key], depth + 1);
+      if (collection.length) return collection;
+    }
+
+    for (const nestedValue of Object.values(record)) {
+      const collection = findCollection(nestedValue, depth + 1);
+      if (collection.length) return collection;
+    }
+
+    return [];
+  };
+
+  const normalizedKeys = new Set(
+    candidateKeys.map((key) => key.replace(/[^a-z0-9]/gi, "").toLowerCase()),
+  );
+
+  return [
+    ...new Set(
+      findCollection(response)
+        .map((item) => {
+          if (typeof item === "string" || typeof item === "number") {
+            return String(item).trim();
+          }
+          if (!item || typeof item !== "object") return "";
+
+          const record = item as Record<string, unknown>;
+          const value =
+            candidateKeys
+              .map((key) => record[key])
+              .find((candidate) =>
+                ["string", "number"].includes(typeof candidate),
+              ) ??
+            Object.entries(record).find(
+              ([key, candidate]) =>
+                normalizedKeys.has(
+                  key.replace(/[^a-z0-9]/gi, "").toLowerCase(),
+                ) && ["string", "number"].includes(typeof candidate),
+            )?.[1];
+
+          return value == null ? "" : String(value).trim();
+        })
+        .filter(Boolean),
+    ),
+  ].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+};
+
+const getMasterDataIdMap = (
+  response: unknown,
+  labelKeys: string[],
+  idKeys: string[],
+): Record<string, string> => {
+  const findCollection = (value: unknown, depth = 0): unknown[] => {
+    if (Array.isArray(value)) return value;
+    if (!value || typeof value !== "object" || depth > 4) return [];
+    for (const nestedValue of Object.values(
+      value as Record<string, unknown>,
+    )) {
+      const collection = findCollection(nestedValue, depth + 1);
+      if (collection.length) return collection;
+    }
+    return [];
+  };
+  const getValue = (record: Record<string, unknown>, keys: string[]) => {
+    const normalizedKeys = new Set(
+      keys.map((key) => key.replace(/[^a-z0-9]/gi, "").toLowerCase()),
+    );
+    return (
+      keys.map((key) => record[key]).find((value) => value != null) ??
+      Object.entries(record).find(
+        ([key, value]) =>
+          normalizedKeys.has(
+            key.replace(/[^a-z0-9]/gi, "").toLowerCase(),
+          ) && value != null,
+      )?.[1]
+    );
+  };
+
+  return Object.fromEntries(
+    findCollection(response)
+      .map((item) => {
+        if (!item || typeof item !== "object") return ["", ""];
+        const record = item as Record<string, unknown>;
+        return [
+          String(getValue(record, labelKeys) ?? "").trim(),
+          String(getValue(record, idKeys) ?? "").trim(),
+        ];
+      })
+      .filter(([label, id]) => label && id),
+  );
+};
+
+const getEnrollmentStatus = (record: EmployeeRecord) => {
+  const value = getStringValue(record, [
+    "enrol_status",
+    "enroll_status",
+    "enrolled_status",
+    "enrollment_status",
+    "enrol_status_id",
+  ]);
+
+  if (value === "3") return "ACS Enrolled";
+  if (value === "4") return "Credential Issued";
+  return value;
 };
 
 const getBase64ImageSrc = (value: string) => {
@@ -250,6 +411,7 @@ const normalizeEmployee = (
       facultyId === "--"
         ? `FAC${String(index + 1).padStart(5, "0")}`
         : facultyId,
+    netid: getStringValue(record, ["netid", "net_id"]),
     emp_ref_id: getStringValue(record, ["emp_ref_id", "employee_ref_id"]),
     first_name: firstName || "--",
     last_name: lastName || "--",
@@ -260,6 +422,7 @@ const normalizeEmployee = (
       "institution",
       "institution_name",
     ]),
+    enrolled_status: getEnrollmentStatus(record),
     univ_id: getStringValue(record, ["univ_id", "university_id"]),
     dept_id: getStringValue(record, ["dept_id", "department_id"]),
     department: getStringValue(record, [
@@ -438,6 +601,12 @@ const AdminFacultyInfo = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const client = new ApiClient();
+  const [restoredCache] = useState(() => {
+    const cachedState = facultyInfoNavigationCache;
+    facultyInfoNavigationCache = undefined;
+    return cachedState;
+  });
+  const skipRestoredFetchRef = useRef(Boolean(restoredCache));
   const search = searchParams.get("facultySearch") ?? "";
   const hiddenColumns = new Set(
     (searchParams.get("hiddenFacultyColumns") ?? "").split(",").filter(Boolean),
@@ -451,7 +620,6 @@ const AdminFacultyInfo = () => {
     email: "220px",
     phoneNumber: "160px",
     designation: "180px",
-    status: "120px",
     action: "150px",
   };
   const minimumColumnWidths: Record<string, number> = {
@@ -461,7 +629,6 @@ const AdminFacultyInfo = () => {
     email: 220,
     phoneNumber: 160,
     designation: 180,
-    status: 120,
     action: 150,
   };
   const visibleColumnKeys = Object.keys(columnWidths).filter(
@@ -486,61 +653,75 @@ const AdminFacultyInfo = () => {
 
   const [selectedRow, setSelectedRow] = useState<FacultyData | null>(null);
   const [digitalRow, setDigitalRow] = useState<FacultyData | null>(null);
-  const [facultyRows, setFacultyRows] = useState<FacultyData[]>([]);
+  const [facultyRows, setFacultyRows] = useState<FacultyData[]>(
+    restoredCache?.facultyRows ?? [],
+  );
   const [isLoadingFaculty, setIsLoadingFaculty] = useState(false);
   const [facultyError, setFacultyError] = useState<string | null>(null);
   const [openActionRowId, setOpenActionRowId] = useState<string | null>(null);
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [jumpPage, setJumpPage] = useState("1");
-  const [pageSize, setPageSize] = useState(10);
+  const [totalCount, setTotalCount] = useState(restoredCache?.totalCount ?? 0);
+  const [serverTotalPages, setServerTotalPages] = useState(
+    restoredCache?.serverTotalPages ?? 1,
+  );
+  const [currentPage, setCurrentPage] = useState(
+    restoredCache?.currentPage ?? 1,
+  );
+  const [jumpPage, setJumpPage] = useState(restoredCache?.jumpPage ?? "1");
+  const [pageSize, setPageSize] = useState(restoredCache?.pageSize ?? 10);
   const [selectedFilters, setSelectedFilters] = useState<
     Record<FilterKey, string[]>
-  >({
-    department: [],
-  });
+  >(
+    restoredCache?.selectedFilters ?? {
+      institution: [],
+      department: [],
+      enrolled_status: [],
+    },
+  );
   const [draftFilters, setDraftFilters] = useState(selectedFilters);
-
-  const filters = useMemo(
-    () => ({
-      department: [...new Set(facultyRows.map((row) => row.department))],
-    }),
-    [facultyRows],
+  const [filters, setFilters] = useState<FacultyFilterState>(
+    restoredCache?.filters ?? {
+      institution: [],
+      department: [],
+      enrolled_status: ["All", "ACS Enrolled", "Credential Issued"],
+    },
+  );
+  const [filterIds, setFilterIds] = useState<FacultyFilterIdState>(
+    restoredCache?.filterIds ?? {
+      institution: {},
+      department: {},
+      enrolled_status: {
+        All: "0",
+        "ACS Enrolled": "3",
+        "Credential Issued": "4",
+      },
+    },
+  );
+  const apiSearchText = search.trim();
+  const selectedFilterIds = {
+    int_id: selectedFilters.institution
+      .map((label) => filterIds.institution[label])
+      .filter(Boolean)
+      .join(","),
+    degree_id: selectedFilters.department
+      .map((label) => filterIds.department[label])
+      .filter(Boolean)
+      .join(","),
+    enrol_status_id: selectedFilters.enrolled_status
+      .map((label) => filterIds.enrolled_status[label])
+      .filter(Boolean)
+      .join(","),
+  };
+  const apiFilterSignature = JSON.stringify(selectedFilterIds);
+  const previousApiSearchText = useRef(
+    `${apiSearchText}|${apiFilterSignature}`,
   );
 
-  const filteredFaculty = useMemo(() => {
-    const query = search.trim().toLowerCase();
-
-    return facultyRows.filter((faculty) => {
-      const matchesSearch =
-        !query ||
-        [
-          faculty.faculty_id,
-          faculty.faculty_name,
-          faculty.department,
-          faculty.email,
-          faculty.designation,
-          faculty.phone_number,
-        ]
-          .join(" ")
-          .toLowerCase()
-          .includes(query);
-
-      const matchesFilters =
-        selectedFilters.department.length === 0 ||
-        selectedFilters.department.includes(faculty.department);
-
-      return matchesSearch && matchesFilters;
-    });
-  }, [facultyRows, search, selectedFilters]);
-
-  const totalFaculty = filteredFaculty.length;
-  const totalPages = Math.max(1, Math.ceil(totalFaculty / pageSize));
+  const filteredFaculty = facultyRows;
+  const totalFaculty = totalCount;
+  const totalPages = Math.max(1, serverTotalPages);
   const startIndex = totalFaculty ? (currentPage - 1) * pageSize : 0;
-  const visibleFaculty = filteredFaculty.slice(
-    startIndex,
-    startIndex + pageSize,
-  );
+  const visibleFaculty = filteredFaculty;
   const rangeStart = visibleFaculty.length ? startIndex + 1 : 0;
   const rangeEnd = visibleFaculty.length
     ? Math.min(startIndex + visibleFaculty.length, totalFaculty)
@@ -573,7 +754,22 @@ const AdminFacultyInfo = () => {
       faculty.faculty_name,
     )}&facultyDepartment=${encodeURIComponent(faculty.department || "--")}`;
 
+  const preserveFacultyInfoState = () => {
+    facultyInfoNavigationCache = {
+      facultyRows,
+      totalCount,
+      currentPage,
+      jumpPage,
+      serverTotalPages,
+      pageSize,
+      filters,
+      selectedFilters,
+      filterIds,
+    };
+  };
+
   const openFacultyAttendance = (faculty: FacultyData) => {
+    preserveFacultyInfoState();
     setOpenActionRowId(null);
     setSelectedRow(null);
     setDigitalRow(null);
@@ -581,10 +777,12 @@ const AdminFacultyInfo = () => {
       `/admin/dashboard/facultyInfo/attendance?${getFacultyRouteParams(
         faculty,
       )}`,
+      { state: { fromFacultyInfo: true } },
     );
   };
 
   const openFacultyTimetable = (faculty: FacultyData) => {
+    preserveFacultyInfoState();
     setOpenActionRowId(null);
     setSelectedRow(null);
     setDigitalRow(null);
@@ -592,6 +790,7 @@ const AdminFacultyInfo = () => {
       `/admin/dashboard/facultyInfo/timetable?${getFacultyRouteParams(
         faculty,
       )}`,
+      { state: { fromFacultyInfo: true } },
     );
   };
 
@@ -609,49 +808,177 @@ const AdminFacultyInfo = () => {
   };
 
   useEffect(() => {
+    if (!isAuthReady || !token) {
+      setIsLoadingFaculty(!isAuthReady);
+      return;
+    }
+
+    if (skipRestoredFetchRef.current) {
+      skipRestoredFetchRef.current = false;
+      return;
+    }
+
+    const requestSignature = `${apiSearchText}|${apiFilterSignature}`;
+    if (
+      previousApiSearchText.current !== requestSignature &&
+      currentPage !== 1
+    ) {
+      previousApiSearchText.current = requestSignature;
+      setCurrentPage(1);
+      return;
+    }
+
     let isMounted = true;
-
+    previousApiSearchText.current = requestSignature;
     const getFacultyInfo = async () => {
-      if (!isAuthReady || !token) {
-        setIsLoadingFaculty(!isAuthReady);
-        return;
-      }
-
       try {
         setIsLoadingFaculty(true);
         setFacultyError(null);
-        const response = await client.getMethod("employee", token);
+        const params = new URLSearchParams({
+          search_text: apiSearchText,
+          page_no: String(currentPage),
+          record_count: String(pageSize),
+        });
+        Object.entries(selectedFilterIds).forEach(([key, value]) => {
+          if (value) params.set(key, value);
+        });
+        const response = await client.getMethod(
+          `employee?${params.toString()}`,
+          token,
+        );
         const employees = findEmployeeCollection(response);
         const normalized = employees.map((employee, index) =>
           normalizeEmployee(employee, index),
         );
+        const responseTotal = getResponseNumber(
+          response,
+          ["total_count", "totalCount"],
+          normalized.length,
+        );
 
         if (isMounted) {
           setFacultyRows(normalized);
+          setTotalCount(responseTotal);
+          setServerTotalPages(
+            getResponseNumber(
+              response,
+              ["total_pages", "totalPages"],
+              Math.max(1, Math.ceil(responseTotal / pageSize)),
+            ),
+          );
         }
       } catch (error) {
         console.error("Failed to load employee data:", error);
         if (isMounted) {
           setFacultyRows([]);
+          setTotalCount(0);
+          setServerTotalPages(1);
           setFacultyError("Unable to load faculty data");
         }
       } finally {
-        if (isMounted) {
-          setIsLoadingFaculty(false);
-        }
+        if (isMounted) setIsLoadingFaculty(false);
       }
     };
 
     getFacultyInfo();
-
     return () => {
       isMounted = false;
     };
-  }, [isAuthReady, token]);
+  }, [
+    isAuthReady,
+    token,
+    currentPage,
+    pageSize,
+    apiSearchText,
+    apiFilterSignature,
+  ]);
 
   useEffect(() => {
-    setCurrentPage(1);
-  }, [search, selectedFilters, pageSize, facultyRows]);
+    if (!token) return;
+
+    let isMounted = true;
+    const getFilterOptions = async () => {
+      try {
+        const [institutionResponse, departmentResponse] = await Promise.all([
+          client.getMethod("institution", token),
+          client.getMethod("degree", token),
+        ]);
+
+        if (!isMounted) return;
+        setFilters({
+          institution: getMasterDataOptions(institutionResponse, [
+            "institution_name",
+            "institutionName",
+            "institution_master_name",
+            "institutionMasterName",
+            "inst_name",
+            "college_name",
+            "institution",
+            "campus",
+            "name",
+            "label",
+          ]),
+          department: getMasterDataOptions(departmentResponse, [
+            "deg_name",
+            "degree_name",
+            "degreeName",
+            "degree",
+            "department_name",
+            "departmentName",
+            "department",
+            "name",
+            "label",
+          ]),
+          enrolled_status: ["All", "ACS Enrolled", "Credential Issued"],
+        });
+        setFilterIds({
+          institution: getMasterDataIdMap(
+            institutionResponse,
+            [
+              "institution_name",
+              "institutionName",
+              "institution_master_name",
+              "institutionMasterName",
+              "inst_name",
+              "college_name",
+              "institution",
+              "campus",
+              "name",
+              "label",
+            ],
+            ["institution_id", "institutionId", "inst_id", "campus_id", "id"],
+          ),
+          department: getMasterDataIdMap(
+            departmentResponse,
+            [
+              "deg_name",
+              "degree_name",
+              "degreeName",
+              "degree",
+              "department_name",
+              "departmentName",
+              "department",
+              "name",
+              "label",
+            ],
+            ["deg_id", "degree_id", "degreeId", "department_id", "id"],
+          ),
+          enrolled_status: {
+            All: "0",
+            "ACS Enrolled": "3",
+            "Credential Issued": "4",
+          },
+        });
+      } catch (error) {
+        console.error("Failed to load faculty filter options:", error);
+      }
+    };
+
+    getFilterOptions();
+    return () => {
+      isMounted = false;
+    };
+  }, [token]);
 
   useEffect(() => {
     setJumpPage(String(currentPage));
@@ -660,7 +987,9 @@ const AdminFacultyInfo = () => {
   useEffect(() => {
     const openFilter = () => {
       setDraftFilters({
+        institution: [...selectedFilters.institution],
         department: [...selectedFilters.department],
+        enrolled_status: [...selectedFilters.enrolled_status],
       });
       setIsFilterDrawerOpen(true);
     };
@@ -750,9 +1079,6 @@ const AdminFacultyInfo = () => {
                 {isColumnVisible("designation") && (
                   <span className="min-w-0 truncate">Designation</span>
                 )}
-                {isColumnVisible("status") && (
-                  <span className="min-w-0 truncate">Status</span>
-                )}
                 {isColumnVisible("action") && (
                   <span className="min-w-0 truncate">Action</span>
                 )}
@@ -836,14 +1162,6 @@ const AdminFacultyInfo = () => {
                           {faculty.designation || "--"}
                         </span>
                       )}
-                      {isColumnVisible("status") && (
-                        <span>
-                          <span className="inline-flex h-[25px] items-center gap-1.5 rounded-full bg-[#DFF8ED] px-2.5 text-[11px] font-semibold text-[#00956B]">
-                            <span className="h-[6px] w-[6px] rounded-full bg-[#00956B]" />
-                            {faculty.status}
-                          </span>
-                        </span>
-                      )}
                       {isColumnVisible("action") && (
                         <span className="flex h-[40px] items-center">
                           <Popover
@@ -861,16 +1179,16 @@ const AdminFacultyInfo = () => {
                               <div className="flex min-w-[160px] flex-col p-1">
                                 <button
                                   type="button"
-                                  onClick={() => openFacultyAttendance(faculty)}
+                                  onClick={() => openDrawer(faculty)}
                                   className="flex h-[34px] w-full items-center gap-2 border-b border-[#E2E4EA] px-2 text-left text-[12px] text-[#202124] hover:bg-[#EDF4FF]"
-                                  aria-label={`View attendance for ${faculty.faculty_name}`}
+                                  aria-label={`Open profile for ${faculty.faculty_name}`}
                                 >
-                                  <UserCheck
+                                  <PanelRightOpen
                                     className="text-[#2459D6]"
                                     size={16}
                                     strokeWidth={2.2}
                                   />
-                                  Faculty attendance
+                                  Profile
                                 </button>
                                 <button
                                   type="button"
@@ -883,20 +1201,20 @@ const AdminFacultyInfo = () => {
                                     size={16}
                                     strokeWidth={2.2}
                                   />
-                                  Faculty timetable
+                                  TimeTable
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => openDrawer(faculty)}
+                                  onClick={() => openFacultyAttendance(faculty)}
                                   className="flex h-[34px] w-full items-center gap-2 px-2 text-left text-[12px] text-[#202124] hover:bg-[#F7F8FB]"
-                                  aria-label={`Open details for ${faculty.faculty_name}`}
+                                  aria-label={`View attendance for ${faculty.faculty_name}`}
                                 >
-                                  <PanelRightOpen
+                                  <UserCheck
                                     className="text-[#111827]"
                                     size={16}
                                     strokeWidth={2.2}
                                   />
-                                  Faculty details
+                                  Attendance
                                 </button>
                               </div>
                             }
@@ -1069,7 +1387,9 @@ const AdminFacultyInfo = () => {
                   disabled={activeFilterCount === 0}
                   onClick={() =>
                     setDraftFilters({
+                      institution: [],
                       department: [],
+                      enrolled_status: [],
                     })
                   }
                   className="h-[28px] rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[11px] font-semibold text-[#D64232] disabled:cursor-not-allowed disabled:opacity-50"
@@ -1089,6 +1409,20 @@ const AdminFacultyInfo = () => {
 
             <div className="filter-section-scroll grid flex-1 auto-rows-min grid-cols-2 gap-x-2.5 gap-y-3 overflow-y-auto px-4 py-3.5">
               <FilterSection
+                title="Institution"
+                options={filters.institution}
+                selected={draftFilters.institution}
+                onChange={(value) =>
+                  setDraftFilters((prev) => ({
+                    ...prev,
+                    institution: prev.institution.includes(value)
+                      ? prev.institution.filter((item) => item !== value)
+                      : [...prev.institution, value],
+                  }))
+                }
+              />
+
+              <FilterSection
                 title="Department"
                 options={filters.department}
                 selected={draftFilters.department}
@@ -1098,6 +1432,20 @@ const AdminFacultyInfo = () => {
                     department: prev.department.includes(value)
                       ? prev.department.filter((item) => item !== value)
                       : [...prev.department, value],
+                  }))
+                }
+              />
+
+              <FilterSection
+                title="Enroll Status"
+                options={filters.enrolled_status}
+                selected={draftFilters.enrolled_status}
+                onChange={(value) =>
+                  setDraftFilters((prev) => ({
+                    ...prev,
+                    enrolled_status: prev.enrolled_status.includes(value)
+                      ? []
+                      : [value],
                   }))
                 }
               />
@@ -1115,7 +1463,9 @@ const AdminFacultyInfo = () => {
                 type="button"
                 onClick={() => {
                   setSelectedFilters({
+                    institution: [...draftFilters.institution],
                     department: [...draftFilters.department],
+                    enrolled_status: [...draftFilters.enrolled_status],
                   });
                   setIsFilterDrawerOpen(false);
                 }}
@@ -1177,14 +1527,12 @@ const AdminFacultyInfo = () => {
 
               <div className="mt-5 space-y-0">
                 {[
-                  ["Faculty ID", selectedRow.faculty_id],
+                  ["Faculty ID", selectedRow.netid],
                   ["Employee Ref ID", selectedRow.emp_ref_id],
                   ["First Name", selectedRow.first_name],
                   ["Last Name", selectedRow.last_name],
                   ["Employee Name", selectedRow.faculty_name],
                   ["Institution", selectedRow.institution],
-                  ["University ID", selectedRow.univ_id],
-                  ["Department ID", selectedRow.dept_id],
                   ["Department", selectedRow.department],
                   ["Designation", selectedRow.designation],
                   ["Gender", selectedRow.gender],

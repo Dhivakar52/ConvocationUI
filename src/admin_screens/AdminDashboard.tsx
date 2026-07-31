@@ -188,16 +188,16 @@ const buildingOptions = [
 
 const highlightCards = [
   {
-    label: "Pending Enrolment Departments",
-    value: "3",
+    label: "Enrollment Pending ",
+    value: "3 Depts",
     change: "1",
     color: "#F97316",
     bg: "bg-[#FFF7ED]",
     icon: <Building2 size={21} />,
   },
   {
-    label: "Pending Credential Departments",
-    value: "2",
+    label: "Credential Pending ",
+    value: "2 Depts",
     change: "1",
     color: "#6F35D8",
     bg: "bg-[#F3EAFE]",
@@ -227,11 +227,11 @@ const todayHighlights = [
     icon: <UserRound size={19} />,
   },
   {
-    label: "Staff Present",
+    label: "Faculty Present",
     value: "486",
     change: "2.8%",
     percent: 96,
-    caption: "of total staff",
+    caption: "of enrolled faculty",
     color: "#16A34A",
     bg: "bg-[#EAF8F0]",
     icon: <ShieldCheck size={19} />,
@@ -347,7 +347,7 @@ const AdminDashboard = () => {
       <section className="grid grid-cols-1 gap-3 xl:grid-cols-12">
         <article className={`${dashboardCardClass} xl:col-span-4`}>
           <CardHeader
-            title="Registration Progress"
+            title="Student Registration"
             action={
               <button className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2459D6]">
                 View Details <ArrowUpRight size={13} />
@@ -400,10 +400,10 @@ const AdminDashboard = () => {
 
         <article className={`${dashboardCardClass} xl:col-span-4`}>
           <CardHeader
-            title="Attendance Summary"
+            title="Student Attendance "
             action={
               <PeriodTabs
-                options={["Today", "Week"]}
+                options={["Today"]}
                 value={summaryPeriod}
                 onChange={setSummaryPeriod}
               />
@@ -463,7 +463,7 @@ const AdminDashboard = () => {
 
         <article className={`${dashboardCardClass} xl:col-span-4`}>
           <CardHeader
-            title="Monthly Attendance"
+            title="Student Monthly Attendance"
             action={
               <button className="border-b-2 border-[#2459D6] pb-1 text-[11px] font-semibold text-[#2459D6]">
                 Month
@@ -534,10 +534,10 @@ const AdminDashboard = () => {
 
         <article className={`${dashboardCardClass} xl:col-span-4`}>
           <CardHeader
-            title="Weekly Attendance"
+            title="Student Weekly Attendance"
             action={
               <PeriodTabs
-                options={["Today", "Week", "Month"]}
+                options={["Week"]}
                 value={weeklyPeriod}
                 onChange={setWeeklyPeriod}
               />
@@ -608,9 +608,24 @@ const AdminDashboard = () => {
           </div>
           <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
             {[
-              ["Average Attendance", "89%", <CalendarDays size={16} />, "#2459D6"],
-              ["Highest Day", "Wednesday (95%)", <ArrowUp size={16} />, "#00956B"],
-              ["Lowest Day", "Friday (82%)", <ArrowDown size={16} />, "#D92D20"],
+              [
+                "Average Attendance",
+                "89%",
+                <CalendarDays size={16} />,
+                "#2459D6",
+              ],
+              [
+                "Highest Day",
+                "Wednesday (95%)",
+                <ArrowUp size={16} />,
+                "#00956B",
+              ],
+              [
+                "Lowest Day",
+                "Friday (82%)",
+                <ArrowDown size={16} />,
+                "#D92D20",
+              ],
             ].map(([label, value, icon, color]) => (
               <div
                 key={String(label)}
@@ -640,7 +655,7 @@ const AdminDashboard = () => {
             title="Faculty Attendance"
             action={
               <PeriodTabs
-                options={["Today", "Week"]}
+                options={["Today"]}
                 value={distributionPeriod}
                 onChange={setDistributionPeriod}
               />
@@ -678,13 +693,13 @@ const AdminDashboard = () => {
             action={
               <div className="flex items-center gap-2">
                 <PeriodTabs
-                  options={["Today", "Week"]}
+                  options={["Today"]}
                   value={departmentPeriod}
                   onChange={setDepartmentPeriod}
                 />
-                <button className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2459D6]">
+                {/* <button className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2459D6]">
                   View All <ArrowUpRight size={13} />
-                </button>
+                </button> */}
               </div>
             }
           />
@@ -701,7 +716,9 @@ const AdminDashboard = () => {
                   key={String(name)}
                   className="grid min-h-[27px] grid-cols-[28px_1.5fr_1.2fr_40px] items-center gap-2 text-[11px]"
                 >
-                  <span className="font-semibold text-[#697386]">{index + 1}</span>
+                  <span className="font-semibold text-[#697386]">
+                    {index + 1}
+                  </span>
                   <span className="truncate font-semibold text-[#3A4050]">
                     {name}
                   </span>
@@ -771,7 +788,8 @@ const AdminDashboard = () => {
           </div>
           <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[9px] font-semibold text-[#697386]">
             <span className="inline-flex items-center gap-1">
-              <i className="h-2 w-2 rounded-full bg-[#00956B]" /> Attendance Started
+              <i className="h-2 w-2 rounded-full bg-[#00956B]" /> Attendance
+              Started
             </span>
             <span className="inline-flex items-center gap-1">
               <i className="h-2 w-2 rounded-full bg-[#A0AEC0]" /> Waiting
@@ -905,7 +923,7 @@ const AdminDashboard = () => {
           <div className="mt-2 flex items-center justify-between rounded-[7px] bg-[#F3F7FF] px-2.5 py-1.5 text-[9px] font-semibold text-[#697386]">
             <span className="inline-flex items-center gap-1.5">
               <Clock3 size={11} />
-              Last updated: 10 May 2024, 09:30 AM
+              Last updated: 27 Jul 2026, 09:30 AM
             </span>
             <span className="inline-flex items-center gap-1.5 text-[#2459D6]">
               <RefreshCw size={11} />

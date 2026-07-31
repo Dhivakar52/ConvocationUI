@@ -30,6 +30,7 @@ import FacultyAttendanceScreen from "../faculty_screens/FacultyAttendanceScreen"
 import DataStructureScreen from "../faculty_screens/DataStructureScreen";
 import { TableOutlined } from "@ant-design/icons";
 import WeeklyAttendance from "../faculty_screens/WeeklyAttendance";
+import FacultyInfoScreen from "../faculty_screens/FacultyInfoScreen";
 import AdminConvocationLog from "../admin_screens/AdminConvocationLog";
 import AdminEnrolmentIdvs from "../admin_screens/AdminEnrolmentIdvs";
 import { RxDashboard } from "react-icons/rx";
@@ -55,13 +56,13 @@ const realm_id = (type: "old" | "new") => {
   }
 };
 
-const IDV_AUTH_URL = `https://idv-authserver.dev-quantum.necdp.com/realms/${realm_id("new")}/protocol/openid-connect/auth`;
+const IDV_AUTH_URL = `https://idv-authserver.dev-quantum.necdp.com/realms/${realm_id("old")}/protocol/openid-connect/auth`;
 
 const IdvRedirect: React.FC<{ loginHint?: string }> = ({ loginHint }) => {
   useEffect(() => {
     if (!loginHint) return;
 
-    const baseRedirectUrl = redirect_url({ type: "new" });
+    const baseRedirectUrl = redirect_url({ type: "old" });
     const client_id = (type: "old" | "new") => {
       switch (type) {
         case "old":
@@ -72,7 +73,7 @@ const IdvRedirect: React.FC<{ loginHint?: string }> = ({ loginHint }) => {
           return "srmtnt";
       }
     };
-    const redirectUrl = `${IDV_AUTH_URL}?client_id=${client_id("new")}&redirect_uri=${baseRedirectUrl}&response_type=code&scope=openid%20profile%20id_verification&state=${uuidv4()}&nonce=${uuidv1()}&login_hint=${loginHint}`;
+    const redirectUrl = `${IDV_AUTH_URL}?client_id=${client_id("old")}&redirect_uri=${baseRedirectUrl}&response_type=code&scope=openid%20profile%20id_verification&state=${uuidv4()}&nonce=${uuidv1()}&login_hint=${loginHint}`;
 
     window.location.href = redirectUrl;
   }, [loginHint]);
@@ -379,18 +380,29 @@ const RootRouter: React.FC = () => {
   const side_nav_data_for_faculty: T_SIDENAV[] = [
     {
       icon: (isActive) => (
+        <UserIcon
+          color={COLOR.white}
+          opacity={isActive ? 1 : 0.4}
+          height={20}
+        />
+      ),
+      onClick: () => {},
+      title: "Faculty Dashboard",
+      path: "/faculty/dashboard",
+    },
+    {
+      icon: (isActive) => (
         <>
           <SlCalender
             color={COLOR.white}
             opacity={isActive ? 1 : 0.4}
             height={20}
-            style={{ marginLeft: "-2px" }}
           />
         </>
       ),
       onClick: () => {},
       title: "Faculty Timetable",
-      path: "/faculty/dashboard",
+      path: "/faculty/dashboard/timetable",
     },
     {
       icon: (isActive) => (
@@ -527,7 +539,9 @@ const RootRouter: React.FC = () => {
                 <DashboardScreen side_nav_data={side_nav_data_for_faculty} />
               }
             >
-              <Route index element={<FacultyAttendanceScreen />} />
+              <Route index element={<FacultyInfoScreen />} />
+              <Route path="faculty-info" element={<FacultyInfoScreen />} />
+              <Route path="timetable" element={<FacultyAttendanceScreen />} />
               <Route path="attendance" element={<AttendanceScreen />} />
               <Route path="data-structure" element={<DataStructureScreen />} />
               <Route path="weekly-attendance" element={<WeeklyAttendance />} />

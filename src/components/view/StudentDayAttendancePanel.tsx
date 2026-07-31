@@ -61,6 +61,9 @@ const StudentDayAttendancePanel = ({
   if (isLoading) return <Loader />;
 
   const summary = attendanceData?.date_range_summary;
+  const totalDuration = String(
+    summary?.total_spent_duration || "0h 0m",
+  ).replace(/(\d+h)\s*(?=\d+m)/i, "$1 ");
   const attendanceRows: AttendanceRow[] =
     attendanceData?.per_date?.flatMap((dayItem) => {
       const day = dayItem as AttendanceDay;
@@ -133,9 +136,7 @@ const StudentDayAttendancePanel = ({
     },
     {
       label: "Total Duration",
-      value: summary?.total_spent_duration?.length
-        ? summary.total_spent_duration
-        : "0h 0m",
+      value: totalDuration,
       border: "border-t-[#059669]", // Changed to emerald/green
       text: "text-[#065f46]", // Changed to emerald dark
       iconBg: "bg-[#ecfdf5]", // Changed to emerald light background

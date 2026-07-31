@@ -52,7 +52,7 @@ const StudentInfoView = () => {
 
     try {
       const res = await client.getMethod(
-        `studentdetailwithcredentialbyid/${authState?.authSlice?.student_id?.toString()}`,
+        `studentdetailwithcredential?student_id=${authState?.authSlice?.student_id?.toString()}`,
         authState?.authSlice?.token,
       );
 

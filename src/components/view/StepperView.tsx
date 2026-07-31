@@ -27,6 +27,7 @@ const StepperView: React.FC<StepperViewProps> = ({
           <NavLink
             to={""}
             end
+            style={{ display: "none" }}
             className={({ isActive }) => {
               const baseClasses = `flex justify-center items-center gap-4 cursor-pointer text-gray-400 ${tagStyle || ""}`;
               const baseClassesActive = `flex justify-center items-center gap-4 cursor-pointer ${tagStyle || ""}`;

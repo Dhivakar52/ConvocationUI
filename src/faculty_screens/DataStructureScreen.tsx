@@ -813,11 +813,13 @@ const DataStructureScreen: React.FC<{
   // ];
 
   return (
-    <div className="p-6 bg-gray-50 min-h-screen">
+    <div
+      className={`${AtType === "weekly" ? "p-1.5" : "p-2"} min-h-screen bg-gray-50`}
+    >
       {/* Header */}
       {AtType === "class" && (
-        <div className="mb-4 flex items-center justify-end">
-          <section className="grid grid-cols-4 gap-3 w-[55%]">
+        <div className="mb-2 flex items-center justify-end">
+          <section className="grid w-[55%] grid-cols-4 gap-2">
             {/* Course Dropdown */}
             <div className="flex flex-col gap-1">
               <label className="text-xs font-medium text-gray-500">
@@ -904,52 +906,52 @@ const DataStructureScreen: React.FC<{
 
       {/* Stats */}
       <div
-        className={`grid ${AtType === "class" ? "grid-cols-[1fr_1fr_1fr_1fr_1fr]" : "grid-cols-[1fr_1fr_1fr_1fr]"} gap-4 mb-4`}
+        className={`grid ${AtType === "class" ? "grid-cols-[1fr_1fr_1fr_1fr_1fr] gap-4 mb-4" : "grid-cols-[1fr_1fr_1fr_1fr] gap-2 mb-2"}`}
       >
-        <div className="bg-white p-2 rounded-lg shadow flex justify-center gap-4 items-center">
-          <img src={total} className="h-11 w-11 rounded-md p-1 bg-green-50" />
+        <div className={`bg-white rounded-lg shadow flex justify-center items-center ${AtType === "weekly" ? "p-1.5 gap-2" : "p-2 gap-4"}`}>
+          <img src={total} className={`${AtType === "weekly" ? "h-8 w-8" : "h-11 w-11"} rounded-md p-1 bg-green-50`} />
           <section>
-            <p className="text-green-600 text-xl font-bold text-center">
+            <p className={`${AtType === "weekly" ? "text-base" : "text-xl"} text-green-600 font-bold text-center`}>
               {AtType === "class"
                 ? (summary?.total_students ?? "0")
                 : (weeklySummary?.total_periods ?? "0")}
             </p>
-            <p className="text-gray-500 text-sm">
+            <p className={`${AtType === "weekly" ? "text-[11px]" : "text-sm"} text-gray-500`}>
               {AtType === "class" ? "Total Student" : "Total Periods"}
             </p>
           </section>
         </div>
-        <div className="bg-white p-2 rounded-lg shadow flex justify-center gap-4 items-center">
-          <img src={present} className="h-11 w-11 rounded-md p-1 bg-blue-50" />
+        <div className={`bg-white rounded-lg shadow flex justify-center items-center ${AtType === "weekly" ? "p-1.5 gap-2" : "p-2 gap-4"}`}>
+          <img src={present} className={`${AtType === "weekly" ? "h-8 w-8" : "h-11 w-11"} rounded-md p-1 bg-blue-50`} />
           <section>
-            <p className="text-blue-600 text-xl font-bold text-center ">
+            <p className={`${AtType === "weekly" ? "text-base" : "text-xl"} text-blue-600 font-bold text-center`}>
               {AtType === "class"
                 ? (summary?.total_present ?? "0")
                 : (weeklySummary?.total_present ?? "0")}
             </p>
-            <p className="text-gray-500 text-sm">Present</p>
+            <p className={`${AtType === "weekly" ? "text-[11px]" : "text-sm"} text-gray-500`}>Present</p>
           </section>
         </div>
-        <div className="bg-white p-2 rounded-lg shadow  flex justify-center gap-4 items-center">
-          <img src={late} className="h-11 w-11 rounded-md p-1 bg-orange-100" />
+        <div className={`bg-white rounded-lg shadow flex justify-center items-center ${AtType === "weekly" ? "p-1.5 gap-2" : "p-2 gap-4"}`}>
+          <img src={late} className={`${AtType === "weekly" ? "h-8 w-8" : "h-11 w-11"} rounded-md p-1 bg-orange-100`} />
           <section>
-            <p className="text-yellow-600 text-xl font-bold text-center">
+            <p className={`${AtType === "weekly" ? "text-base" : "text-xl"} text-yellow-600 font-bold text-center`}>
               {AtType === "class"
                 ? (summary?.total_late ?? "0")
                 : (weeklySummary?.total_late ?? "0")}
             </p>
-            <p className="text-gray-500 text-sm">Late Present</p>
+            <p className={`${AtType === "weekly" ? "text-[11px]" : "text-sm"} text-gray-500`}>Late Present</p>
           </section>
         </div>
-        <div className="bg-white p-2 rounded-lg shadow  flex justify-center gap-4 items-center">
-          <img src={absent} className="h-11 w-11 rounded-md p-1 bg-red-50" />
+        <div className={`bg-white rounded-lg shadow flex justify-center items-center ${AtType === "weekly" ? "p-1.5 gap-2" : "p-2 gap-4"}`}>
+          <img src={absent} className={`${AtType === "weekly" ? "h-8 w-8" : "h-11 w-11"} rounded-md p-1 bg-red-50`} />
           <section>
-            <p className="text-red-500 text-xl font-bold text-center ">
+            <p className={`${AtType === "weekly" ? "text-base" : "text-xl"} text-red-500 font-bold text-center`}>
               {AtType === "class"
                 ? (summary?.total_absent ?? "0")
                 : (weeklySummary?.total_absent ?? "0")}
             </p>
-            <p className="text-gray-500 text-sm">Absent</p>
+            <p className={`${AtType === "weekly" ? "text-[11px]" : "text-sm"} text-gray-500`}>Absent</p>
           </section>
         </div>
         {AtType === "class" && (
