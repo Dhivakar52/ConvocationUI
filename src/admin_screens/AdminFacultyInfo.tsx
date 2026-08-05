@@ -224,9 +224,7 @@ const getMasterDataIdMap = (
   const findCollection = (value: unknown, depth = 0): unknown[] => {
     if (Array.isArray(value)) return value;
     if (!value || typeof value !== "object" || depth > 4) return [];
-    for (const nestedValue of Object.values(
-      value as Record<string, unknown>,
-    )) {
+    for (const nestedValue of Object.values(value as Record<string, unknown>)) {
       const collection = findCollection(nestedValue, depth + 1);
       if (collection.length) return collection;
     }
@@ -240,9 +238,8 @@ const getMasterDataIdMap = (
       keys.map((key) => record[key]).find((value) => value != null) ??
       Object.entries(record).find(
         ([key, value]) =>
-          normalizedKeys.has(
-            key.replace(/[^a-z0-9]/gi, "").toLowerCase(),
-          ) && value != null,
+          normalizedKeys.has(key.replace(/[^a-z0-9]/gi, "").toLowerCase()) &&
+          value != null,
       )?.[1]
     );
   };
@@ -1171,9 +1168,7 @@ const AdminFacultyInfo = () => {
                             destroyOnHidden
                             open={openActionRowId === faculty.rowKey}
                             onOpenChange={(open) =>
-                              setOpenActionRowId(
-                                open ? faculty.rowKey : null,
-                              )
+                              setOpenActionRowId(open ? faculty.rowKey : null)
                             }
                             content={
                               <div className="flex min-w-[160px] flex-col p-1">
@@ -1222,9 +1217,7 @@ const AdminFacultyInfo = () => {
                             <button
                               type="button"
                               className="flex h-[32px] w-[38px] items-center justify-center rounded-[6px] border border-[#CCD3E1] bg-white text-[#747782] hover:border-[#2459D6] hover:text-[#2459D6]"
-                              aria-expanded={
-                                openActionRowId === faculty.rowKey
-                              }
+                              aria-expanded={openActionRowId === faculty.rowKey}
                               aria-label={`Show actions for ${faculty.faculty_name}`}
                             >
                               <MoreHorizontal size={22} strokeWidth={2.4} />
@@ -1490,7 +1483,7 @@ const AdminFacultyInfo = () => {
           <aside className="relative z-10 flex h-full w-full max-w-[20vw] min-w-[400px] flex-col bg-white shadow-2xl">
             <div className="flex h-[64px] items-center justify-between border-b border-[#D9DDE5] bg-[#F7F8FB] px-5">
               <h2 className="text-[16px] font-semibold text-[#101218]">
-                Faculty Info
+                Profile
               </h2>
               <button
                 type="button"
@@ -1550,9 +1543,7 @@ const AdminFacultyInfo = () => {
                     <span className="shrink-0 text-[#62666F]">{label}</span>
                     <span
                       className={`max-w-[58%] break-words text-right font-medium ${
-                        label === "Status"
-                          ? "text-[#00956B]"
-                          : "text-[#111318]"
+                        label === "Status" ? "text-[#00956B]" : "text-[#111318]"
                       }`}
                     >
                       {value || "--"}

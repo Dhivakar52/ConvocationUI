@@ -1,4 +1,3 @@
-/* eslint-disable prefer-const */
 import ButtonField from "../field/ButtonField";
 import { Styles } from "../../utils/styles";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -11,12 +10,107 @@ import { useEffect, useState } from "react";
 import { resetUser, setImage } from "../../redux/userSlice";
 import no_pic from "../../assets/images/no_pic.png";
 
+type ExchangeCodeResponse = {
+  photoBase64?: unknown;
+  photoSavedStatus?: unknown;
+  error?: unknown;
+  message?: unknown;
+  statusMessage?: unknown;
+};
+
+const DEFAULT_ERROR_MESSAGE =
+  "Unable to submit your photo. Please try again.";
+
+const getTextValue = (value: unknown) =>
+  typeof value === "string" ? value.trim() : "";
+
+const getResponseErrorMessage = (response?: ExchangeCodeResponse | null) => {
+  const message =
+    getTextValue(response?.message) ||
+    getTextValue(response?.error) ||
+    getTextValue(response?.statusMessage);
+
+  return message || DEFAULT_ERROR_MESSAGE;
+};
+
+const getErrorMessage = (error: unknown) => {
+  if (error instanceof Error) {
+    return error.message || DEFAULT_ERROR_MESSAGE;
+  }
+
+  if (typeof error === "string") {
+    return error || DEFAULT_ERROR_MESSAGE;
+  }
+
+  return DEFAULT_ERROR_MESSAGE;
+};
+
+const getEmbeddedPhotoError = (photoBase64: unknown) => {
+  if (photoBase64 && typeof photoBase64 === "object") {
+    return getResponseErrorMessage(photoBase64 as ExchangeCodeResponse);
+  }
+
+  if (typeof photoBase64 !== "string") {
+    return "";
+  }
+
+  const trimmedPhoto = photoBase64.trim();
+  if (!trimmedPhoto.startsWith("{") && !trimmedPhoto.startsWith("[")) {
+    return "";
+  }
+
+  try {
+    const parsed = JSON.parse(trimmedPhoto);
+    if (parsed && typeof parsed === "object") {
+      return getResponseErrorMessage(parsed as ExchangeCodeResponse);
+    }
+  } catch {
+    return "";
+  }
+
+  return "";
+};
+
+const readExchangePhoto = (response?: ExchangeCodeResponse | null) => {
+  if (!response) {
+    throw new Error("Photo submission failed. No response was received.");
+  }
+
+  const topLevelError =
+    getTextValue(response.error) || getTextValue(response.statusMessage);
+  if (topLevelError) {
+    throw new Error(topLevelError);
+  }
+
+  const embeddedPhotoError = getEmbeddedPhotoError(response.photoBase64);
+  if (embeddedPhotoError) {
+    throw new Error(embeddedPhotoError);
+  }
+
+  if (typeof response.photoBase64 !== "string") {
+    throw new Error("Photo submission failed. The photo data was missing.");
+  }
+
+  const cleanBase64 = response.photoBase64.replace(/\s/g, "");
+  if (!cleanBase64) {
+    throw new Error("Photo submission failed. The photo data was empty.");
+  }
+
+  const photoSavedStatus = Number(response.photoSavedStatus);
+
+  return {
+    cleanBase64,
+    photoSavedStatus: Number.isFinite(photoSavedStatus) ? photoSavedStatus : 0,
+  };
+};
+
 const SuccessView = () => {
   const navigate = useNavigate();
   // const [imageUrl, setImageUrl] = useState<string>("");
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [loading, setLoading] = useState<boolean>(false);
-  const [error_catch, setError] = useState<boolean>(false);
+  const [hasError, setHasError] = useState<boolean>(false);
+  const [errorMessage, setErrorMessage] =
+    useState<string>(DEFAULT_ERROR_MESSAGE);
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [_, setPhotoStatus] = useState<number>(0);
   const { authSlice } = useSelector((state: RootState) => state);
@@ -50,11 +144,12 @@ const SuccessView = () => {
   const onPageInit = async () => {
     if (!code) return;
     setLoading(true);
+    setHasError(false);
+    setErrorMessage(DEFAULT_ERROR_MESSAGE);
     const payload = {
       code: code,
       redirectURL: baseRedirectUrl,
-      // eslint-disable-next-line no-constant-binary-expression
-      studentId: Number(authSlice?.student_id) ?? 0,
+      studentId: Number(authSlice?.student_id || 0),
       facultyId: 0,
       referenceId: authSlice?.ref_id,
       firstName: authSlice?.first_name,
@@ -64,13 +159,6 @@ const SuccessView = () => {
       dataset_name: authSlice?.dataset_name,
     };
 
-    let payload_enroll = {
-      student_id: authSlice?.student_id ?? "",
-      enrol_status_id: 1,
-      status_remarks: "test",
-      status_response: "test",
-      submitted_by: authSlice?.student_id ?? "",
-    };
     try {
       const response = await client.postMethod(
         "exchangecode",
@@ -78,38 +166,31 @@ const SuccessView = () => {
         authSlice.token,
       );
       console.log(response, "exchangecode-----");
-      const error_parse = JSON.parse(response?.photoBase64);
-      if (typeof error_parse === "object") {
-        return setError(true);
-      }
 
-      if (response) {
-        // Clean the base64 string by removing all whitespace and line breaks
-        const cleanBase64 = response?.photoBase64?.replace(/\s/g, "");
-        // setImageUrl(`data:image/jpeg;base64,${cleanBase64}`);
-        // eslint-disable-next-line no-constant-binary-expression
-        setPhotoStatus(Number(response?.photoSavedStatus) ?? 0);
-        dispatch(setImage(cleanBase64));
-        if (Number(response?.photoSavedStatus) === 1) {
-          // eslint-disable-next-line @typescript-eslint/no-unused-vars
-          payload_enroll = { ...payload_enroll, enrol_status_id: 2 };
-          // const res = await client.postMethod(
-          //   "enrollmentstatus",
-          //   payload_enroll,
-          //   authSlice.token,
-          // );
-          // console.log(res, "enrollmentstatus----- 2");
-        } else {
-          // const res = await client.postMethod(
-          //   "enrollmentstatus",
-          //   payload_enroll,
-          //   authSlice.token,
-          // );
-          // console.log(res, "enrollmentstatus----- 1");
-        }
+      const { cleanBase64, photoSavedStatus } = readExchangePhoto(response);
+      // setImageUrl(`data:image/jpeg;base64,${cleanBase64}`);
+      setPhotoStatus(photoSavedStatus);
+      dispatch(setImage(cleanBase64));
+      if (photoSavedStatus === 1) {
+        // const res = await client.postMethod(
+        //   "enrollmentstatus",
+        //   {
+        //     student_id: authSlice?.student_id ?? "",
+        //     enrol_status_id: 2,
+        //     status_remarks: "test",
+        //     status_response: "test",
+        //     submitted_by: authSlice?.student_id ?? "",
+        //   },
+        //   authSlice.token,
+        // );
+        // console.log(res, "enrollmentstatus----- 2");
+      } else {
+        throw new Error("Photo received, but it was not saved successfully.");
       }
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-empty
     } catch (error) {
+      console.error("Student photo submission failed:", error);
+      setErrorMessage(getErrorMessage(error));
+      setHasError(true);
     } finally {
       setLoading(false);
     }
@@ -125,13 +206,13 @@ const SuccessView = () => {
   const onPageInit_faculty = async () => {
     if (!code) return;
     setLoading(true);
+    setHasError(false);
+    setErrorMessage(DEFAULT_ERROR_MESSAGE);
     const payload = {
       code: code,
       redirectURL: baseRedirectUrl,
-      // eslint-disable-next-line no-constant-binary-expression
       studentId: 0,
-      // eslint-disable-next-line no-constant-binary-expression
-      facultyId: Number(authSlice?.emp_id) ?? 0,
+      facultyId: Number(authSlice?.emp_id || 0),
       referenceId: authSlice?.ref_id,
       firstName: authSlice?.first_name,
       lastName: authSlice?.last_name,
@@ -140,14 +221,7 @@ const SuccessView = () => {
       dataset_name: authSlice?.dataset_name,
     };
 
-    let payload_enroll = {
-      student_id: authSlice?.student_id ?? "",
-      enrol_status_id: 1,
-      status_remarks: "test",
-      status_response: "test",
-      submitted_by: authSlice?.student_id ?? "",
-    };
-    let acs_payload = {
+    const acs_payload = {
       referenceId: authSlice?.ref_id,
       firstName: authSlice?.first_name,
       lastName: authSlice?.last_name ?? "",
@@ -165,38 +239,35 @@ const SuccessView = () => {
       );
       console.log(response, "facultyexchangecode-----");
 
-      if (response) {
-        // Clean the base64 string by removing all whitespace and line breaks
-        const cleanBase64 = response?.photoBase64?.replace(/\s/g, "");
-        // setImageUrl(`data:image/jpeg;base64,${cleanBase64}`);
-        // eslint-disable-next-line no-constant-binary-expression
-        setPhotoStatus(Number(response?.photoSavedStatus) ?? 0);
-        dispatch(setImage(cleanBase64));
-        if (Number(response?.photoSavedStatus) === 1) {
-          // eslint-disable-next-line @typescript-eslint/no-unused-vars
-          payload_enroll = { ...payload_enroll, enrol_status_id: 2 };
-          // const res = await client.postMethod(
-          //   "enrollmentstatus",
-          //   payload_enroll,
-          //   authSlice.token,
-          // );
-          const acs_res = await client.postMethod(
-            "acspersonenrollment",
-            acs_payload,
-            authSlice.token,
-          );
-          console.log(acs_res, "<--acs  student-->");
-        } else {
-          // const res = await client.postMethod(
-          //   "enrollmentstatus",
-          //   payload_enroll,
-          //   authSlice.token,
-          // );
-          // console.log(res, "enrollmentstatus----- 1");
-        }
+      const { cleanBase64, photoSavedStatus } = readExchangePhoto(response);
+      // setImageUrl(`data:image/jpeg;base64,${cleanBase64}`);
+      setPhotoStatus(photoSavedStatus);
+      dispatch(setImage(cleanBase64));
+      if (photoSavedStatus === 1) {
+        // const res = await client.postMethod(
+        //   "enrollmentstatus",
+        //   {
+        //     student_id: authSlice?.student_id ?? "",
+        //     enrol_status_id: 2,
+        //     status_remarks: "test",
+        //     status_response: "test",
+        //     submitted_by: authSlice?.student_id ?? "",
+        //   },
+        //   authSlice.token,
+        // );
+        const acs_res = await client.postMethod(
+          "acspersonenrollment",
+          acs_payload,
+          authSlice.token,
+        );
+        console.log(acs_res, "<--acs  student-->");
+      } else {
+        throw new Error("Photo received, but it was not saved successfully.");
       }
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-empty
     } catch (error) {
+      console.error("Faculty photo submission failed:", error);
+      setErrorMessage(getErrorMessage(error));
+      setHasError(true);
     } finally {
       setLoading(false);
     }
@@ -210,7 +281,6 @@ const SuccessView = () => {
 
   useEffect(() => {
     if (code) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       if (authSlice?.usertype?.toLowerCase() === "faculty") {
         onPageInit_faculty();
       } else {
@@ -223,6 +293,14 @@ const SuccessView = () => {
     if (error == "consent_rejected") {
       dispatch(resetUser());
       navigate("/");
+      return;
+    }
+
+    if (error) {
+      setErrorMessage(
+        error.replace(/_/g, " ") || "Authorization failed. Please try again.",
+      );
+      setHasError(true);
     }
   }, [error]);
 
@@ -260,14 +338,12 @@ const SuccessView = () => {
       <section className="my-2 flex flex-col items-center justify-center gap-4 sm:my-5 sm:gap-5">
         {/* <SuccessIcon /> */}
         <img
-          src={
-            error_catch ? no_pic : `data:image/jpeg;base64,${authSlice?.photo}`
-          }
+          src={hasError ? no_pic : `data:image/jpeg;base64,${authSlice?.photo}`}
           alt="Submitted student"
           className="h-[84px] w-[84px] rounded-full border border-[#E2E4EA] object-cover sm:h-[100px] sm:w-[100px]"
         />
         {/* heading */}
-        {!error_catch && (
+        {!hasError && (
           <section className="w-full flex flex-col md:gap-1 gap-2 items-center md:my-1 my-2">
             <h1 className="text-center font-dm-sans text-[19px] sm:text-[22px] md:text-[20px]">
               Photo Submitted!
@@ -278,9 +354,9 @@ const SuccessView = () => {
           </section>
         )}
         {/* button section */}
-        {error_catch ? (
+        {hasError ? (
           <span className="text-center font-dm-sans text-[14px] text-red-500 sm:text-[16px] md:text-[15px]">
-            Something Went Wrong Please Try Again !
+            {errorMessage}
           </span>
         ) : (
           <ButtonField

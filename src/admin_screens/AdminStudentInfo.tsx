@@ -1893,7 +1893,7 @@ const AdminStudentInfo = () => {
           >
             <div className="h-[64px] border-b border-[#D9DDE5] bg-[#F7F8FB] px-5 flex items-center justify-between">
               <h2 className="text-[16px] font-semibold text-[#101218]">
-                Student Detail
+                Profile
               </h2>
               <button
                 type="button"
@@ -2018,7 +2018,7 @@ const AdminStudentInfo = () => {
           <aside className="relative z-10 flex h-full w-full max-w-[380px] flex-col border-l border-[#D9DDE5] bg-white shadow-2xl">
             <div className="flex h-[68px] items-center justify-between border-b border-[#D9DDE5] bg-[#F7F8FB] px-6">
               <h2 className="text-[16px] font-semibold text-[#101218]">
-                Student Digital Info
+                Digital Profile
               </h2>
               <button
                 type="button"
