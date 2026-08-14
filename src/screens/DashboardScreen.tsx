@@ -6,8 +6,8 @@ import type { T_SIDENAV } from "../constants/commonTypes";
 import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import type { RootState } from "../redux/store";
-import { Menu } from "lucide-react";
 import { COLOR } from "../utils/colors";
+import { X } from "lucide-react";
 import { LeftOutlined, RightOutlined } from "@ant-design/icons";
 
 const DashboardScreen = ({ side_nav_data }: { side_nav_data: T_SIDENAV[] }) => {
@@ -41,10 +41,13 @@ const DashboardScreen = ({ side_nav_data }: { side_nav_data: T_SIDENAV[] }) => {
   }, [userType, enrol_status_id]);
 
   return (
-    <div className="w-full h-screen overflow-hidden bg-silver-bg relative z-[1]">
+    <div className="relative z-[1] h-dvh w-full overflow-hidden bg-silver-bg">
       <div className="flex flex-col h-full">
         {/* Navbar */}
-        <DashboardNavbarView isSidebarOpen={isSidebarOpen} />
+        <DashboardNavbarView
+          isSidebarOpen={isSidebarOpen}
+          onMenuClick={() => setIsSidebarOpen(true)}
+        />
 
         {/* Body */}
         <section className="relative flex min-h-0 flex-1 overflow-hidden">
@@ -71,10 +74,15 @@ const DashboardScreen = ({ side_nav_data }: { side_nav_data: T_SIDENAV[] }) => {
               transition-all
               duration-300
               ease-in-out
-              overflow-visible
+              overflow-hidden
               fixed
+              inset-y-0
               lg:relative
-              h-full
+              lg:inset-auto
+              h-auto
+              lg:h-full
+              flex
+              flex-col
               z-[60]
 
               ${
@@ -86,11 +94,19 @@ const DashboardScreen = ({ side_nav_data }: { side_nav_data: T_SIDENAV[] }) => {
           >
             {/* Sidebar Header */}
             <div
-              className="p-2 relative flex items-center"
+              className="relative flex h-12 shrink-0 items-center justify-end border-b border-white/10 p-2 lg:h-4"
               style={{
                 justifyContent: isSidebarOpen ? "flex-end" : "center",
               }}
             >
+              <button
+                type="button"
+                aria-label="Close navigation menu"
+                onClick={() => setIsSidebarOpen(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-md text-white/80 hover:bg-white/10 lg:hidden"
+              >
+                <X size={20} />
+              </button>
               {/* Toggle Button */}
               <button
                 onClick={() => setIsSidebarOpen(!isSidebarOpen)}
@@ -134,8 +150,9 @@ const DashboardScreen = ({ side_nav_data }: { side_nav_data: T_SIDENAV[] }) => {
             {/* Sidebar Content */}
             <div
               className={`
-                h-[calc(100vh-70px)]
-                overflow-y-auto
+                flex-1
+                min-h-0
+                overflow-hidden
                 ${!isSidebarOpen ? "hidden lg:block" : ""}
               `}
             >
@@ -160,23 +177,6 @@ const DashboardScreen = ({ side_nav_data }: { side_nav_data: T_SIDENAV[] }) => {
               scroll-none
             `}
           >
-            {/* Mobile Burger Button */}
-            <div className="lg:hidden mb-3">
-              <button
-                onClick={() => setIsSidebarOpen(true)}
-                className="
-                  p-2
-                  rounded-md
-                  border
-                  border-gray-300
-                  bg-white
-                  shadow-sm
-                "
-              >
-                <Menu size={18} />
-              </button>
-            </div>
-
             {/* Dynamic Page Content */}
             <div
               className={`relative z-[1] w-full ${

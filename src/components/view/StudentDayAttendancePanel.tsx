@@ -146,27 +146,27 @@ const StudentDayAttendancePanel = ({
   ];
 
   return (
-    <div className="min-w-0 space-y-3">
-      <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
+    <div className="min-w-0 space-y-2 sm:space-y-3">
+      <div className="grid min-w-0 grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3 xl:grid-cols-6">
         {cards.map((card) => {
           const Icon = card.icon;
           return (
             <div
               key={card.label}
-              className={`flex min-h-[78px] min-w-0 items-center gap-3 rounded-lg border border-[#dfe3eb] border-t-[3px] ${card.border} bg-white px-3 py-3 shadow-sm`}
+              className={`flex min-h-[82px] min-w-0 flex-col items-start justify-center gap-1.5 rounded-lg border border-[#dfe3eb] border-t-[3px] ${card.border} bg-white px-2.5 py-2 shadow-sm min-[430px]:flex-row min-[430px]:items-center min-[430px]:gap-3 sm:px-3 sm:py-3`}
             >
               <div
-                className={`flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-md border border-black/5 ${card.iconBg}`}
+                className={`flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-md border border-black/5 sm:h-[38px] sm:w-[38px] ${card.iconBg}`}
               >
                 <Icon size={19} color={card.iconColor} strokeWidth={2} />
               </div>
               <div className="min-w-0">
                 <p
-                  className={`break-words text-[18px] font-bold leading-[1.15] ${card.text}`}
+                  className={`break-words text-[15px] font-bold leading-[1.15] sm:text-[18px] ${card.text}`}
                 >
                   {card.value}
                 </p>
-                <p className="mt-1 text-[12px] leading-tight text-[#667085]">
+                <p className="mt-0.5 text-[10px] leading-tight text-[#667085] sm:mt-1 sm:text-[12px]">
                   {card.label}
                 </p>
               </div>
@@ -176,7 +176,7 @@ const StudentDayAttendancePanel = ({
       </div>
 
       <div className="min-w-0 overflow-hidden rounded-lg bg-white">
-        <div className="flex h-[44px] items-center gap-2 border-b border-[#dfe3eb] px-3">
+        <div className="flex h-[42px] items-center gap-2 border-b border-[#dfe3eb] px-3 sm:h-[44px]">
           <Clock3 size={16} className="text-[#2563eb]" />
           <h2 className="text-[14px] font-semibold text-[#050816]">
             Day Attendance

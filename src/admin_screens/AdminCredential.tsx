@@ -39,6 +39,7 @@ interface CredentialData {
   id: string;
   name: string;
   credentialId: string;
+  data?: StudentData;
 }
 
 const fallbackCredentials: CredentialData[] = [
@@ -217,7 +218,7 @@ const AdminCredential = () => {
   }, [filterAnchor]);
 
   useEffect(() => {
-    const filtered = credentials.filter((credential: any) => {
+    const filtered = credentials.filter((credential) => {
       const matchesSearch =
         search.trim().length === 0 ||
         credential.id.toLowerCase().includes(search.toLowerCase()) ||
@@ -268,13 +269,13 @@ const AdminCredential = () => {
   const pageNumbers = [1, 2, 3].filter((page) => page <= totalPages);
 
   return (
-    <div className="h-full bg-silver-bg p-3">
-      <section className="w-full h-full overflow-hidden rounded-[12px] border border-[#E0E4ED] bg-white">
-        <div className="h-[80px] px-11 flex items-center justify-between border-b border-[#E0E4ED]">
-          <h1 className="text-[20px] font-semibold text-black">Credentials</h1>
+    <div className="min-h-full min-w-0 bg-silver-bg p-1 sm:p-3">
+      <section className="flex min-h-full w-full min-w-0 flex-col overflow-hidden rounded-[10px] border border-[#E0E4ED] bg-white sm:rounded-[12px]">
+        <div className="flex min-h-[80px] flex-col gap-3 border-b border-[#E0E4ED] px-3 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-11">
+          <h1 className="text-[18px] font-semibold text-black sm:text-[20px]">Credentials</h1>
 
-          <div className="flex items-center gap-3">
-            <label className="h-[40px] w-[320px] rounded-[7px] border border-[#CCD3E1] px-4 flex items-center gap-3 text-[#7A8499]">
+          <div className="flex w-full items-center gap-2 sm:gap-3 lg:w-auto">
+            <label className="flex h-[40px] min-w-0 flex-1 items-center gap-2 rounded-[7px] border border-[#CCD3E1] px-3 text-[#7A8499] sm:w-[320px] sm:flex-none sm:gap-3 sm:px-4">
               <Search size={24} strokeWidth={2} />
               <input
                 value={search}
@@ -292,7 +293,7 @@ const AdminCredential = () => {
                   prev ? null : filterButtonRef.current,
                 )
               }
-              className="h-[40px] rounded-[7px] border border-[#CCD3E1] bg-white px-5 flex items-center gap-3 text-[16px] text-[#111827]"
+              className="flex h-[40px] shrink-0 items-center gap-2 rounded-[7px] border border-[#CCD3E1] bg-white px-3 text-[13px] text-[#111827] sm:gap-3 sm:px-5 sm:text-[16px]"
             >
               <Filter size={24} strokeWidth={2.2} />
               Filter
@@ -311,7 +312,7 @@ const AdminCredential = () => {
         {filterAnchor && (
           <div
             ref={filterMenuRef}
-            className="absolute z-50 mt-1 w-[320px] right-11 bg-white border border-[#E0E4ED] rounded-[12px] shadow-lg px-4 py-3"
+            className="absolute right-2 z-50 mt-1 w-[calc(100%-16px)] max-w-[320px] rounded-[12px] border border-[#E0E4ED] bg-white px-4 py-3 shadow-lg sm:right-11"
           >
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-[16px] font-semibold text-black">Filters</h3>
@@ -399,7 +400,8 @@ const AdminCredential = () => {
           </div>
         )}
 
-        <div className="grid grid-cols-[190px_386px_324px_252px_140px] h-[56px] items-center border-b border-[#EAECEF] bg-[#FAFAFB] px-11 text-[14px] font-semibold uppercase tracking-[0.03em] text-[#747782]">
+        <div className="student-table-scroll min-h-0 flex-1 overflow-x-auto">
+        <div className="grid h-[56px] min-w-[1120px] grid-cols-[190px_386px_324px_252px_140px] items-center border-b border-[#EAECEF] bg-[#FAFAFB] px-6 text-[14px] font-semibold uppercase tracking-[0.03em] text-[#747782] lg:px-11">
           <span>Student ID</span>
           <span>Name</span>
           <span>Credentials ID</span>
@@ -407,16 +409,16 @@ const AdminCredential = () => {
           <span>Actions</span>
         </div>
 
-        <div className="min-h-[620px]">
+        <div className="min-h-[460px] min-w-[1120px] lg:min-h-[620px]">
           {loader ? (
             <div className="h-[620px] flex items-center justify-center text-sm text-[#697386]">
               Loading credentials...
             </div>
           ) : visibleCredentials.length ? (
-            visibleCredentials.map((credential: any) => (
+            visibleCredentials.map((credential) => (
               <div
                 key={`${credential.id}-${credential.credentialId}`}
-                className="grid grid-cols-[190px_386px_324px_252px_140px] h-[62px] items-center border-b border-[#EAECEF] px-11 text-sm text-[#202124]"
+                className="grid h-[62px] grid-cols-[190px_386px_324px_252px_140px] items-center border-b border-[#EAECEF] px-6 text-sm text-[#202124] lg:px-11"
               >
                 <span>{credential?.data?.student_id}</span>
                 <span className="flex items-center gap-3">
@@ -448,9 +450,10 @@ const AdminCredential = () => {
             </div>
           )}
         </div>
+        </div>
 
-        <div className="h-[80px] px-11 flex items-center justify-between">
-          <p className="text-[16px] text-[#697386]">
+        <div className="flex min-h-[68px] flex-col gap-2 px-3 py-3 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-11">
+          <p className="text-[12px] text-[#697386] sm:text-[16px]">
             Showing{" "}
             <span className="text-[#202124]">
               {filteredCredentials.length ? startIndex + 1 : 0}-{endIndex}
@@ -462,7 +465,7 @@ const AdminCredential = () => {
             credentials
           </p>
 
-          <div className="flex items-center gap-3">
+          <div className="student-table-scroll flex max-w-full items-center gap-2 overflow-x-auto pb-1 sm:gap-3">
             <button
               type="button"
               disabled={currentPage === 1}

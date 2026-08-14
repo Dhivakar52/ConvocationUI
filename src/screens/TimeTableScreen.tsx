@@ -119,7 +119,7 @@ const TimeTableScreen = () => {
   }, [fetchTimeTable]);
 
   return (
-    <section className="w-full">
+    <section className="min-w-0 w-full">
       {loading ? (
         <Loader />
       ) : (

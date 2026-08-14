@@ -31,10 +31,10 @@ const DashboardSideNavView: React.FC<{
     email;
 
   return (
-    <div className="w-full h-full flex flex-col justify-between">
+    <div className="flex h-full min-h-0 w-full flex-col">
       <div
         style={{ backgroundColor: COLOR.bg }}
-        className="w-full max-w-full min-w-full h-full py-3 px-3 flex flex-col"
+        className="scroll-none flex min-h-0 w-full min-w-full max-w-full flex-1 flex-col overflow-y-auto px-3 py-3"
       >
         {nav_data?.map((nav, i) => {
           const hasChildren = Boolean(nav.children?.length);
@@ -165,12 +165,12 @@ const DashboardSideNavView: React.FC<{
         })}
       </div>
       <div
-        className="h-[150px] w-full flex justify-start items-center"
+        className="relative z-20 mt-auto flex min-h-[82px] w-full shrink-0 items-center justify-start bg-[#0A192E] px-3 py-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-[0_-6px_16px_rgba(0,0,0,0.16)] sm:min-h-[86px]"
         style={{
-          borderTop: "0.5px solid white",
+          borderTop: "1px solid rgba(255,255,255,0.35)",
         }}
       >
-        <section className="mx-auto">
+        <section className="w-full min-w-0">
           <ProfileHeaderView
             email={email}
             userName={displayName}

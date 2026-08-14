@@ -246,7 +246,7 @@ const AdminStudentReg = () => {
   const shouldShowLastPage = !pageNumbers.includes(totalPages);
 
   return (
-    <div className="min-h-screen bg-slate-100 p-3">
+    <div className="min-h-full min-w-0 bg-slate-100 p-1 sm:p-3">
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         <SummaryCard
           title="Total Students"

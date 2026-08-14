@@ -262,7 +262,7 @@ const deviceStateClass: Record<string, string> = {
 };
 
 const dashboardCardClass =
-  "flex h-[280px] min-h-[280px] flex-col overflow-hidden rounded-[8px] border border-[#DFE4EE] bg-white px-4 py-3 shadow-sm";
+  "flex min-h-[280px] flex-col overflow-hidden rounded-[8px] border border-[#DFE4EE] bg-white px-3 py-3 shadow-sm sm:px-4 xl:h-[280px] xl:min-h-[280px]";
 
 const CardHeader = ({
   title,
@@ -343,8 +343,8 @@ const AdminDashboard = () => {
   });
 
   return (
-    <main className="mx-auto min-h-[calc(100vh-76px)] w-[96%] bg-silver-bg py-3">
-      <section className="grid grid-cols-1 gap-3 xl:grid-cols-12">
+    <main className="mx-auto min-h-full w-full bg-silver-bg px-1 py-2 sm:w-[96%] sm:px-0 sm:py-3">
+      <section className="grid grid-cols-1 gap-2 sm:gap-3 xl:grid-cols-12">
         <article className={`${dashboardCardClass} xl:col-span-4`}>
           <CardHeader
             title="Student Registration"

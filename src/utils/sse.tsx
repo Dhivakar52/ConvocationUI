@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/rules-of-hooks */
 import { useEffect, useState } from "react";
 import { ApiClient } from "./api";
 import { useSelector } from "react-redux";
@@ -9,14 +10,16 @@ type SSEOptions = {
 
 export const sse = (options: SSEOptions) => {
   const { studentId } = options;
+  // eslint-disable-next-line react-hooks/rules-of-hooks
   const [data, setData] = useState();
+  // eslint-disable-next-line react-hooks/rules-of-hooks
   const { token } = useSelector((state: RootState) => state.authSlice);
 
   useEffect(() => {
     const timer = setInterval(async () => {
       const client = new ApiClient();
       const response = await client.getMethod(
-        `studentdetailwithcredentialbyid/${studentId?.toString()}`,
+        `studentdetailwithcredential?student_id=${studentId?.toString()}`,
         token,
       );
       const res = response?.data?.at(0);

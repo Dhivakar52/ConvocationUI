@@ -33,7 +33,7 @@ const ProfileHeaderView: React.FC<T_PROFILE> = ({
     const firstLetter = name && name[0]?.toUpperCase();
 
     return (
-      <span className="h-9 w-9 flex text-white font-semibold justify-center items-center bg-amber-400 rounded-[50%]">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[50%] bg-amber-400 font-semibold text-white">
         {firstLetter}
       </span>
     );
@@ -43,7 +43,7 @@ const ProfileHeaderView: React.FC<T_PROFILE> = ({
       <img
         src={`data:image/jpeg;base64,${userType === "faculty" ? prof_photo_path : photo}`}
         alt="Profile"
-        className="h-9 w-9 flex justify-center items-center bg-amber-400 rounded-[50%]"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[50%] bg-amber-400 object-cover"
       />
     );
   };
@@ -149,16 +149,18 @@ const ProfileHeaderView: React.FC<T_PROFILE> = ({
 
   return (
     <Popover placement="bottomLeft" content={StudentCard} trigger="click">
-      <div className="flex min-w-0 justify-center items-center gap-3 cursor-pointer">
+      <div className="flex min-h-11 w-full min-w-0 cursor-pointer items-center gap-3 rounded-md px-0.5">
         {imageUrl && imageUrl?.length > 60
           ? avatar_view(imageUrl)
           : text_avatar_view(userName ?? first_name ?? email)}{" "}
         {isSideBarOpen && (
-          <section className="min-w-0">
-            <h4 className="truncate text-gray-600 text-[13px]">
-              {displayName}
+          <section className="min-w-0 flex-1">
+            <h4 className="truncate text-[13px] font-semibold text-white">
+              {displayName || "Student"}
             </h4>
-            <p className="truncate text-gray-400 text-[12px]">{email}</p>
+            <p className="truncate text-[11px] text-white/65 sm:text-[12px]">
+              {email || student_id || "Student profile"}
+            </p>
           </section>
         )}
       </div>

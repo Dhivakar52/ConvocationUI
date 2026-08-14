@@ -65,7 +65,7 @@ const StudentAttendanceOverViewScreen = () => {
   }, [attendanceDate, fetchAttendance]);
 
   return (
-    <div className="min-h-screen min-w-0 bg-gray-100 p-3 max-sm:p-2">
+    <div className="min-h-full min-w-0 bg-gray-100 p-1 sm:p-3">
       <div className="mx-auto w-full min-w-0 max-w-none">
         <StudentDayAttendancePanel
           attendanceData={attendanceData}

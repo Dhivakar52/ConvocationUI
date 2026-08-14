@@ -633,7 +633,7 @@ const FaceDetectionView: React.FC = () => {
   const handleConfirm = useCallback(() => {
     navigate("/stepper/success");
     // Add your upload logic here
-  }, [capturedImage]);
+  }, [navigate]);
 
   const handleCancel = useCallback(() => {
     setCapturedImage(null);
@@ -643,28 +643,23 @@ const FaceDetectionView: React.FC = () => {
 
   return (
     <div
+      className="face-capture min-h-[calc(100dvh-72px)] w-full py-2 sm:py-4 md:min-h-0"
       style={{
-        width: "100%",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
         fontFamily:
           "'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif",
-        overflow: "hidden",
+        overflow: "auto",
       }}
     >
       <div
+        className="h-[calc(100dvh-92px)] min-h-[500px] w-full max-w-[500px] rounded-2xl p-3 sm:h-[calc(100dvh-110px)] sm:rounded-[32px] sm:p-6 md:h-[85vh] md:max-h-[800px]"
         style={{
-          width: "90%",
-          maxWidth: "500px",
-          height: "90vh",
-          maxHeight: "800px",
           display: "flex",
           flexDirection: "column",
           background: "rgba(255, 255, 255, 0.1)",
           backdropFilter: "blur(10px)",
-          borderRadius: "32px",
-          padding: "24px",
         }}
       >
         {/* Camera/Preview Container */}
@@ -967,16 +962,16 @@ const FaceDetectionView: React.FC = () => {
           to { transform: rotate(360deg); }
         }
         
-        button:hover:not(:disabled) {
+        .face-capture button:hover:not(:disabled) {
           transform: translateY(-2px);
           box-shadow: 0 12px 24px rgba(0,0,0,0.3) !important;
         }
         
-        button:active:not(:disabled) {
+        .face-capture button:active:not(:disabled) {
           transform: translateY(0);
         }
         
-        button:disabled {
+        .face-capture button:disabled {
           opacity: 0.7;
           cursor: not-allowed;
         }

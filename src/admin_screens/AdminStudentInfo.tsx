@@ -50,6 +50,7 @@ interface StudentData {
   institution_name?: string;
   section?: string;
   section_name?: string;
+  semester_no?: number | string;
   photo_saved?: string | boolean | number;
   enrolled?: string | boolean | number;
   credential_saved?: string | boolean | number;
@@ -540,6 +541,22 @@ const AdminStudentInfo = () => {
       .map((key) => columnWidths[key])
       .join(" "),
   };
+  const minimumColumnWidths: Record<string, number> = {
+    studentId: 140,
+    name: 210,
+    department: 150,
+    email: 210,
+    program: 160,
+    academicYear: 125,
+    action: 80,
+  };
+  const minimumTableWidth = Math.max(
+    420,
+    visibleColumnKeys.reduce(
+      (total, key) => total + minimumColumnWidths[key],
+      0,
+    ) + Math.max(0, visibleColumnKeys.length - 1) * 8 + 24,
+  );
   const isColumnVisible = (key: string) => !hiddenColumns.has(key);
   const nameStickyOffset = 0;
   const [totalCount, setTotalCount] = useState<number>(
@@ -787,7 +804,7 @@ const AdminStudentInfo = () => {
     try {
       setIsDigitalInfoLoading(true);
       const response = await client.getMethod(
-        `studentdetailwithcredentialbyid/${studentId}`,
+        `studentdetailwithcredential?student_id=${studentId?.toString()}`,
         token,
       );
       const responseRecord =
@@ -800,6 +817,11 @@ const AdminStudentInfo = () => {
       const mdocCredential = Array.isArray(responseData?.mdoc_credential)
         ? responseData.mdoc_credential[0]?.credentials
         : responseData?.mdoc_credential;
+      const responseDigitalInfo = (responseData ?? {}) as unknown as Record<
+        string,
+        unknown
+      >;
+      let credentialInfo: Record<string, unknown> = {};
 
       if (typeof mdocCredential === "string" && mdocCredential.trim()) {
         const parsedCredential = JSON.parse(mdocCredential) as Record<
@@ -807,12 +829,13 @@ const AdminStudentInfo = () => {
           unknown
         >;
         const item = parsedCredential.Item1;
-        setDigitalInfo(
+        credentialInfo =
           item && typeof item === "object"
             ? (item as Record<string, unknown>)
-            : parsedCredential,
-        );
+            : parsedCredential;
       }
+
+      setDigitalInfo({ ...credentialInfo, ...responseDigitalInfo });
     } catch (error) {
       console.error("Failed to load student mDoc detail:", error);
     } finally {
@@ -1158,16 +1181,20 @@ const AdminStudentInfo = () => {
         [
           "Enrolled",
           formatYesNo(
-            digitalInfo?.enrolled ??
+            digitalInfo?.acs_enrolled ??
+              digitalInfo?.enrolled ??
               digitalInfo?.enrol_status ??
+              getStudentDataValue("acs_enrolled") ??
               selectedRow.data?.enrolled,
           ),
         ],
         [
           "Credential saved",
           formatYesNo(
-            digitalInfo?.credential_saved ??
+            digitalInfo?.credential_issued ??
+              digitalInfo?.credential_saved ??
               digitalInfo?.credentialSaved ??
+              getStudentDataValue("credential_issued") ??
               selectedRow.data?.credential_saved,
             Boolean(
               selectedRow.data?.callback_credential ||
@@ -1180,6 +1207,7 @@ const AdminStudentInfo = () => {
         [
           "Enroll date",
           getDigitalInfoValue(
+            "acs_enrolled_date",
             "enroll_date",
             "enrol_date",
             "enrolled_date",
@@ -1189,6 +1217,7 @@ const AdminStudentInfo = () => {
             "date_of_enrollment",
           ) ||
             getStudentDataValue(
+              "acs_enrolled_date",
               "enroll_date",
               "enrol_date",
               "enrolled_date",
@@ -1355,8 +1384,8 @@ const AdminStudentInfo = () => {
     <div className="relative h-full min-h-full bg-[#F4F5F7]">
       <main className="h-full p-0">
         <section className="flex min-h-full w-full flex-col overflow-hidden rounded-[10px] border border-[#E0E4ED] bg-white">
-          <div className="student-table-scroll flex min-h-0 w-full flex-1 overflow-x-hidden">
-            <div className="flex min-h-full w-full min-w-0 flex-col">
+          <div className="student-table-scroll flex min-h-0 w-full flex-1 overflow-x-auto">
+            <div className="flex min-h-full w-full flex-col" style={{ minWidth: `${minimumTableWidth}px` }}>
               <div
                 style={tableGridStyle}
                 className="grid h-[36px] items-center gap-2 border-b border-[#EAECEF] bg-[#FAFAFB] px-3 text-[11px] font-semibold uppercase tracking-[0.03em] text-[#747782]"
@@ -1887,7 +1916,7 @@ const AdminStudentInfo = () => {
           />
 
           <aside
-            className={`relative z-10 flex h-full w-full max-w-[20vw] min-w-[400px] flex-col bg-white shadow-2xl transition-transform duration-300 ease-out will-change-transform ${
+            className={`relative z-10 flex h-full w-full max-w-full flex-col bg-white shadow-2xl transition-transform duration-300 ease-out will-change-transform sm:max-w-[20vw] sm:min-w-[400px] ${
               isDrawerAnimating ? "translate-x-0" : "translate-x-full"
             }`}
           >
@@ -1941,8 +1970,7 @@ const AdminStudentInfo = () => {
                   ],
                   [
                     "Semester",
-                    selectedRow.data?.current_semester ||
-                      selectedRow.data?.semester,
+                    selectedRow.data?.semester_no || selectedRow.data?.semester,
                   ],
                   ["Academic year", selectedRow.data?.academic_year],
                   [
@@ -1955,16 +1983,16 @@ const AdminStudentInfo = () => {
                   ["Gender", selectedRow.data?.gender || "Male"],
                   ["Location", "Chennai"],
                   ["Credential status", "Active"],
-                  [
-                    "mDoc credential",
-                    Array.isArray(selectedRow.data?.mdoc_credential)
-                      ? selectedRow.data.mdoc_credential.length > 0
-                        ? "Available"
-                        : "Not available"
-                      : selectedRow.data?.mdoc_credential
-                        ? "Available"
-                        : "Not available",
-                  ],
+                  // [
+                  //   "mDoc credential",
+                  //   Array.isArray(selectedRow.data?.mdoc_credential)
+                  //     ? selectedRow.data.mdoc_credential.length > 0
+                  //       ? "Available"
+                  //       : "Not available"
+                  //     : selectedRow.data?.mdoc_credential
+                  //       ? "Available"
+                  //       : "Not available",
+                  // ],
                 ].map(([label, value]) => (
                   <div
                     key={label}

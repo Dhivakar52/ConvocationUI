@@ -660,7 +660,6 @@ const DataStructureScreen: React.FC<{
     }
   };
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     get_data();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
@@ -673,7 +672,6 @@ const DataStructureScreen: React.FC<{
   ]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     getAllMasterData();
   }, [date, selectedProfessorId]);
 
@@ -748,7 +746,6 @@ const DataStructureScreen: React.FC<{
     )?.section ?? "";
 
   const onCourseClick: MenuProps["onClick"] = ({ key }) => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const selected: any = courseItems?.find((item) => item?.key == key);
     updateHeaderParams({
       CourseId: String(key),
@@ -766,7 +763,6 @@ const DataStructureScreen: React.FC<{
     }));
   };
   const onSemesterClick: MenuProps["onClick"] = ({ key }) => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const selected: any = semesterItems?.find((item) => item?.key == key);
     updateHeaderParams({
       SemesterId: String(key),
@@ -781,7 +777,6 @@ const DataStructureScreen: React.FC<{
     }));
   };
   const onSectionClick: MenuProps["onClick"] = ({ key }) => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const selected: any = sectionItems?.find((item) => item?.key == key);
     updateHeaderParams({
       SecId: String(key),
@@ -814,12 +809,12 @@ const DataStructureScreen: React.FC<{
 
   return (
     <div
-      className={`${AtType === "weekly" ? "p-1.5" : "p-2"} min-h-screen bg-gray-50`}
+      className={`${AtType === "weekly" ? "p-1" : "p-1"} min-h-full min-w-0 bg-gray-50 sm:p-2`}
     >
       {/* Header */}
       {AtType === "class" && (
         <div className="mb-2 flex items-center justify-end">
-          <section className="grid w-[55%] grid-cols-4 gap-2">
+          <section className="grid w-full grid-cols-2 gap-2 lg:w-[70%] lg:grid-cols-4 xl:w-[55%]">
             {/* Course Dropdown */}
             <div className="flex flex-col gap-1">
               <label className="text-xs font-medium text-gray-500">
@@ -906,7 +901,7 @@ const DataStructureScreen: React.FC<{
 
       {/* Stats */}
       <div
-        className={`grid ${AtType === "class" ? "grid-cols-[1fr_1fr_1fr_1fr_1fr] gap-4 mb-4" : "grid-cols-[1fr_1fr_1fr_1fr] gap-2 mb-2"}`}
+        className={`grid grid-cols-2 ${AtType === "class" ? "gap-2 mb-3 sm:gap-4 sm:mb-4 lg:grid-cols-5" : "gap-2 mb-2 md:grid-cols-4"}`}
       >
         <div className={`bg-white rounded-lg shadow flex justify-center items-center ${AtType === "weekly" ? "p-1.5 gap-2" : "p-2 gap-4"}`}>
           <img src={total} className={`${AtType === "weekly" ? "h-8 w-8" : "h-11 w-11"} rounded-md p-1 bg-green-50`} />
@@ -972,7 +967,7 @@ const DataStructureScreen: React.FC<{
 
       {/* Table */}
       {AtType === "class" ? (
-        <div className="bg-white rounded-lg shadow">
+        <div className="min-w-0 overflow-hidden rounded-lg bg-white shadow">
           <div className="flex justify-between items-center p-4 ">
             <h6 className="font-medium flex items-end gap-1 text-[15px]">
               <span className="mb-1">
@@ -991,7 +986,8 @@ const DataStructureScreen: React.FC<{
             </section>
           </div>
 
-          <table className="w-full text-left mb-20">
+          <div className="student-table-scroll overflow-x-auto">
+          <table className="mb-8 min-w-[620px] w-full text-left sm:mb-20">
             <thead className="bg-gray-100 text-gray-600 text-sm">
               <tr>
                 <th className="p-3">Student</th>
@@ -1041,6 +1037,7 @@ const DataStructureScreen: React.FC<{
               )}
             </tbody>
           </table>
+          </div>
         </div>
       ) : (
         <AttendanceTable data={AttendaceData?.per_date ?? []} />

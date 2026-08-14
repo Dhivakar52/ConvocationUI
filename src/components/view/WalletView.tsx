@@ -49,7 +49,7 @@ const WalletView = () => {
   //   );
   // };
   return (
-    <div className="w-full px-8 py-8 max-md:px-4">
+    <div className="w-full px-1 py-2 sm:px-4 sm:py-4 md:px-8 md:py-8">
       {/* <h2 className="text-[22px] font-semibold leading-tight text-[#1f2026] max-md:text-[20px]">
         Add to Wallet
       </h2>
@@ -59,7 +59,7 @@ const WalletView = () => {
         })}
       </section> */}
       {/* <div className="mt-6 h-px w-full bg-[#dddddf]" /> */}
-      <section className="mt-7">
+      <section className="mt-2 sm:mt-4 md:mt-7">
         <CredentialCardView
           name={student_Detail?.given_name ?? "-:-"}
           familyName={student_Detail?.family_name ?? "-:-"}

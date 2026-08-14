@@ -1,7 +1,13 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Drawer } from "antd";
-import { ChevronLeft, ChevronRight, MoreHorizontal } from "lucide-react";
+import {
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  MapPin,
+  MoreHorizontal,
+} from "lucide-react";
 
 interface ConvocationStudent {
   id: string;
@@ -17,7 +23,7 @@ const students: ConvocationStudent[] = [
   {
     id: "SRM001",
     name: "Sathish Kumar",
-    department: "BTECH",
+    department: "B.Pharm",
     fee: "Paid",
     seat: "A-102",
     verified: "Verified",
@@ -26,7 +32,7 @@ const students: ConvocationStudent[] = [
   {
     id: "SRM002",
     name: "Ramasamy",
-    department: "MBA",
+    department: "M.Pharm",
     fee: "Paid",
     seat: "A-103",
     verified: "Verified",
@@ -35,7 +41,7 @@ const students: ConvocationStudent[] = [
   {
     id: "SRM003",
     name: "Mohan",
-    department: "BTECH",
+    department: "B.Pharm",
     fee: "Pending",
     seat: "B-201",
     verified: "Pending",
@@ -44,7 +50,7 @@ const students: ConvocationStudent[] = [
   {
     id: "SRM004",
     name: "Manikandan",
-    department: "MBA",
+    department: "M.Pharm",
     fee: "Paid",
     seat: "A-104",
     verified: "Verified",
@@ -53,7 +59,7 @@ const students: ConvocationStudent[] = [
   {
     id: "SRM005",
     name: "Sreenika",
-    department: "BTECH",
+    department: "B.Pharm",
     fee: "Paid",
     seat: "B-105",
     verified: "Verified",
@@ -62,7 +68,7 @@ const students: ConvocationStudent[] = [
   {
     id: "SRM006",
     name: "Sathish Kumar",
-    department: "MBA",
+    department: "M.Pharm",
     fee: "Paid",
     seat: "C-301",
     verified: "Verified",
@@ -71,7 +77,7 @@ const students: ConvocationStudent[] = [
   {
     id: "SRM007",
     name: "Manikandan",
-    department: "BTECH",
+    department: "B.Pharm",
     fee: "Paid",
     seat: "A-110",
     verified: "Verified",
@@ -80,7 +86,7 @@ const students: ConvocationStudent[] = [
   {
     id: "SRM008",
     name: "Madhumitha",
-    department: "MBA",
+    department: "M.Pharm",
     fee: "Pending",
     seat: "B-210",
     verified: "Pending",
@@ -89,7 +95,7 @@ const students: ConvocationStudent[] = [
   {
     id: "SRM009",
     name: "Ashmitha",
-    department: "BTECH",
+    department: "B.Pharm",
     fee: "Paid",
     seat: "B-120",
     verified: "Verified",
@@ -98,7 +104,7 @@ const students: ConvocationStudent[] = [
   {
     id: "SRM010",
     name: "Sreenika",
-    department: "MBA",
+    department: "M.Pharm",
     fee: "Paid",
     seat: "A-102",
     verified: "Verified",
@@ -115,20 +121,7 @@ const getInitials = (name: string) =>
     .join("")
     .toUpperCase();
 
-const dummyConvocationDetails = [
-  ["Student ID", "SRM001"],
-  ["Student Name", "Sathish Kumar"],
-  ["Department", "BTECH"],
-  ["Program", "Computer Science and Engineering"],
-  ["Fee Status", "Paid"],
-  ["Seat No", "A-102"],
-  ["Bay No", "B2"],
-  ["Registration Status", "Registered"],
-  ["Verification Status", "Verified"],
-  ["Attendance", "Present"],
-  ["Check-in Gate", "Gate A"],
-  ["Check-in Time", "2026-05-20 09:12:34"],
-];
+const collegeName = "SRM College of Pharmacy";
 
 const Pill = ({
   label,
@@ -155,10 +148,10 @@ const Pill = ({
 
   return (
     <span
-      className={`inline-flex h-[32px] items-center gap-2 rounded-full px-4 text-sm font-semibold ${styles[tone]}`}
+      className={`inline-flex h-[25px] items-center gap-1.5 rounded-full px-2.5 text-[11px] font-semibold ${styles[tone]}`}
     >
       {tone !== "gray" && (
-        <span className={`h-[7px] w-[7px] rounded-full ${dotStyles[tone]}`} />
+        <span className={`h-[6px] w-[6px] rounded-full ${dotStyles[tone]}`} />
       )}
       {label}
     </span>
@@ -168,14 +161,47 @@ const Pill = ({
 const ConvacationScreen: React.FC = () => {
   const [searchParams] = useSearchParams();
   const search = searchParams.get("convocationSearch") ?? "";
+  const hiddenColumns = new Set(
+    (searchParams.get("hiddenConvocationColumns") ?? "")
+      .split(",")
+      .filter(Boolean),
+  );
+  const columnWidths: Record<string, string> = {
+    id: "minmax(90px, 1fr)",
+    name: "minmax(150px, 1.8fr)",
+    department: "minmax(110px, 1.25fr)",
+    fee: "minmax(90px, 1fr)",
+    seat: "minmax(70px, .8fr)",
+    verified: "minmax(100px, 1.2fr)",
+    attended: "minmax(100px, 1.2fr)",
+    action: "54px",
+  };
+  const visibleColumnKeys = Object.keys(columnWidths).filter(
+    (key) => key === "action" || !hiddenColumns.has(key),
+  );
+  const tableGridStyle = {
+    gridTemplateColumns: visibleColumnKeys
+      .map((key) => columnWidths[key])
+      .join(" "),
+  };
+  const isColumnVisible = (key: string) => !hiddenColumns.has(key);
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedStudent, setSelectedStudent] =
     useState<ConvocationStudent | null>(null);
+  const selectedStudentDetails = selectedStudent
+    ? [
+        ["Student ID", selectedStudent.id],
+        ["Student Name", selectedStudent.name],
+        ["Department", selectedStudent.department],
+        ["College", collegeName],
+        ["Fee Status", selectedStudent.fee],
+        ["Seat No", selectedStudent.seat],
+        ["Registration Status", "Registered"],
+        ["Verification Status", selectedStudent.verified],
+        ["Attendance", selectedStudent.attended],
+      ]
+    : [];
   const pageSize = 10;
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [search]);
 
   const filteredStudents = useMemo(() => {
     if (!search.trim()) return students;
@@ -205,17 +231,17 @@ const ConvacationScreen: React.FC = () => {
   // ).length;
 
   return (
-    <div className="h-full bg-silver-bg p-2 sm:p-3">
-      <section className="w-full h-full overflow-auto bg-[#F5F5F8]">
+    <div className="min-h-full bg-silver-bg p-2 sm:p-3">
+      <section className="min-h-full w-full bg-[#F5F5F8]">
         <div className="space-y-3">
-          <section className="overflow-hidden rounded-[9px] bg-[#174BD2] flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-center lg:gap-7 lg:px-8 text-white">
-            <div className="w-full lg:w-[320px]">
-              <h2 className="text-[20px] font-semibold">Convocation</h2>
-              <p className="mt-2 max-w-[260px] text-[16px] leading-6 text-[#CFDCFF]">
+          <section className="flex flex-col gap-3 overflow-hidden rounded-[9px] bg-[#174BD2] p-3 text-white lg:flex-row lg:items-center lg:gap-5 lg:px-5">
+            <div className="w-full lg:w-[280px]">
+              <h2 className="text-[16px] font-semibold">Convocation</h2>
+              <p className="mt-1 max-w-[260px] text-[12px] leading-4 text-[#CFDCFF]">
                 Manage registration, fees, seats & attendance
               </p>
             </div>
-            <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:flex-1 md:grid-cols-4 lg:grid-cols-4">
+            <div className="grid w-full grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-4 lg:flex-1 lg:grid-cols-4">
               {[
                 [students.length.toString(), "Invited"],
                 [students.length.toString(), "Registered"],
@@ -224,14 +250,47 @@ const ConvacationScreen: React.FC = () => {
               ].map(([value, label]) => (
                 <div
                   key={label}
-                  className="min-h-[78px] rounded-[14px] border border-white/25 bg-white/5 px-4 flex flex-col items-center justify-center"
+                  className="flex min-h-[54px] flex-col items-center justify-center rounded-[9px] border border-white/25 bg-white/5 px-3"
                 >
-                  <h3 className="text-[20px] font-semibold">{value}</h3>
-                  <p className="text-center text-[15px] text-[#CFDCFF]">
+                  <h3 className="text-[16px] font-semibold">{value}</h3>
+                  <p className="text-center text-[11px] text-[#CFDCFF]">
                     {label}
                   </p>
                 </div>
               ))}
+            </div>
+          </section>
+
+          <section
+            aria-label="Convocation event details"
+            className="grid overflow-hidden rounded-[10px] border border-[#E0E4ED] bg-white shadow-sm sm:grid-cols-2"
+          >
+            <div className="flex min-w-0 items-center gap-2 px-3 py-2 sm:px-4 sm:py-2.5 lg:px-5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] bg-[#EEF1FF] text-[#554EE8]">
+                <CalendarDays size={18} strokeWidth={2} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[9px] font-medium leading-tight text-[#7A8193] sm:text-[10px]">
+                  Date &amp; Time
+                </p>
+                <p className="mt-0.5 break-words text-[11px] font-semibold leading-tight text-[#20242F] sm:text-[12px]">
+                  24 May 2025, 09:00 AM
+                </p>
+              </div>
+            </div>
+
+            <div className="flex min-w-0 items-center gap-2 border-t border-[#E6E8EF] px-3 py-2 sm:border-l sm:border-t-0 sm:px-4 sm:py-2.5 lg:px-5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] bg-[#EEF1FF] text-[#554EE8]">
+                <MapPin size={18} strokeWidth={2} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[9px] font-medium leading-tight text-[#7A8193] sm:text-[10px]">
+                  Venue
+                </p>
+                <p className="mt-0.5 break-words text-[11px] font-semibold leading-tight text-[#20242F] sm:text-[12px]">
+                  Dr. T. P. Ganesan Auditorium
+                </p>
+              </div>
             </div>
           </section>
 
@@ -307,67 +366,68 @@ const ConvacationScreen: React.FC = () => {
 
             <div className="hidden xl:block">
               <div>
-                <div className="grid grid-cols-[1fr_1.8fr_1.25fr_1fr_0.8fr_1.2fr_1.2fr_72px] h-[52px] items-center gap-4 border-b border-[#EAECEF] bg-[#FAFAFB] px-6 text-[14px] font-semibold uppercase tracking-[0.03em] text-[#747782]">
-                  <span>ID</span>
-                  <span>Name</span>
-                  <span>Department</span>
-                  <span>Fee</span>
-                  <span>Seat</span>
-                  <span>Verified</span>
-                  <span>Atteded</span>
+                <div style={tableGridStyle} className="grid h-[36px] items-center gap-2 border-b border-[#EAECEF] bg-[#FAFAFB] px-3 text-[11px] font-semibold uppercase tracking-[0.03em] text-[#747782]">
+                  {isColumnVisible("id") && <span>ID</span>}
+                  {isColumnVisible("name") && <span>Name</span>}
+                  {isColumnVisible("department") && <span>Department</span>}
+                  {isColumnVisible("fee") && <span>Fee</span>}
+                  {isColumnVisible("seat") && <span>Seat</span>}
+                  {isColumnVisible("verified") && <span>Verified</span>}
+                  {isColumnVisible("attended") && <span>Attended</span>}
                   <span className="text-right">Action</span>
                 </div>
 
-                <div className="min-h-[760px]">
+                <div className="min-h-[460px]">
                   {visibleStudents.map((student) => (
                     <div
                       key={student.id}
-                      className="grid grid-cols-[1fr_1.8fr_1.25fr_1fr_0.8fr_1.2fr_1.2fr_72px] h-[76px] items-center gap-4 border-b border-[#EAECEF] px-6 text-sm text-[#202124]"
+                      style={tableGridStyle}
+                      className="grid h-[46px] items-center gap-2 border-b border-[#EAECEF] px-3 text-[12px] text-[#202124]"
                     >
-                      <span className="min-w-0 truncate">{student.id}</span>
-                      <span className="min-w-0 flex items-center gap-3">
-                        <span className="h-[42px] w-[42px] shrink-0 rounded-full bg-[#EAF0FF] flex items-center justify-center text-sm font-semibold text-[#2459D6]">
+                      {isColumnVisible("id") && <span className="min-w-0 truncate">{student.id}</span>}
+                      {isColumnVisible("name") && <span className="flex min-w-0 items-center gap-2">
+                        <span className="flex h-[28px] w-[28px] shrink-0 items-center justify-center rounded-full bg-[#EAF0FF] text-[11px] font-semibold text-[#2459D6]">
                           {getInitials(student.name)}
                         </span>
-                        <span className="min-w-0 truncate text-sm font-medium">
+                        <span className="min-w-0 truncate font-medium">
                           {student.name}
                         </span>
-                      </span>
-                      <span className="min-w-0">
-                        <span className="inline-flex h-[34px] max-w-full items-center rounded-[7px] bg-[#F1F1F1] px-3 text-sm font-semibold text-[#747782]">
+                      </span>}
+                      {isColumnVisible("department") && <span className="min-w-0">
+                        <span className="inline-flex h-[25px] max-w-full items-center rounded-[6px] bg-[#F1F1F1] px-2 text-[11px] font-semibold text-[#747782]">
                           <span className="truncate">{student.department}</span>
                         </span>
-                      </span>
-                      <span>
+                      </span>}
+                      {isColumnVisible("fee") && <span>
                         <Pill
                           label={student.fee}
                           tone={student.fee === "Paid" ? "green" : "yellow"}
                         />
-                      </span>
-                      <span className="truncate">{student.seat}</span>
-                      <span>
+                      </span>}
+                      {isColumnVisible("seat") && <span className="truncate">{student.seat}</span>}
+                      {isColumnVisible("verified") && <span>
                         <Pill
                           label={student.verified}
                           tone={
                             student.verified === "Verified" ? "blue" : "yellow"
                           }
                         />
-                      </span>
-                      <span>
+                      </span>}
+                      {isColumnVisible("attended") && <span>
                         <Pill
                           label={student.attended}
                           tone={
                             student.attended === "Present" ? "green" : "red"
                           }
                         />
-                      </span>
+                      </span>}
                       <span className="flex justify-end">
                         <button
                           type="button"
                           onClick={() => setSelectedStudent(student)}
-                          className="h-[42px] w-[44px] rounded-[7px] border border-[#CCD3E1] bg-white flex items-center justify-center text-[#747782]"
+                          className="flex h-[32px] w-[38px] items-center justify-center rounded-[6px] border border-[#CCD3E1] bg-white text-[#747782]"
                         >
-                          <MoreHorizontal size={27} strokeWidth={2.4} />
+                          <MoreHorizontal size={22} strokeWidth={2.4} />
                         </button>
                       </span>
                     </div>
@@ -376,8 +436,8 @@ const ConvacationScreen: React.FC = () => {
               </div>
             </div>
 
-            <div className="min-h-[105px] px-4 py-4 sm:px-6 lg:px-10 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-              <p className="text-[16px] text-[#697386]">
+            <div className="flex min-h-[44px] flex-col gap-1.5 px-2.5 py-1.5 md:flex-row md:items-center md:justify-between">
+              <p className="text-[11px] text-[#697386]">
                 Showing{" "}
                 <span className="text-[#202124]">
                   {filteredStudents.length ? startIndex + 1 : 0}-{endIndex}
@@ -389,23 +449,23 @@ const ConvacationScreen: React.FC = () => {
                 students
               </p>
 
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   disabled={currentPage === 1}
                   onClick={() =>
                     setCurrentPage((page) => Math.max(1, page - 1))
                   }
-                  className="h-[43px] w-[43px] shrink-0 rounded-[8px] border border-[#CCD3E1] bg-white flex items-center justify-center text-[#747782] disabled:opacity-50"
+                  className="flex h-[28px] w-[28px] shrink-0 items-center justify-center rounded-[5px] border border-[#CCD3E1] bg-white text-[#747782] disabled:opacity-50"
                 >
-                  <ChevronLeft size={22} />
+                  <ChevronLeft size={14} />
                 </button>
                 {pageNumbers.map((page) => (
                   <button
                     type="button"
                     key={page}
                     onClick={() => setCurrentPage(page)}
-                    className={`h-[43px] min-w-[43px] shrink-0 rounded-[8px] border text-[16px] ${
+                    className={`h-[30px] min-w-[30px] shrink-0 rounded-[6px] border text-[11px] ${
                       currentPage === page
                         ? "border-[#2459D6] bg-[#2459D6] text-white"
                         : "border-[#CCD3E1] bg-white text-[#565D6D]"
@@ -416,13 +476,13 @@ const ConvacationScreen: React.FC = () => {
                 ))}
                 <button
                   type="button"
-                  className="h-[43px] min-w-[43px] shrink-0 rounded-[8px] border border-[#CCD3E1] bg-white text-[16px] text-[#565D6D]"
+                  className="h-[30px] min-w-[30px] shrink-0 rounded-[6px] border border-[#CCD3E1] bg-white text-[11px] text-[#565D6D]"
                 >
                   ...
                 </button>
                 <button
                   type="button"
-                  className="h-[43px] min-w-[43px] shrink-0 rounded-[8px] border border-[#CCD3E1] bg-white text-[16px] text-[#565D6D]"
+                  className="h-[30px] min-w-[30px] shrink-0 rounded-[6px] border border-[#CCD3E1] bg-white text-[11px] text-[#565D6D]"
                 >
                   10
                 </button>
@@ -432,9 +492,9 @@ const ConvacationScreen: React.FC = () => {
                   onClick={() =>
                     setCurrentPage((page) => Math.min(totalPages, page + 1))
                   }
-                  className="h-[43px] w-[43px] shrink-0 rounded-[8px] border border-[#CCD3E1] bg-white flex items-center justify-center text-[#747782] disabled:opacity-50"
+                  className="flex h-[28px] w-[28px] shrink-0 items-center justify-center rounded-[5px] border border-[#CCD3E1] bg-white text-[#747782] disabled:opacity-50"
                 >
-                  <ChevronRight size={22} />
+                  <ChevronRight size={14} />
                 </button>
               </div>
             </div>
@@ -444,32 +504,29 @@ const ConvacationScreen: React.FC = () => {
       <Drawer
         title={`${selectedStudent?.name ?? "Student"} Details`}
         placement="right"
-        width={480}
+        width={380}
         open={Boolean(selectedStudent)}
         onClose={() => setSelectedStudent(null)}
       >
-        <section className="rounded-[12px] border border-[#E0E4ED] bg-white p-5">
-          <div className="flex items-center gap-4 border-b border-[#EAECEF] pb-5">
-            <div className="flex h-[64px] w-[64px] shrink-0 items-center justify-center rounded-full bg-[#EAF0FF] text-lg font-semibold text-[#2459D6]">
+        <section className="rounded-[9px] border border-[#E0E4ED] bg-white p-3">
+          <div className="flex items-center gap-3 border-b border-[#EAECEF] pb-3">
+            <div className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full bg-[#EAF0FF] text-[14px] font-semibold text-[#2459D6]">
               {selectedStudent ? getInitials(selectedStudent.name) : "ST"}
             </div>
             <div className="min-w-0">
-              <h2 className="truncate text-[18px] font-semibold text-[#202124]">
+              <h2 className="truncate text-[14px] font-semibold text-[#202124]">
                 Convocation Student Detail
               </h2>
-              <p className="mt-1 text-sm text-[#697386]">
-                Static sample convocation data
-              </p>
             </div>
           </div>
 
-          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {dummyConvocationDetails.map(([label, value]) => (
+          <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2.5">
+            {selectedStudentDetails.map(([label, value]) => (
               <div key={label}>
-                <p className="text-xs font-medium uppercase text-[#747782]">
+                <p className="text-[9px] font-medium uppercase text-[#747782]">
                   {label}
                 </p>
-                <p className="mt-1 break-words text-sm font-medium text-[#202124]">
+                <p className="mt-0.5 break-words text-[11px] font-medium text-[#202124]">
                   {value}
                 </p>
               </div>

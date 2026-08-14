@@ -9,6 +9,7 @@ import {
   FileWarning,
   Filter,
   LogOut,
+  Menu,
   Search,
 } from "lucide-react";
 import mainIcon from "../../assets/images/mainIcon.png";
@@ -24,8 +25,10 @@ import { DISPLAY_DATE_FORMAT, formatDisplayDate } from "../../utils/helpers";
 
 const DashboardNavbarView = ({
   isSidebarOpen,
+  onMenuClick,
 }: {
   isSidebarOpen?: boolean;
+  onMenuClick?: () => void;
 }) => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -36,7 +39,6 @@ const DashboardNavbarView = ({
     first_name,
     last_name,
     username,
-    department_name,
     emp_id,
   } = useSelector((state: RootState) => state.authSlice);
   const facultyDisplayName =
@@ -70,6 +72,12 @@ const DashboardNavbarView = ({
     location.pathname === "/admin/dashboard/convocation";
   const isAdminConvocationLog =
     location.pathname === "/admin/dashboard/convocation-log";
+  const isAdminMobileToolbar =
+    isAdminStudentInfo ||
+    isAdminFacultyInfo ||
+    isAdminDefaulterReport ||
+    isAdminConvocation ||
+    isAdminConvocationLog;
   const isFacultyDashboard =
     location.pathname === "/faculty/dashboard/timetable";
   const isFacultyInfo =
@@ -90,6 +98,10 @@ const DashboardNavbarView = ({
     isFacultyWeeklyAttendance;
   const isAdminFacultyWeeklyAttendance =
     location.pathname === "/admin/dashboard/facultyInfo/attendance";
+  const isFacultyMobileToolbar =
+    isFacultyDataStructure ||
+    isFacultyWeeklyAttendance ||
+    isAdminFacultyWeeklyAttendance;
   const selectedDate = searchParams.get("attendanceDate");
   const studentSearch = searchParams.get("studentSearch") ?? "";
   const hiddenStudentColumns = new Set(
@@ -122,6 +134,23 @@ const DashboardNavbarView = ({
     ([key]) => !hiddenFacultyColumns.has(key),
   ).length;
   const convocationSearch = searchParams.get("convocationSearch") ?? "";
+  const hiddenConvocationColumns = new Set(
+    (searchParams.get("hiddenConvocationColumns") ?? "")
+      .split(",")
+      .filter(Boolean),
+  );
+  const convocationColumns = [
+    ["id", "ID"],
+    ["name", "Name"],
+    ["department", "Department"],
+    ["fee", "Fee"],
+    ["seat", "Seat"],
+    ["verified", "Verified"],
+    ["attended", "Attended"],
+  ];
+  const selectedConvocationColumnCount = convocationColumns.filter(
+    ([key]) => !hiddenConvocationColumns.has(key),
+  ).length;
   const convocationLogSearch = searchParams.get("convocationLogSearch") ?? "";
   const weeklyFrom =
     searchParams.get("weeklyFrom") ??
@@ -179,6 +208,23 @@ const DashboardNavbarView = ({
     }
 
     navigate("/admin/dashboard/facultyInfo");
+  };
+  const toggleConvocationColumn = (columnKey: string) => {
+    const nextHiddenColumns = new Set(hiddenConvocationColumns);
+    if (nextHiddenColumns.has(columnKey)) {
+      nextHiddenColumns.delete(columnKey);
+    } else if (nextHiddenColumns.size < convocationColumns.length - 1) {
+      nextHiddenColumns.add(columnKey);
+    }
+
+    const nextParams = new URLSearchParams(searchParams);
+    const serializedColumns = [...nextHiddenColumns].join(",");
+    if (serializedColumns) {
+      nextParams.set("hiddenConvocationColumns", serializedColumns);
+    } else {
+      nextParams.delete("hiddenConvocationColumns");
+    }
+    setSearchParams(nextParams);
   };
   const updateStudentSearch = (value: string) => {
     const nextParams = new URLSearchParams(searchParams);
@@ -244,7 +290,15 @@ const DashboardNavbarView = ({
 
   return (
     <div
-      className="relative flex h-[68px] min-h-[68px] w-full shrink-0 items-center justify-between bg-white px-2 py-2 sm:px-5"
+      className={`relative flex w-full shrink-0 items-center justify-between bg-white px-2 py-2 sm:h-[68px] sm:min-h-[68px] sm:px-5 ${
+        isAdminMobileToolbar
+          ? "h-[142px] min-h-[142px] sm:h-[68px] sm:min-h-[68px]"
+          : isFacultyMobileToolbar
+            ? "h-[108px] min-h-[108px] sm:h-[68px] sm:min-h-[68px]"
+          : isDayAttendance || isAttendanceSummary
+          ? "h-[108px] min-h-[108px]"
+          : "h-[64px] min-h-[64px]"
+      }`}
       style={{
         boxShadow:
           "rgba(0, 0, 0, 0.1) 0px 4px 6px -1px, rgba(0, 0, 0, 0.06) 0px 2px 4px -1px",
@@ -261,7 +315,14 @@ const DashboardNavbarView = ({
           isSidebarOpen ? "lg:w-[220px]" : "lg:w-[68px]"
         }`}
       >
-        <img src={logo} alt="" className="h-8 w-8 object-contain lg:hidden" />
+        <button
+          type="button"
+          aria-label="Open navigation menu"
+          onClick={onMenuClick}
+          className="flex h-10 w-10 items-center justify-center rounded-md text-white transition hover:bg-white/10 lg:hidden"
+        >
+          <Menu size={22} />
+        </button>
         {isSidebarOpen ? (
           <img
             src={mainIcon}
@@ -297,10 +358,10 @@ const DashboardNavbarView = ({
         >
           <div className="min-w-0">
             <h1 className="truncate text-[15px] font-bold tracking-tight leading-tight text-[#151C2E] sm:text-[18px]">
-              Good Morning, Dr. {facultyDisplayName} <span aria-hidden>👋</span>
+              Good Morning, Dr. {facultyDisplayName}
             </h1>
             <p className="mt-0.5 truncate text-[9px] leading-tight text-[#66758F] sm:text-[10px]">
-              Department of {department_name || "Pharmacy"}
+              Department of {"Pharmacy"}
               <span className="mx-2 text-[#B6BECC]">|</span>
               Faculty ID: {emp_id || "FAC2025018"}
             </p>
@@ -313,13 +374,13 @@ const DashboardNavbarView = ({
           className={`flex w-full min-w-0 flex-wrap items-center justify-between gap-2 transition-[padding] duration-200 sm:gap-3 ${headerOffsetClass}`}
         >
           <div className="min-w-0">
-            <h1 className="text-[14px] font-semibold leading-tight text-[#080B12] sm:text-[18px]">
+            <h1 className="line-clamp-1 text-[13px] font-semibold leading-tight text-[#080B12] sm:text-[18px]">
               {location.pathname === "/student/dashboard"
-                ? `Welcome back, ${studentName}! 👋`
+                ? `Welcome back, ${studentName}`
                 : studentRouteTitle}
             </h1>
             {location.pathname === "/student/dashboard" && (
-              <p className="mt-0.5 text-[10px] text-[#62666F] sm:text-[12px]">
+              <p className="line-clamp-1 mt-0.5 text-[9px] text-[#62666F] sm:text-[12px]">
                 Academic Year {academicYear || "-:-"}
                 {semester ? ` · Semester ${semester}` : ""}
               </p>
@@ -329,7 +390,7 @@ const DashboardNavbarView = ({
           <button
             type="button"
             onClick={handleLogout}
-            className="flex h-[32px] items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-2 text-[11px] font-semibold text-[#111827] sm:h-[38px] sm:gap-2 sm:rounded-[7px] sm:px-3 sm:text-[13px]"
+            className="flex h-[32px] shrink-0 items-center gap-1 rounded-[6px] border border-[#CCD3E1] bg-white px-2 text-[0] font-semibold text-[#111827] sm:h-[38px] sm:gap-2 sm:rounded-[7px] sm:px-3 sm:text-[13px]"
           >
             <LogOut className="h-4 w-4 sm:h-5 sm:w-5" strokeWidth={2.2} />
             Logout
@@ -375,7 +436,7 @@ const DashboardNavbarView = ({
 
       {isFacultyDataStructure && (
         <section
-          className={`flex w-full min-w-0 flex-wrap items-center justify-between gap-2 transition-[padding] duration-200 ${headerOffsetClass}`}
+          className={`flex h-full w-full min-w-0 flex-col items-start justify-center gap-2 transition-[padding] duration-200 sm:h-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-between ${headerOffsetClass}`}
         >
           <div className="flex min-w-0 items-center gap-3">
             <div className="min-w-0">
@@ -389,7 +450,7 @@ const DashboardNavbarView = ({
             </div>
           </div>
 
-          <div className="flex min-w-0 items-center gap-1.5">
+          <div className="flex w-full min-w-0 items-center gap-1.5 sm:w-auto">
             {isAdminFacultyClassAttendance && (
               <button
                 type="button"
@@ -400,7 +461,7 @@ const DashboardNavbarView = ({
                 Back
               </button>
             )}
-            <label className="flex h-[30px] w-full max-w-[250px] items-center gap-2 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[#8E96AA]">
+            <label className="flex h-[30px] min-w-0 flex-1 items-center gap-2 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[#8E96AA] sm:w-[250px] sm:flex-none">
               <Search size={15} strokeWidth={2.2} />
               <input
                 value={studentSearch}
@@ -427,7 +488,7 @@ const DashboardNavbarView = ({
 
       {(isFacultyWeeklyAttendance || isAdminFacultyWeeklyAttendance) && (
         <section
-          className={`flex w-full min-w-0 flex-wrap items-center justify-between gap-1.5 transition-[padding] duration-200 ${headerOffsetClass}`}
+          className={`flex h-full w-full min-w-0 flex-col items-start justify-center gap-2 transition-[padding] duration-200 sm:h-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-1.5 ${headerOffsetClass}`}
         >
           <div className="flex min-w-0 items-center gap-2">
             <div className="min-w-0">
@@ -440,7 +501,7 @@ const DashboardNavbarView = ({
             </div>
           </div>
 
-          <div className="flex min-w-0 items-center gap-1.5">
+          <div className="flex w-full min-w-0 items-center gap-1.5 sm:w-auto">
             {isAdminFacultyWeeklyAttendance && (
               <button
                 type="button"
@@ -455,7 +516,7 @@ const DashboardNavbarView = ({
               value={[dayjs(weeklyFrom), dayjs(weeklyTo)]}
               format={DISPLAY_DATE_FORMAT}
               allowClear={false}
-              className="h-[28px] w-full max-w-[225px] rounded-[5px] text-[10px]"
+              className="h-[30px] min-w-0 flex-1 rounded-[5px] text-[10px] sm:h-[28px] sm:w-[225px] sm:flex-none"
               style={{ height: 28 }}
               onChange={(dates) => {
                 if (!dates?.[0] || !dates?.[1]) return;
@@ -472,7 +533,7 @@ const DashboardNavbarView = ({
 
       {isAdminStudentInfo && (
         <section
-          className={`flex w-full min-w-0 flex-wrap items-center justify-between gap-3 transition-[padding] duration-200 ${headerOffsetClass}`}
+          className={`flex h-full w-full min-w-0 flex-col items-start justify-center gap-2 transition-[padding] duration-200 sm:h-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 ${headerOffsetClass}`}
         >
           <div className="min-w-0">
             <h1 className="text-[16px] font-semibold leading-tight text-[#080B12]">
@@ -480,8 +541,8 @@ const DashboardNavbarView = ({
             </h1>
           </div>
 
-          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-            <label className="flex h-[34px] w-[220px] items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[#8E96AA]">
+          <div className="student-table-scroll flex w-full min-w-0 items-center gap-1.5 overflow-x-auto pb-1 sm:w-auto sm:flex-wrap sm:overflow-visible sm:pb-0">
+            <label className="flex h-[34px] min-w-[190px] flex-1 items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[#8E96AA] sm:w-[220px] sm:flex-none">
               <Search size={15} strokeWidth={2.2} />
               <input
                 value={studentSearch}
@@ -553,7 +614,7 @@ const DashboardNavbarView = ({
 
       {isAdminFacultyInfo && (
         <section
-          className={`flex w-full min-w-0 flex-wrap items-center justify-between gap-3 transition-[padding] duration-200 ${headerOffsetClass}`}
+          className={`flex h-full w-full min-w-0 flex-col items-start justify-center gap-2 transition-[padding] duration-200 sm:h-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 ${headerOffsetClass}`}
         >
           <div className="min-w-0">
             <h1 className="text-[16px] font-semibold leading-tight text-[#080B12]">
@@ -561,8 +622,8 @@ const DashboardNavbarView = ({
             </h1>
           </div>
 
-          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-            <label className="flex h-[34px] w-[220px] items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[#8E96AA]">
+          <div className="student-table-scroll flex w-full min-w-0 items-center gap-1.5 overflow-x-auto pb-1 sm:w-auto sm:flex-wrap sm:overflow-visible sm:pb-0">
+            <label className="flex h-[34px] min-w-[190px] flex-1 items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[#8E96AA] sm:w-[220px] sm:flex-none">
               <Search size={15} strokeWidth={2.2} />
               <input
                 value={facultySearch}
@@ -634,7 +695,7 @@ const DashboardNavbarView = ({
 
       {isAdminDefaulterReport && (
         <section
-          className={`flex w-full min-w-0 flex-wrap items-center justify-between gap-3 transition-[padding] duration-200 ${headerOffsetClass}`}
+          className={`flex h-full w-full min-w-0 flex-col items-start justify-center gap-2 transition-[padding] duration-200 sm:h-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 ${headerOffsetClass}`}
         >
           <div className="min-w-0">
             <div className="flex items-center gap-2">
@@ -695,15 +756,15 @@ const DashboardNavbarView = ({
 
       {isAdminConvocation && (
         <section
-          className={`flex w-full min-w-0 flex-wrap items-center justify-between gap-3 transition-[padding] duration-200 ${headerOffsetClass}`}
+          className={`flex h-full w-full min-w-0 flex-col items-start justify-center gap-2 transition-[padding] duration-200 sm:h-auto sm:flex-row sm:items-center sm:justify-between ${headerOffsetClass}`}
         >
-          <h1 className="text-[21px] font-semibold leading-tight text-[#080B12]">
-            Student List
+          <h1 className="truncate text-[16px] font-semibold leading-tight text-[#080B12]">
+            Convocation
           </h1>
 
-          <div className="flex min-w-0  items-center gap-3">
-            <label className="flex h-[42px] w-full max-w-[300px] items-center gap-3 rounded-[7px] border border-[#CCD3E1] bg-white px-4 text-[#8E96AA]">
-              <Search size={20} strokeWidth={2.2} />
+          <div className="student-table-scroll flex w-full min-w-0 items-center gap-2 overflow-x-auto pb-1 sm:w-auto sm:overflow-visible sm:pb-0">
+            <label className="flex h-[34px] min-w-[190px] flex-1 items-center gap-2 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[#8E96AA] sm:w-[260px] sm:flex-none">
+              <Search size={15} strokeWidth={2.2} />
               <input
                 value={convocationSearch}
                 onChange={(event) => {
@@ -720,14 +781,50 @@ const DashboardNavbarView = ({
                 }}
                 type="text"
                 placeholder="Search Student..."
-                className="h-full w-full bg-transparent text-[15px] text-[#111827] outline-none placeholder:text-[#8E96AA]"
+                className="h-full w-full bg-transparent text-[11px] text-[#111827] outline-none placeholder:text-[#8E96AA]"
               />
             </label>
+            <Popover
+              trigger="click"
+              placement="bottomRight"
+              content={
+                <div className="min-w-[180px] py-1">
+                  <p className="mb-2 px-2 text-[12px] font-semibold text-[#697386]">
+                    Show columns
+                  </p>
+                  {convocationColumns.map(([key, label]) => (
+                    <label
+                      key={key}
+                      className="flex h-[32px] cursor-pointer items-center gap-2 rounded-[5px] px-2 text-[12px] text-[#202124] hover:bg-[#F4F6FA]"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={!hiddenConvocationColumns.has(key)}
+                        onChange={() => toggleConvocationColumn(key)}
+                        className="h-4 w-4 accent-[#2459D6]"
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+              }
+            >
+              <button
+                type="button"
+                className="flex h-[34px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[11px] font-semibold text-[#111827]"
+              >
+                <Columns3 size={15} strokeWidth={2.2} />
+                Show/Hide Columns
+                <span className="rounded-full bg-[#EDF3FF] px-1.5 py-0.5 text-[9px] text-[#2459D6]">
+                  {selectedConvocationColumnCount}/{convocationColumns.length}
+                </span>
+              </button>
+            </Popover>
             <button
               type="button"
-              className="flex h-[42px] items-center gap-2 rounded-[7px] border border-[#CCD3E1] bg-white px-4 text-[15px] font-semibold text-[#111827]"
+              className="flex h-[34px] items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[11px] font-semibold text-[#111827]"
             >
-              <Filter size={20} strokeWidth={2.2} />
+              <Filter size={15} strokeWidth={2.2} />
               Filter
             </button>
           </div>
@@ -736,14 +833,14 @@ const DashboardNavbarView = ({
 
       {isAdminConvocationLog && (
         <section
-          className={`flex w-full min-w-0 flex-wrap items-center justify-between gap-3 transition-[padding] duration-200 ${headerOffsetClass}`}
+          className={`flex h-full w-full min-w-0 flex-col items-start justify-center gap-2 transition-[padding] duration-200 sm:h-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 ${headerOffsetClass}`}
         >
           <h1 className="text-[21px] font-semibold leading-tight text-[#080B12]">
             Student List
           </h1>
 
-          <div className="flex min-w-0 flex-wrap items-center gap-3">
-            <label className="flex h-[42px] w-full max-w-[300px] items-center gap-3 rounded-[7px] border border-[#CCD3E1] bg-white px-4 text-[#8E96AA]">
+          <div className="student-table-scroll flex w-full min-w-0 items-center gap-2 overflow-x-auto pb-1 sm:w-auto sm:flex-wrap sm:gap-3 sm:overflow-visible sm:pb-0">
+            <label className="flex h-[36px] min-w-[190px] flex-1 items-center gap-2 rounded-[7px] border border-[#CCD3E1] bg-white px-3 text-[#8E96AA] sm:h-[42px] sm:w-[300px] sm:flex-none sm:gap-3 sm:px-4">
               <Search size={20} strokeWidth={2.2} />
               <input
                 value={convocationLogSearch}
@@ -780,7 +877,7 @@ const DashboardNavbarView = ({
 
       {isDayAttendance && (
         <section
-          className={`flex w-full min-w-0 flex-wrap items-center justify-between gap-3 transition-[padding] duration-200 ${headerOffsetClass}`}
+          className={`flex h-full w-full min-w-0 flex-col items-start justify-center gap-2 transition-[padding] duration-200 sm:h-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 ${headerOffsetClass}`}
         >
           <div className="min-w-0">
             <h1 className="text-[16px] font-semibold leading-none text-[#0b0d13]">
@@ -800,7 +897,7 @@ const DashboardNavbarView = ({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex w-full min-w-0 items-center gap-1.5 sm:w-auto sm:flex-wrap">
             {isAdminStudentAttendance && (
               <button
                 type="button"
@@ -815,7 +912,7 @@ const DashboardNavbarView = ({
               value={selectedDate ? dayjs(selectedDate, "YYYY-MM-DD") : dayjs()}
               format={DISPLAY_DATE_FORMAT}
               allowClear={false}
-              className="h-[34px] w-[120px] rounded-[6px] text-[12px]"
+              className="h-[34px] min-w-0 flex-1 rounded-[6px] text-[11px] sm:w-[120px] sm:flex-none sm:text-[12px]"
               style={{ height: 34 }}
               onChange={(date) => {
                 const nextParams = new URLSearchParams(searchParams);
@@ -828,7 +925,7 @@ const DashboardNavbarView = ({
             />
             <Button
               type="primary"
-              className="h-[34px] rounded-[6px] bg-[#2453d4] px-2.5 text-[11px] font-medium"
+              className="h-[34px] shrink-0 rounded-[6px] bg-[#2453d4] px-2 text-[10px] font-medium sm:px-2.5 sm:text-[11px]"
               style={{ height: 34 }}
               hidden={isAdminStudentAttendance}
               onClick={() => {
@@ -846,13 +943,13 @@ const DashboardNavbarView = ({
 
       {isAttendanceSummary && (
         <section
-          className={`flex w-full min-w-0 flex-wrap items-center justify-between gap-3 transition-[padding] duration-200 ${headerOffsetClass}`}
+          className={`flex h-full w-full min-w-0 flex-col items-start justify-center gap-2 transition-[padding] duration-200 sm:h-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 ${headerOffsetClass}`}
         >
           <div className="min-w-0">
-            <h1 className="text-[22px] font-semibold leading-none text-[#0b0d13]">
+            <h1 className="text-[16px] font-semibold leading-none text-[#0b0d13] sm:text-[22px]">
               Attendance Summary
             </h1>
-            <p className="mt-1.5 text-[15px] text-[#55565a]">
+            <p className="mt-1 text-[11px] text-[#55565a] sm:mt-1.5 sm:text-[15px]">
               Keep track of your attendance progress
             </p>
           </div>
@@ -861,7 +958,7 @@ const DashboardNavbarView = ({
             <button
               type="button"
               onClick={() => navigate("/student/dashboard/attendance")}
-              className="flex h-[40px] items-center gap-2 rounded-md border border-[#cfd5e1] bg-white px-3.5 text-[14px] font-medium text-[#111827]"
+              className="flex h-[34px] items-center gap-1.5 rounded-md border border-[#cfd5e1] bg-white px-2.5 text-[12px] font-medium text-[#111827] sm:h-[40px] sm:gap-2 sm:px-3.5 sm:text-[14px]"
             >
               <ChevronLeft size={17} />
               Back

@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { ChevronDown, ChevronRight } from "lucide-react";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 
 export type ScheduleItem = {
   block: string;
@@ -176,7 +176,6 @@ const FacultyTableView: React.FC<{
   timeSlots?: any[];
   orgTime?: any[];
 }> = ({ timeTables = [], type, orgTime }) => {
-  const [data, setData] = useState<any[]>([]);
   const [expandedRows, setExpandedRows] = useState<number[]>([]);
   const isExpandableView = type === "student" || type === "faculty";
 
@@ -223,8 +222,8 @@ const FacultyTableView: React.FC<{
     return Array.from(periodByTimeLabel.values()).sort((a, b) => a - b);
   }, [timeTables, orgTime]);
 
-  useEffect(() => {
-    const result = dayOrder.map((day) => {
+  const data = useMemo(() => {
+    return dayOrder.map((day) => {
       const dayItems = timeTables.filter(
         (item) => item.day?.toLowerCase() === day.toLowerCase(),
       );
@@ -296,7 +295,6 @@ const FacultyTableView: React.FC<{
       return { day, slots };
     });
 
-    setData(result);
   }, [timeTables, periods, orgTime]);
 
   const toggleRow = (periodId: number) => {
@@ -317,7 +315,7 @@ const FacultyTableView: React.FC<{
   });
 
   return (
-    <div className="relative isolate min-h-[calc(100dvh-122px)] w-full overflow-auto bg-[#F5F5F7] p-2 sm:p-3 lg:p-4">
+    <div className="student-table-scroll relative isolate min-h-[calc(100dvh-112px)] w-full max-w-full overflow-auto overscroll-contain bg-[#F5F5F7] p-1 sm:min-h-[calc(100dvh-122px)] sm:p-3 lg:p-4">
       <div className="relative w-full min-w-[920px] border border-[#E5E7EB] bg-white xl:min-w-0">
         <div
           className="grid min-w-0"

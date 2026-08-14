@@ -222,44 +222,51 @@ const LoginScreen = () => {
   };
 
   return (
-    <div className="min-h-dvh lg:h-dvh w-full lg:flex lg:justify-center lg:items-center bg-white lg:bg-black">
+    <div className="min-h-dvh w-full overflow-x-hidden bg-white lg:flex lg:h-dvh lg:items-center lg:justify-center lg:bg-black">
       {/* inner white container  start*/}
-      <div className="min-h-dvh lg:h-full lg:max-h-full w-full flex flex-col lg:flex-row lg:items-center bg-white">
+      <div className="flex min-h-dvh w-full flex-col bg-white lg:h-full lg:max-h-full lg:flex-row lg:items-center">
         {/* left section start */}
-        <div className="bg-image w-full lg:w-[45%] h-[260px] sm:h-[320px] lg:h-dvh">
+        <div className="bg-image h-[230px] w-full shrink-0 sm:h-[290px] lg:h-dvh lg:w-[45%]">
           <div
-            className={`login-bg min-h-full max-h-full opacity-100 py-4 w-full px-6 sm:px-10 lg:pl-15 lg:pr-6 relative`}
+            className="login-bg flex h-full w-full flex-col px-5 py-5 opacity-100 sm:px-10 sm:py-7 lg:px-12 lg:py-10"
           >
-            <img src={nce_logo} className="h-10 w-50 mt-20" />
-            <h1 className="font-dm-sans text-[14px] sm:text-[16px] font-thin  sm:mt-6 text-white opacity-80 w-[30%] absolute top-25">
-              <Divider
-                plain
-                styles={{
-                  rail: { backgroundColor: "white" },
-                  content: { color: "white" },
-                }}
-              >
-                Powered By
-              </Divider>
-            </h1>
-            <div className="flex my-1 flex-row justify-center items-center  gap-2  w-[35%]">
-              <img src={nce} className="h-5 w-16 mt-10 text-center" />
+            <div className="flex items-center justify-between gap-4 lg:block">
+              <img
+                src={nce_logo}
+                alt="CampusTrust"
+                className="h-auto w-[150px] object-contain sm:w-[190px] lg:w-[200px]"
+              />
+              <div className="flex w-[105px] flex-col items-center sm:w-[130px] lg:mt-4 lg:w-[145px]">
+                <Divider
+                  plain
+                  className="!my-0"
+                  styles={{
+                    rail: { backgroundColor: "white" },
+                    content: { color: "white", fontSize: 11, padding: "0 6px" },
+                  }}
+                >
+                  Powered By
+                </Divider>
+                <img
+                  src={nce}
+                  alt="NCE"
+                  className="mt-1 h-5 w-16 object-contain sm:h-6 sm:w-20"
+                />
+              </div>
               {/* <div className="border border-white h-6" />
               <img src={logo} className="h-7 w-20" /> */}
             </div>
 
-            <div className="mt-10 sm:mt-24 lg:mt-20 flex flex-col">
-              <h1 className="font-dm-sans text-[28px] sm:text-[32px] lg:text-[36px] letter-spacing-0.02em word-spacing-0.04em font-extralight text-white leading-tight">
+            <div className="mt-auto flex flex-col pb-1 sm:pb-2 lg:mt-20 lg:pb-0">
+              <h1 className="font-dm-sans letter-spacing-0.02em word-spacing-0.04em text-[24px] font-extralight leading-tight text-white sm:text-[30px] lg:text-[36px]">
                 {`Your Gateway`}
               </h1>
-              <h1 className="font-dm-sans text-[28px] sm:text-[32px] lg:text-[36px] word-spacing-0.04em letter-spacing-0.02em font-extralight text-white leading-tight">
+              <h1 className="font-dm-sans word-spacing-0.04em letter-spacing-0.02em text-[24px] font-extralight leading-tight text-white sm:text-[30px] lg:text-[36px]">
                 {`to CampusTrust!`}
               </h1>
-              <p className="font-dm-sans letter-spacing-0.02em text-[15px] sm:text-[18px] lg:text-[20px] font-extralight text-white mt-3 sm:mt-4">
-                Access academic, students, administrators
-              </p>
-              <p className="font-dm-sans letter-spacing-0.02em text-[15px] sm:text-[18px] lg:text-[20px] font-extralight text-white">
-                and faculty services securely in one place.
+              <p className="font-dm-sans letter-spacing-0.02em mt-2 max-w-[540px] text-[13px] font-extralight leading-snug text-white/90 sm:mt-3 sm:text-[16px] lg:text-[20px]">
+                Access academic, student, administrator and faculty services
+                securely in one place.
               </p>
             </div>
             {/* <div className="mt-6">
@@ -274,7 +281,7 @@ const LoginScreen = () => {
         {/* left section end */}
 
         {/* right section start */}
-        <div className="w-full lg:w-[55%] flex flex-col justify-center items-center min-h-[calc(100dvh-260px)] sm:min-h-[calc(100dvh-320px)] lg:min-h-0 lg:h-full px-5 py-7 sm:px-8 lg:px-14">
+        <div className="flex min-h-[calc(100dvh-230px)] w-full flex-1 flex-col items-center justify-center px-5 py-7 sm:min-h-[calc(100dvh-290px)] sm:px-8 sm:py-9 lg:h-full lg:min-h-0 lg:w-[55%] lg:px-14 lg:py-8">
           {/* text section start */}
           <div className="flex flex-col justify-center items-center gap-1 text-center">
             <h1 className="text-[26px] sm:text-[32px] font-dm-sans font-normal text-[#171827] leading-tight">
@@ -390,7 +397,7 @@ const LoginScreen = () => {
             iconLeftPosition="left-[calc(50%-108px)] sm:left-[calc(50%-110px)]"
             icon={<Fingerprint color="#1558a8" size={20} strokeWidth={2.4} />}
           />
-          <p className="font-dm-sans text-[13px] sm:text-[15px] text-[#596074] mt-5">
+          <p className="font-dm-sans mt-5 text-center text-[13px] text-[#596074] sm:text-[15px]">
             Having trouble?{" "}
             <button
               type="button"

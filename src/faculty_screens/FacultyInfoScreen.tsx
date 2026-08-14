@@ -90,6 +90,28 @@ const sectionRows = [
   ["M.Pharm II", "40", "39", "98%"],
 ];
 
+const calendarCategories = {
+  Class: {
+    color: "#65748D",
+    dates: [
+      1, 2, 3, 5, 6, 8, 9, 10, 12, 13, 15, 17, 18, 19, 20, 21, 22, 24,
+      25, 26, 27, 30, 31,
+    ],
+  },
+  Exam: { color: "#FF5667", dates: [7, 14, 28] },
+  Holiday: { color: "#20B978", dates: [16] },
+  Event: { color: "#7657EF", dates: [4, 11, 23, 29] },
+} as const;
+
+const calendarDateCategory = Object.entries(calendarCategories).reduce<
+  Record<number, keyof typeof calendarCategories>
+>((dates, [category, details]) => {
+  details.dates.forEach((date) => {
+    dates[date] = category as keyof typeof calendarCategories;
+  });
+  return dates;
+}, {});
+
 const alerts = [
   ["JS", "John Stephen", "B.Pharm II-A", "72%", "Needs counselling"],
   ["PK", "Priya K", "B.Pharm II-B", "69%", "Medical leave exceeded"],
@@ -130,7 +152,7 @@ const CardTitle = ({
 
 const FacultyInfoScreen = () => {
   return (
-    <div className="min-h-full rounded-xl bg-[#F8FAFE] p-2 text-[#1B2236]">
+    <div className="min-h-full min-w-0 rounded-lg bg-[#F8FAFE] p-1 text-[#1B2236] sm:rounded-xl sm:p-2">
       <div className="mb-2 grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-5">
         {summaryCards.map((item) => {
           const Icon = item.icon;
@@ -176,9 +198,9 @@ const FacultyInfoScreen = () => {
             title="Department Attendance Overview"
             action="This Week⌄"
           />
-          <div className="grid grid-cols-[125px_1fr] gap-4">
-            <div className="grid h-[112px] w-[112px] place-items-center rounded-full bg-[conic-gradient(#25B97B_0_95%,#E7EEF5_95%)]">
-              <div className="grid h-[84px] w-[84px] place-items-center rounded-full bg-white text-center">
+          <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-[112px_1fr] sm:grid-cols-[125px_1fr] sm:gap-4">
+            <div className="mx-auto grid h-[100px] w-[100px] place-items-center rounded-full bg-[conic-gradient(#25B97B_0_95%,#E7EEF5_95%)] sm:h-[112px] sm:w-[112px]">
+              <div className="grid h-[76px] w-[76px] place-items-center rounded-full bg-white text-center sm:h-[84px] sm:w-[84px]">
                 <div>
                   <p className="text-xl font-bold">95%</p>
                   <p className="text-[8px] text-[#69768C]">
@@ -340,8 +362,8 @@ const FacultyInfoScreen = () => {
         </Card>
 
         <Card className="p-3 xl:order-[8] xl:col-span-6">
-          <CardTitle title="Faculty Performance" action="" />
-          <div className="grid grid-cols-4 gap-2">
+          <CardTitle title="Faculty Activity" action="" />
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {(
               [
                 ["Classes Conducted", "142", Users, "#3567F6"],
@@ -380,7 +402,7 @@ const FacultyInfoScreen = () => {
 
         <Card className="p-3 xl:order-[7] xl:col-span-6">
           <CardTitle title="Upcoming Events" />
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {(
               [
                 [
@@ -466,24 +488,40 @@ const FacultyInfoScreen = () => {
               <ChevronRight size={13} />
             </div>
           </div>
-          <div className="grid grid-cols-7 text-center text-[8px]">
+          <div className="grid grid-cols-7 gap-y-1 text-center text-[8px]">
             {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
               <b key={day} className="py-1">
                 {day}
               </b>
             ))}
             {Array.from({ length: 35 }, (_, index) => index - 2).map(
-              (day, index) => (
-                <span
-                  key={index}
-                  className={`mx-auto grid h-5 w-5 place-items-center rounded-full ${day === 29 ? "bg-[#4778F3] text-white" : day < 1 || day > 31 ? "text-[#C1C7D1]" : ""}`}
-                >
-                  {day < 1 ? 28 + day : day > 31 ? day - 31 : day}
-                </span>
-              ),
+              (day, index) => {
+                const category = calendarDateCategory[day];
+                return (
+                  <span
+                    key={index}
+                    title={category}
+                    className={`mx-auto grid h-5 w-5 place-items-center rounded-full ${day < 1 || day > 31 ? "text-[#C1C7D1]" : category && category !== "Class" ? "font-semibold text-white" : ""}`}
+                    style={
+                      category && category !== "Class"
+                        ? { backgroundColor: calendarCategories[category].color }
+                        : undefined
+                    }
+                  >
+                    {day < 1 ? 28 + day : day > 31 ? day - 31 : day}
+                  </span>
+                );
+              },
             )}
           </div>
-          <div className="mt-2 flex gap-4 text-[7px] text-[#65748D]">
+          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[9px]">
+            {Object.entries(calendarCategories).map(([category, details]) => (
+              <span key={category} style={{ color: details.color }}>
+                {"●"} {category} ({details.dates.length})
+              </span>
+            ))}
+          </div>
+          <div className="hidden">
             <span>● Class</span>
             <span className="text-[#FF5667]">● Exam</span>
             <span className="text-[#20B978]">● Holiday</span>

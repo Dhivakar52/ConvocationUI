@@ -31,12 +31,12 @@ import DataStructureScreen from "../faculty_screens/DataStructureScreen";
 import { TableOutlined } from "@ant-design/icons";
 import WeeklyAttendance from "../faculty_screens/WeeklyAttendance";
 import FacultyInfoScreen from "../faculty_screens/FacultyInfoScreen";
-import AdminConvocationLog from "../admin_screens/AdminConvocationLog";
 import AdminEnrolmentIdvs from "../admin_screens/AdminEnrolmentIdvs";
 import { RxDashboard } from "react-icons/rx";
 import { SlCalender } from "react-icons/sl";
 import { CiWavePulse1 } from "react-icons/ci";
 import { ImTable2 } from "react-icons/im";
+import { PiStudent } from "react-icons/pi";
 import AttendanceSummary from "../screens/AttendanceSummary";
 import { redirect_url } from "../utils/api";
 import AdminStudentReg from "../admin_screens/AdminStudentReg";
@@ -56,13 +56,13 @@ const realm_id = (type: "old" | "new") => {
   }
 };
 
-const IDV_AUTH_URL = `https://idv-authserver.dev-quantum.necdp.com/realms/${realm_id("old")}/protocol/openid-connect/auth`;
+const IDV_AUTH_URL = `https://idv-authserver.dev-quantum.necdp.com/realms/${realm_id("new")}/protocol/openid-connect/auth`;
 
 const IdvRedirect: React.FC<{ loginHint?: string }> = ({ loginHint }) => {
   useEffect(() => {
     if (!loginHint) return;
 
-    const baseRedirectUrl = redirect_url({ type: "old" });
+    const baseRedirectUrl = redirect_url({ type: "new" });
     const client_id = (type: "old" | "new") => {
       switch (type) {
         case "old":
@@ -73,7 +73,7 @@ const IdvRedirect: React.FC<{ loginHint?: string }> = ({ loginHint }) => {
           return "srmtnt";
       }
     };
-    const redirectUrl = `${IDV_AUTH_URL}?client_id=${client_id("old")}&redirect_uri=${baseRedirectUrl}&response_type=code&scope=openid%20profile%20id_verification&state=${uuidv4()}&nonce=${uuidv1()}&login_hint=${loginHint}`;
+    const redirectUrl = `${IDV_AUTH_URL}?client_id=${client_id("new")}&redirect_uri=${baseRedirectUrl}&response_type=code&scope=openid%20profile%20id_verification&state=${uuidv4()}&nonce=${uuidv1()}&login_hint=${loginHint}`;
 
     window.location.href = redirectUrl;
   }, [loginHint]);
@@ -331,50 +331,14 @@ const RootRouter: React.FC = () => {
     //   title: "Enrolment & IDVS",
     //   path: "/admin/dashboard/enrolmrntIdvs",
     // },
-    // {
-    //   icon: (isActive) => (
-    //     <>
-    //       <PiStudent
-    //         color={COLOR.white}
-    //         opacity={isActive ? 1 : 0.4}
-    //         size={22}
-    //       />
-    //     </>
-    //   ),
-    //   onClick: () => {},
-    //   title: "Convocation",
-    //   path: "/admin/dashboard/convocation",
-    //   children: [
-    //     {
-    //       icon: (isActive) => (
-    //         <>
-    //           <PiStudent
-    //             color={COLOR.white}
-    //             opacity={isActive ? 1 : 0.4}
-    //             size={18}
-    //           />
-    //         </>
-    //       ),
-    //       onClick: () => {},
-    //       title: "Convocation",
-    //       path: "/admin/dashboard/convocation",
-    //     },
-    //     {
-    //       icon: (isActive) => (
-    //         <>
-    //           <PadIcon
-    //             color={COLOR.white}
-    //             opacity={isActive ? 1 : 0.4}
-    //             height={16}
-    //           />
-    //         </>
-    //       ),
-    //       onClick: () => {},
-    //       title: "Convocation Logs",
-    //       path: "/admin/dashboard/convocation-log",
-    //     },
-    //   ],
-    // },
+    {
+      icon: (isActive) => (
+        <PiStudent color={COLOR.white} opacity={isActive ? 1 : 0.4} size={22} />
+      ),
+      onClick: () => {},
+      title: "Convocation",
+      path: "/admin/dashboard/convocation",
+    },
   ];
 
   const side_nav_data_for_faculty: T_SIDENAV[] = [
@@ -529,7 +493,6 @@ const RootRouter: React.FC = () => {
               />
               <Route path="enrolmrntIdvs" element={<AdminEnrolmentIdvs />} />
               <Route path="convocation" element={<ConvacationScreen />} />
-              <Route path="convocation-log" element={<AdminConvocationLog />} />
             </Route>
 
             {/* faculty dashboard */}

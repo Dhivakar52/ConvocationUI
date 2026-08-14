@@ -696,11 +696,11 @@ const AdminFacultyInfo = () => {
   );
   const apiSearchText = search.trim();
   const selectedFilterIds = {
-    int_id: selectedFilters.institution
+    inst_id: selectedFilters.institution
       .map((label) => filterIds.institution[label])
       .filter(Boolean)
       .join(","),
-    degree_id: selectedFilters.department
+    dept_id: selectedFilters.department
       .map((label) => filterIds.department[label])
       .filter(Boolean)
       .join(","),
@@ -926,7 +926,7 @@ const AdminFacultyInfo = () => {
             "name",
             "label",
           ]),
-          enrolled_status: ["All", "ACS Enrolled", "Credential Issued"],
+          enrolled_status: ["All", "ACS Enrolled"],
         });
         setFilterIds({
           institution: getMasterDataIdMap(
@@ -1102,7 +1102,7 @@ const AdminFacultyInfo = () => {
                           className="sticky left-0 z-10 flex h-full min-w-0 items-center truncate bg-white pl-6"
                           title={faculty.faculty_id}
                         >
-                          {faculty.faculty_id}
+                          {faculty.netid}
                         </span>
                       )}
                       {isColumnVisible("name") && (
@@ -1480,7 +1480,7 @@ const AdminFacultyInfo = () => {
             onClick={() => setSelectedRow(null)}
           />
 
-          <aside className="relative z-10 flex h-full w-full max-w-[20vw] min-w-[400px] flex-col bg-white shadow-2xl">
+          <aside className="relative z-10 flex h-full w-full max-w-full flex-col bg-white shadow-2xl sm:max-w-[20vw] sm:min-w-[400px]">
             <div className="flex h-[64px] items-center justify-between border-b border-[#D9DDE5] bg-[#F7F8FB] px-5">
               <h2 className="text-[16px] font-semibold text-[#101218]">
                 Profile
@@ -1512,9 +1512,9 @@ const AdminFacultyInfo = () => {
                   <h3 className="truncate text-[14px] font-medium leading-tight text-[#202124]">
                     {selectedRow.faculty_name}
                   </h3>
-                  <p className="mt-0.5 truncate text-[12px] text-[#6B6F79]">
+                  {/* <p className="mt-0.5 truncate text-[12px] text-[#6B6F79]">
                     {selectedRow.faculty_id}
-                  </p>
+                  </p> */}
                 </div>
               </div>
 

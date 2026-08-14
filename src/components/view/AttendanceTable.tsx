@@ -60,22 +60,22 @@ const AttendanceTable: React.FC<{ data: AttendancePerDate[] }> = ({ data }) => {
 
   console.log(selectedDate);
   return (
-    <div className="mx-auto w-full max-w-7xl rounded-lg bg-white p-2.5 shadow-md">
+    <div className="mx-auto w-full min-w-0 max-w-7xl rounded-lg bg-white p-2 shadow-md sm:p-2.5">
       {/* Header with Search */}
-      <div className="mb-2 flex items-center justify-between">
+      <div className="mb-2 flex flex-col items-stretch gap-2 min-[380px]:flex-row min-[380px]:items-center min-[380px]:justify-between">
         <h6 className="flex items-end gap-1 text-[13px] font-medium">
           <span className="mb-1">
             <PeopleIcon />
           </span>
           Attendance
         </h6>
-        <div className="relative">
+        <div className="relative min-w-0">
           <input
             type="text"
             placeholder="Search attendance..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="h-[30px] rounded-md border border-gray-300 py-1 pl-8 pr-2.5 text-[11px] focus:border-transparent focus:outline-none"
+            className="h-[30px] w-full rounded-md border border-gray-300 py-1 pl-8 pr-2.5 text-[11px] focus:border-transparent focus:outline-none min-[380px]:w-auto"
           />
           <svg
             className="absolute left-2.5 top-2 h-3.5 w-3.5 text-gray-400"
@@ -94,8 +94,8 @@ const AttendanceTable: React.FC<{ data: AttendancePerDate[] }> = ({ data }) => {
       </div>
 
       {/* Table */}
-      <div className="overflow-x-auto border border-gray-200 rounded-lg">
-        <table className="min-w-full divide-y divide-gray-200">
+      <div className="student-table-scroll overflow-x-auto rounded-lg border border-gray-200">
+        <table className="min-w-[480px] divide-y divide-gray-200 sm:min-w-full">
           <thead className="bg-gray-50">
             <tr>
               <th className="px-3 py-2 text-left text-[10px] font-medium uppercase tracking-wide text-gray-500">
@@ -174,7 +174,7 @@ const AttendanceTable: React.FC<{ data: AttendancePerDate[] }> = ({ data }) => {
       </div>
 
       {/* Footer with pagination (optional) */}
-      <div className="mt-2 flex items-center justify-between">
+      <div className="mt-2 flex flex-col gap-2 min-[380px]:flex-row min-[380px]:items-center min-[380px]:justify-between">
         <div className="text-[11px] text-gray-500">
           Showing {filteredData.length} of {data.length} records
         </div>

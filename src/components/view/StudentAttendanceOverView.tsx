@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-/* eslint-disable @typescript-eslint/no-unused-vars */
 // StudentAttendanceOverview.tsx
 import React from "react";
 import AttendanceDetails from "./AttendanceFieldView";
@@ -182,13 +180,13 @@ const StudentAttendanceOverview: React.FC<StudentAttendanceOverviewProps> = ({
 
   return (
     <>
-      <div className={` max-h-fit min-h-fit rounded-lg  mb-20 ${className}`}>
+      <div className={`mb-6 min-h-fit max-h-fit min-w-0 rounded-lg sm:mb-12 ${className}`}>
         {/* Summary Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-[1fr_1fr_1fr_1fr_1fr] gap-4 mb-4">
-          <div className="bg-white rounded-lg p-3 text-center shadow-sm flex justify-center items-center gap-1">
-            <img src={total} className="h-10 w-10 rounded-md" />
+        <div className="mb-3 grid grid-cols-2 gap-2 sm:mb-4 sm:gap-3 md:grid-cols-[repeat(5,minmax(0,1fr))]">
+          <div className="flex min-w-0 items-center justify-center gap-2 rounded-lg bg-white p-2 text-center shadow-sm sm:p-3">
+            <img src={total} alt="" className="h-9 w-9 shrink-0 rounded-md sm:h-10 sm:w-10" />
             <section>
-              <p className="text-2xl font-bold text-gray-800">
+              <p className="text-lg font-bold text-gray-800 sm:text-2xl">
                 {attendanceData &&
                   attendanceData?.date_range_summary?.total_present +
                     attendanceData?.date_range_summary?.total_absent}
@@ -198,10 +196,10 @@ const StudentAttendanceOverview: React.FC<StudentAttendanceOverviewProps> = ({
               </p>
             </section>
           </div>
-          <div className="bg-white rounded-lg p-3 text-center shadow-sm flex items-center gap-3 justify-center">
-            <img src={present} className="h-10 w-10 rounded-md" />
+          <div className="flex min-w-0 items-center justify-center gap-2 rounded-lg bg-white p-2 text-center shadow-sm sm:p-3">
+            <img src={present} alt="" className="h-9 w-9 shrink-0 rounded-md sm:h-10 sm:w-10" />
             <section>
-              <p className="text-2xl font-bold text-[#155098]">
+              <p className="text-lg font-bold text-[#155098] sm:text-2xl">
                 {attendanceData?.date_range_summary?.total_present}
               </p>
               <p className="text-xs text-gray-500 uppercase tracking-wide">
@@ -209,10 +207,10 @@ const StudentAttendanceOverview: React.FC<StudentAttendanceOverviewProps> = ({
               </p>
             </section>
           </div>
-          <div className="bg-white rounded-lg p-3 text-center shadow-sm flex items-center gap-3 justify-center">
-            <img src={absent} className="h-10 w-10 rounded-md" />
+          <div className="flex min-w-0 items-center justify-center gap-2 rounded-lg bg-white p-2 text-center shadow-sm sm:p-3">
+            <img src={absent} alt="" className="h-9 w-9 shrink-0 rounded-md sm:h-10 sm:w-10" />
             <section>
-              <p className="text-2xl font-bold text-red-600">
+              <p className="text-lg font-bold text-red-600 sm:text-2xl">
                 {attendanceData?.date_range_summary?.total_absent}
               </p>
               <p className="text-xs text-gray-500 uppercase tracking-wide">
@@ -220,10 +218,10 @@ const StudentAttendanceOverview: React.FC<StudentAttendanceOverviewProps> = ({
               </p>
             </section>
           </div>
-          <div className="bg-white rounded-lg p-3 text-center shadow-sm flex items-center gap-6 justify-center">
-            <img src={late} className="h-10 w-10 rounded-md" />
+          <div className="flex min-w-0 items-center justify-center gap-2 rounded-lg bg-white p-2 text-center shadow-sm sm:p-3">
+            <img src={late} alt="" className="h-9 w-9 shrink-0 rounded-md sm:h-10 sm:w-10" />
             <section>
-              <p className="text-2xl font-bold text-yellow-600">
+              <p className="text-lg font-bold text-yellow-600 sm:text-2xl">
                 {attendanceData?.date_range_summary?.total_late}
               </p>
               <p className="text-xs text-gray-500 uppercase tracking-wide">
@@ -231,10 +229,10 @@ const StudentAttendanceOverview: React.FC<StudentAttendanceOverviewProps> = ({
               </p>
             </section>
           </div>
-          <div className="bg-white rounded-lg px-3 text-center shadow-sm flex items-center gap-2 justify-center">
-            <img src={attendace} className="h-10 w-10 rounded-md" />
+          <div className="col-span-2 flex min-w-0 items-center justify-center gap-2 rounded-lg bg-white p-2 text-center shadow-sm md:col-span-1 sm:p-3">
+            <img src={attendace} alt="" className="h-9 w-9 shrink-0 rounded-md sm:h-10 sm:w-10" />
             <section>
-              <p className={`text-2xl font-bold text-[#7f36c8]`}>
+              <p className="text-lg font-bold text-[#7f36c8] sm:text-2xl">
                 {attendanceData?.date_range_summary?.attendance_avg || 0}%
               </p>
               <p className="text-xs text-gray-500 uppercase tracking-wide">

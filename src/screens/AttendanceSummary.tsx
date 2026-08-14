@@ -445,19 +445,19 @@ const StatCard = ({
   <div
     role="group"
     aria-label={`${label}: ${value}`}
-    className={`flex h-[104px] items-center gap-4 rounded-lg border border-[#dfe3eb] border-t-[3px] ${border} bg-white px-5 shadow-sm`}
+    className={`flex min-h-[82px] items-center gap-3 rounded-lg border border-[#dfe3eb] border-t-[3px] ${border} bg-white px-3 py-3 shadow-sm sm:h-[104px] sm:gap-4 sm:px-5`}
   >
     <div
       aria-hidden="true"
-      className={`flex h-[48px] w-[48px] items-center justify-center rounded-md border border-black/5 ${iconBg}`}
+      className={`flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-md border border-black/5 sm:h-[48px] sm:w-[48px] ${iconBg}`}
     >
       {icon}
     </div>
     <div>
-      <p className={`text-[25px] font-bold leading-none ${textColor}`}>
+      <p className={`text-[20px] font-bold leading-none sm:text-[25px] ${textColor}`}>
         {value}
       </p>
-      <p className="mt-1.5 text-[15px] text-[#667085]">{label}</p>
+      <p className="mt-1 text-[12px] leading-tight text-[#667085] sm:mt-1.5 sm:text-[15px]">{label}</p>
     </div>
   </div>
 );
@@ -593,13 +593,13 @@ const AttendanceSummary = () => {
 
   return (
     <main
-      className="min-h-screen bg-[#f6f7fb] p-6"
+      className="min-h-full min-w-0 bg-[#f6f7fb] p-1 sm:p-3 lg:p-6"
       aria-label="Attendance summary"
     >
       <div className="mx-auto max-w-[1380px] space-y-4">
         <section
           aria-label="Attendance totals"
-          className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4"
+          className="grid grid-cols-2 gap-2 sm:gap-4 xl:grid-cols-4"
         >
           <StatCard
             label="Total Classes"
@@ -640,7 +640,7 @@ const AttendanceSummary = () => {
             aria-labelledby="subject-wise-attendance-title"
             className="overflow-hidden rounded-lg border border-[#dfe3eb] bg-white shadow-sm"
           >
-            <div className="flex h-[62px] items-center gap-2.5 border-b border-[#dfe3eb] px-6">
+            <div className="flex h-[52px] items-center gap-2.5 border-b border-[#dfe3eb] px-3 sm:h-[62px] sm:px-6">
               <BookOpen
                 size={20}
                 className="text-[#2453d4]"
@@ -648,13 +648,13 @@ const AttendanceSummary = () => {
               />
               <h2
                 id="subject-wise-attendance-title"
-                className="text-[19px] font-semibold text-[#050816]"
+                className="text-[16px] font-semibold text-[#050816] sm:text-[19px]"
               >
                 Subject-Wise Attendance
               </h2>
             </div>
 
-            <div className="divide-y divide-[#dfe3eb]" role="list">
+            <div className="student-table-scroll divide-y divide-[#dfe3eb] overflow-x-auto" role="list">
               {isLoading ? (
                 <div className="px-6 py-12 text-center text-[15px] font-medium text-[#667085]">
                   Loading attendance...
@@ -669,7 +669,7 @@ const AttendanceSummary = () => {
                     key={`${row.courseCode || row.code}-${index}`}
                     role="listitem"
                     aria-label={`${row.title}, ${row.total} total classes, ${row.present} present, ${row.absent} absent`}
-                    className="grid min-h-[88px] grid-cols-[1fr_5fr_1fr_1fr_1fr_1fr_1fr_1fr] items-center gap-5 px-4"
+                    className="grid min-h-[82px] min-w-[700px] grid-cols-[48px_minmax(180px,5fr)_repeat(5,minmax(64px,1fr))] items-center gap-3 px-3 sm:min-h-[88px] sm:min-w-[760px] sm:gap-5 sm:px-4 lg:min-w-0"
                   >
                     <div
                       className="flex h-[48px] w-[48px] items-center justify-center rounded-md bg-[#eef2ff] text-[16px] font-semibold text-[#4f46e5]"
@@ -746,7 +746,7 @@ const AttendanceSummary = () => {
               aria-labelledby="monthly-calendar-title"
               className="overflow-hidden rounded-lg border border-[#dfe3eb] bg-white shadow-sm"
             >
-              <div className="flex h-[62px] items-center gap-2.5 border-b border-[#dfe3eb] px-6">
+              <div className="flex h-[52px] items-center gap-2.5 border-b border-[#dfe3eb] px-3 sm:h-[62px] sm:px-6">
                 <CalendarDays
                   size={20}
                   className="text-[#2453d4]"
@@ -754,16 +754,16 @@ const AttendanceSummary = () => {
                 />
                 <h2
                   id="monthly-calendar-title"
-                  className="text-[19px] font-semibold text-[#050816]"
+                  className="text-[16px] font-semibold text-[#050816] sm:text-[19px]"
                 >
                   Monthly Calendar
                 </h2>
               </div>
-              <div className="p-5">
+              <div className="p-3 sm:p-5">
                 <div className="mb-5 flex items-center justify-between">
                   <h3
                     id="calendar-month-title"
-                    className="text-[17px] font-semibold text-[#101322]"
+                    className="text-[14px] font-semibold text-[#101322] sm:text-[17px]"
                   >
                     {monthTitle}
                   </h3>
@@ -797,7 +797,7 @@ const AttendanceSummary = () => {
                       key={day}
                       role="columnheader"
                       aria-label={day}
-                      className="pb-2 text-[15px] font-medium text-[#98a2b3]"
+                      className="pb-2 text-[12px] font-medium text-[#98a2b3] sm:text-[15px]"
                     >
                       {day}
                     </div>
@@ -833,7 +833,7 @@ const AttendanceSummary = () => {
                           aria-pressed={isSelected}
                           aria-label={`Select ${moment(day.date).format("D MMMM YYYY")}`}
                           onClick={() => handleDaySelect(day.date)}
-                          className={`flex h-[38px] w-full items-center justify-center rounded-md text-[15px] font-medium transition ${
+                          className={`flex h-[34px] w-full items-center justify-center rounded-md text-[12px] font-medium transition sm:h-[38px] sm:text-[15px] ${
                             isSelected
                               ? "bg-[#7590dd] text-white ring-2 ring-[#2453d4] ring-offset-1"
                               : baseClass
@@ -856,7 +856,7 @@ const AttendanceSummary = () => {
               aria-labelledby="overall-progress-title"
               className="overflow-hidden rounded-lg border border-[#dfe3eb] bg-white shadow-sm"
             >
-              <div className="flex h-[62px] items-center gap-2.5 border-b border-[#dfe3eb] px-6">
+              <div className="flex h-[52px] items-center gap-2.5 border-b border-[#dfe3eb] px-3 sm:h-[62px] sm:px-6">
                 <Gauge
                   size={21}
                   className="text-[#2453d4]"
@@ -864,7 +864,7 @@ const AttendanceSummary = () => {
                 />
                 <h2
                   id="overall-progress-title"
-                  className="text-[19px] font-semibold text-[#050816]"
+                  className="text-[16px] font-semibold text-[#050816] sm:text-[19px]"
                 >
                   Overall Progress
                 </h2>

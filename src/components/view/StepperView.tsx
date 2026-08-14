@@ -50,12 +50,13 @@ const StepperView: React.FC<StepperViewProps> = ({
           </NavLink>
         ))}
 
-      <h6
-        className="ml-auto  text-gray-400 cursor-pointer text-md hover:text-gray-700"
+      <button
+        type="button"
+        className="ml-auto min-h-10 cursor-pointer rounded-md px-2 text-sm text-gray-500 hover:bg-white hover:text-gray-700 sm:text-base"
         onClick={onLogout}
       >
         {"SignOut"}
-      </h6>
+      </button>
     </div>
   );
 };

@@ -2,7 +2,6 @@ import {
   Bell,
   ChevronLeft,
   ChevronRight,
-  MoreHorizontal,
   RefreshCw,
   TimerReset,
   UserRound,
@@ -214,21 +213,22 @@ const filters = [
   ],
 ] as const;
 
-const Trend = ({ index }: { index: number }) => (
-  <div className="flex h-6 items-end gap-[3px]">
-    {[8, 14, 6, 18, 10, 22, 9, 16, 12, 20].map((height, bar) => (
-      <i
-        key={bar}
-        className={`w-[3px] rounded-t ${
-          bar > 6 && index > 1
-            ? "bg-[#5FD29A]"
-            : index < 2
-              ? "bg-[#FF6976]"
-              : "bg-[#FFA03C]"
-        }`}
-        style={{ height }}
-      />
-    ))}
+const Trend = () => (
+  <div
+    className="flex items-center gap-[3px]"
+    aria-label="Last 10 sessions: present, present, present, absent, present, absent, present, absent, present, absent"
+  >
+    {[true, true, true, false, true, false, true, false, true, false].map(
+      (present, session) => (
+        <i
+          key={session}
+          aria-hidden="true"
+          className={`h-2.5 w-2.5 shrink-0 rounded-full border border-[#263238] ${
+            present ? "bg-[#16C63A]" : "bg-[#F3263D]"
+          }`}
+        />
+      ),
+    )}
   </div>
 );
 
@@ -271,9 +271,9 @@ const AdminDefaulterReport = () => {
   });
 
   return (
-    <main className="min-h-full bg-[#F7F9FD] p-2 text-[#172033]">
+    <main className="min-h-full min-w-0 bg-[#F7F9FD] p-1 text-[#172033] sm:p-2">
       <section className="rounded-lg border border-[#E2E7F0] bg-white p-2 shadow-sm">
-        <div className="flex items-end justify-between gap-2">
+        <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
             {filters.map(([key, label, placeholder, options]) => (
               <label key={key} className="min-w-0">
@@ -301,7 +301,7 @@ const AdminDefaulterReport = () => {
               </label>
             ))}
           </div>
-          <div className="flex shrink-0 gap-1.5">
+          <div className="flex shrink-0 justify-end gap-1.5">
             {/* <button className="flex h-8 items-center gap-1 rounded-md border border-[#2459D6] px-2 text-[11px] font-semibold text-[#2459D6]">
             <SlidersHorizontal size={12} /> More Filters
           </button> */}
@@ -358,7 +358,7 @@ const AdminDefaulterReport = () => {
 
       <section className="mt-2 rounded-lg border border-[#E2E7F0] bg-white p-2 shadow-sm">
         <div className="flex items-center justify-between border-b border-[#E6EAF2]">
-          <div className="flex gap-5">
+          <div className="student-table-scroll flex gap-4 overflow-x-auto sm:gap-5">
             {reportTabs.map((tab) => (
               <button
                 key={tab}
@@ -378,8 +378,8 @@ const AdminDefaulterReport = () => {
         </div>
 
         <div className="student-table-scroll mt-2 overflow-x-auto rounded-md border border-[#E6EAF2]">
-          <div className="min-w-[1180px]">
-            <div className="grid h-[36px] grid-cols-[28px_1.15fr_.85fr_1fr_1.4fr_.55fr_.55fr_.65fr_.65fr_.65fr_.8fr_.3fr] items-center gap-2 bg-[#F7F8FB] px-2 text-[11px] font-semibold text-[#4D586C]">
+          <div className="min-w-[1120px]">
+            <div className="grid h-[36px] grid-cols-[28px_1.15fr_.85fr_1fr_1.4fr_.55fr_.55fr_.65fr_.65fr_.65fr_1fr] items-center gap-2 bg-[#F7F8FB] px-2 text-[11px] font-semibold text-[#4D586C]">
               <input type="checkbox" aria-label="Select all students" />
               <span>Student</span>
               <span>Department</span>
@@ -396,13 +396,10 @@ const AdminDefaulterReport = () => {
               <span>Classes Missed</span>
               <span>
                 Last 10 Sessions
-                <br />
-                <i className="font-normal">(Trend)</i>
               </span>
-              <span>Action</span>
             </div>
 
-            {visibleStudents.map((student, index) => {
+            {visibleStudents.map((student) => {
               const [
                 initials,
                 name,
@@ -421,7 +418,7 @@ const AdminDefaulterReport = () => {
               return (
                 <div
                   key={id}
-                  className="grid h-[46px] grid-cols-[28px_1.15fr_.85fr_1fr_1.4fr_.55fr_.55fr_.65fr_.65fr_.65fr_.8fr_.3fr] items-center gap-2 border-t border-[#EEF1F6] px-2 text-[12px] text-[#253047]"
+                  className="grid h-[46px] grid-cols-[28px_1.15fr_.85fr_1fr_1.4fr_.55fr_.55fr_.65fr_.65fr_.65fr_1fr] items-center gap-2 border-t border-[#EEF1F6] px-2 text-[12px] text-[#253047]"
                 >
                   <input type="checkbox" aria-label={`Select ${name}`} />
                   <div className="flex min-w-0 items-center gap-2">
@@ -451,28 +448,20 @@ const AdminDefaulterReport = () => {
                     {status}
                   </span>
                   <b>{missed}</b>
-                  <Trend index={index} />
-                  <button
-                    type="button"
-                    onClick={() => setSelectedStudent(student)}
-                    className="grid h-6 w-6 place-items-center rounded text-[#647086] hover:bg-[#EDF4FF] hover:text-[#2459D6]"
-                    aria-label={`More actions for ${name}`}
-                  >
-                    <MoreHorizontal size={16} />
-                  </button>
+                  <Trend />
                 </div>
               );
             })}
           </div>
         </div>
 
-        <div className="mt-2 flex items-center justify-between text-[11px] text-[#5E6A80]">
+        <div className="mt-2 flex flex-col gap-2 text-[11px] text-[#5E6A80] sm:flex-row sm:items-center sm:justify-between">
           <span>
             Showing {visibleStudents.length} of{" "}
             {activeTab === "All Defaulters" ? 412 : visibleStudents.length}{" "}
             defaulters
           </span>
-          <div className="flex items-center gap-1.5">
+          <div className="student-table-scroll flex max-w-full items-center gap-1.5 overflow-x-auto pb-1">
             <button className="grid h-7 w-7 place-items-center rounded border">
               <ChevronLeft size={11} />
             </button>

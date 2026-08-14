@@ -36,7 +36,7 @@ const StepperScreen = () => {
         {/* left section end */}
 
         {/* right section start */}
-        <div className="mb-auto flex w-full min-w-0 flex-col justify-between px-4 py-4 sm:px-6 md:w-[80%] md:px-10 md:py-5 lg:px-20 xl:px-36">
+        <div className="flex w-full min-w-0 flex-1 flex-col px-3 py-3 sm:px-6 sm:py-4 md:w-[80%] md:px-10 md:py-5 lg:px-16 xl:px-24 2xl:px-36">
           <StepperView
             tags={tags}
             className={`${Styles.stepperContainer}`}

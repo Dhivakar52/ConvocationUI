@@ -53,21 +53,21 @@ const TermsAndConditionView: React.FC<TERMANDCONDITION> = () => {
   };
 
   return (
-    <section className="flex flex-col md:h-[70vh] h-[80vh] bg-white md:mt-5 mt-8 rounded-2xl px-7 md:pt-5 md:pb-5 py-5 font-thin">
+    <section className="mt-3 flex min-h-[calc(100dvh-76px)] flex-col rounded-xl bg-white px-4 py-4 font-thin sm:mt-5 sm:min-h-[calc(100dvh-90px)] sm:rounded-2xl sm:px-6 sm:py-5 md:h-[70vh] md:min-h-0 md:px-7">
       {/* stepper content  */}
-      <h1 className="font-dm-sans md:text-[20px] text-[22px]">
+      <h1 className="font-dm-sans text-[20px] font-medium sm:text-[22px] md:text-[20px]">
         Terms & Conditions
       </h1>
 
-      <div className="border  flex justify-center items-center border-custom-gray min-h-[75%] max-h-[75%] md:my-2 my-4 rounded-[18px] px-8">
-        <div className=" h-[94%]  overflow-auto scroll-none ">
+      <div className="my-3 flex min-h-0 flex-1 items-stretch justify-center rounded-xl border border-custom-gray px-3 sm:my-4 sm:rounded-[18px] sm:px-6 md:my-2 md:max-h-[75%] md:min-h-[75%] md:px-8">
+        <div className="scroll-none h-full w-full overflow-auto py-1">
           {mockTermsAndConditions.map((item, index) => {
             return (
-              <div key={index} className="my-4">
-                <h1 className="font-dm-sans md:text-[16px] text-[18px] my-1 text-black">
+              <div key={index} className="my-3 sm:my-4">
+                <h1 className="font-dm-sans my-1 text-[16px] font-medium text-black sm:text-[18px] md:text-[16px]">
                   {item.title}
                 </h1>
-                <p className="font-dm-sans md:text-[14px] text-[16px] text-terms-gray">
+                <p className="font-dm-sans text-[14px] leading-relaxed text-terms-gray sm:text-[16px] md:text-[14px]">
                   {item.content}
                 </p>
               </div>
@@ -76,24 +76,24 @@ const TermsAndConditionView: React.FC<TERMANDCONDITION> = () => {
         </div>
       </div>
       {/* checkbox section */}
-      <div className="flex justify-start items-center gap-4">
+      <div className="flex items-start justify-start gap-3 sm:items-center sm:gap-4">
         <InputField
           type="checkbox"
-          className="md:h-4 md:w-4 h-5 w-5 accent-dark-blue"
+          className="mt-0.5 h-5 w-5 shrink-0 accent-dark-blue md:h-4 md:w-4"
           showPassword={false}
           onChange={(e) => setIsAccept(e.target.checked)}
         />
-        <span className="font-dm-sans md:text-[14.5px] text-[16px] my-2 text-black">
+        <span className="font-dm-sans text-[14px] leading-snug text-black sm:my-2 sm:text-[16px] md:text-[14.5px]">
           I have read and agree to the Terms & Conditions
         </span>
       </div>
 
       {/* button section */}
-      <div className="flex justify-end items-center md:my-2 my-4 gap-4 ">
-        <ButtonField title="Decline" className={`${Styles.btn_outline} w-58`} />
+      <div className="mt-4 grid grid-cols-1 gap-2 sm:flex sm:items-center sm:justify-end sm:gap-4 md:my-2">
+        <ButtonField title="Decline" className={`${Styles.btn_outline} w-full sm:w-40`} />
         <ButtonField
           title="Accept & Continue"
-          className={`${(!isAccept && isLoader) || (!isLoader && isAccept) ? Styles.btn : Styles.btn_disable} w-auto `}
+          className={`${(!isAccept && isLoader) || (!isLoader && isAccept) ? Styles.btn : Styles.btn_disable} w-full sm:w-auto`}
           onClick={handleAccept}
           isLoader={isLoader}
         />

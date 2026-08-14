@@ -75,12 +75,12 @@ const CredentialCardView: React.FC<CredentialProps> = ({
 
   return (
     <div
-      className="w-full rounded-[10px] bg-cover bg-center p-9 shadow-[0_14px_36px_rgba(15,23,42,0.16)] max-xl:p-7 max-lg:p-5 max-sm:p-3"
+      className="w-full rounded-[10px] bg-cover bg-center p-2 shadow-[0_14px_36px_rgba(15,23,42,0.16)] sm:p-4 lg:p-5 xl:p-7 2xl:p-9"
       style={{ backgroundImage: `url(${campusImage})` }}
     >
       <div className="mx-auto w-[100%]">
         <section
-          className="relative min-h-[640px] overflow-hidden rounded-[10px] bg-cover bg-center px-9 py-5 text-white shadow-[0_18px_38px_rgba(2,6,23,0.22)] max-xl:min-h-[600px] max-lg:min-h-0 max-md:px-5"
+          className="relative min-h-0 overflow-hidden rounded-[10px] bg-cover bg-center px-3 py-4 text-white shadow-[0_18px_38px_rgba(2,6,23,0.22)] sm:px-5 lg:px-9 xl:min-h-[600px] 2xl:min-h-[640px]"
           style={{ backgroundImage: `url(${mdocBackground})` }}
         >
           <div className="absolute inset-0 bg-[linear-gradient(118deg,rgba(7,56,143,0.94)_0%,rgba(18,63,179,0.9)_48%,rgba(15,72,216,0.93)_100%)]" />
@@ -100,15 +100,15 @@ const CredentialCardView: React.FC<CredentialProps> = ({
             </div>
           </div>
 
-          <div className="relative mt-6 flex items-center justify-between gap-6">
-            <div className="flex items-center gap-7 max-sm:gap-4">
+          <div className="relative mt-5 flex items-center justify-between gap-3 sm:mt-6 sm:gap-6">
+            <div className="flex min-w-0 items-center gap-3 sm:gap-5 lg:gap-7">
               <img
                 src={profileImage}
                 alt="profile"
                 className="h-[121px] w-[113px] rounded-[8px] border-2 border-white/85 object-cover shadow-[0_8px_18px_rgba(0,0,0,0.22)] max-sm:h-[94px] max-sm:w-[88px]"
               />
-              <div>
-                <h3 className="text-[18px] font-semibold leading-tight text-white max-sm:text-[16px]">
+              <div className="min-w-0">
+                <h3 className="break-words text-[16px] font-semibold leading-tight text-white sm:text-[18px]">
                   {name}
                 </h3>
                 <p className="mt-1 text-[14px] font-medium leading-tight text-[#d9e4ff] max-sm:text-[13px]">
@@ -128,25 +128,25 @@ const CredentialCardView: React.FC<CredentialProps> = ({
             </div>
           </div>
 
-          <div className="relative mt-9 grid grid-cols-3 gap-x-11 gap-y-0 max-lg:gap-x-6 max-md:grid-cols-2 max-sm:grid-cols-1">
+          <div className="relative mt-6 grid grid-cols-2 gap-x-4 gap-y-0 sm:mt-8 sm:gap-x-6 lg:mt-9 lg:grid-cols-3 lg:gap-x-8 xl:gap-x-11">
             {detailRows.map((row, rowIndex) =>
               row.map((item, index) =>
                 item ? (
                   <div
                     key={`${item.label}-${rowIndex}-${index}`}
-                    className="min-h-[72px] border-b border-white/22 py-3"
+                    className="min-h-[62px] min-w-0 border-b border-white/22 py-2.5 sm:min-h-[72px] sm:py-3"
                   >
                     <p className="text-[13px] font-medium leading-tight text-[#a9bff4] max-sm:text-[12px]">
                       {item.label}
                     </p>
-                    <p className="mt-1 text-[13px] font-medium leading-[1.26] text-white max-sm:text-[12px]">
+                    <p className="mt-1 break-words text-[12px] font-medium leading-[1.3] text-white sm:text-[13px]">
                       {item.value || "-:-"}
                     </p>
                   </div>
                 ) : (
                   <div
                     key={`empty-${rowIndex}-${index}`}
-                    className="max-md:hidden"
+                    className="hidden lg:block"
                   />
                 ),
               ),

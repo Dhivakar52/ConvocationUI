@@ -9,7 +9,7 @@ import { Styles } from "../../utils/styles";
 import { techRequirements } from "../../utils/mockData";
 import ButtonField from "../field/ButtonField";
 import React from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import type { IPERMISSIONS } from "../../constants/commonTypes";
 
 interface InstructionViewProps {
@@ -43,22 +43,17 @@ const InstructionView: React.FC<InstructionViewProps> = () => {
         "Your photo will be used for identity verification and security purposes only.",
     },
   ]);
-  const location = useLocation();
   const navigation = useNavigate();
   return (
     <div
-      style={{
-        minHeight: location.pathname === "/stepper" ? "60vh" : "85vh",
-        maxHeight: location.pathname === "/stepper" ? "60vh" : "85vh",
-      }}
-      className="flex flex-col h-auto overflow-auto scroll-none bg-white md:mt-5 mt-8 rounded-2xl px-7 py-5 font-thin"
+      className="scroll-none mt-3 flex h-auto min-h-[calc(100dvh-76px)] flex-col overflow-auto rounded-xl bg-white px-4 py-4 font-thin sm:mt-5 sm:rounded-2xl sm:px-6 sm:py-5 md:min-h-0 md:px-7"
     >
       {/* heading */}
-      <section className="w-full flex flex-col md:gap-1 gap-2 items-center md:my-1 my-2">
-        <h1 className="font-dm-sans md:text-[20px] text-[22px]">
+      <section className="my-2 flex w-full flex-col items-center gap-1 text-center md:my-1">
+        <h1 className="font-dm-sans text-[19px] font-medium leading-tight sm:text-[22px] md:text-[20px]">
           Liveness Verification Instructions
         </h1>
-        <p className="font-dm-sans md:text-[15px] text-[16px] text-terms-gray">
+        <p className="font-dm-sans text-[14px] leading-snug text-terms-gray sm:text-[16px] md:text-[15px]">
           Please read the following instructions carefully before proceeding
         </p>
       </section>
@@ -69,16 +64,16 @@ const InstructionView: React.FC<InstructionViewProps> = () => {
             return (
               <div
                 key={index}
-                className="flex items-center  gap-3 my-3 border border-custom-gray rounded-[10px] md:p-2 p-3"
+                className="my-2 flex items-start gap-3 rounded-[10px] border border-custom-gray p-3 sm:my-3 md:items-center md:p-2"
               >
-                <span className="bg-icon-bg md:h-10 md:w-10 h-12 w-12 rounded-[50%] flex items-center justify-center">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[50%] bg-icon-bg sm:h-12 sm:w-12 md:h-10 md:w-10">
                   {item.icon}
                 </span>
                 <div>
-                  <h2 className="font-dm-sans md:text-[16px] text-[18px] font-normal">
+                  <h2 className="font-dm-sans text-[15px] font-medium sm:text-[18px] md:text-[16px]">
                     {item.title}
                   </h2>
-                  <p className="font-dm-sans md:text-[13px] text-[15px] text-terms-gray">
+                  <p className="font-dm-sans text-[13px] leading-snug text-terms-gray sm:text-[15px] md:text-[13px]">
                     {item.description}
                   </p>
                 </div>
@@ -123,9 +118,9 @@ const InstructionView: React.FC<InstructionViewProps> = () => {
       </div>
       {/* button section */}
       <ButtonField
-        className={`${Styles.btn}`}
+        className={`${Styles.btn} w-full sm:w-auto`}
         title="I Understand, Continue to Camera"
-        containerStyle="flex justify-end pt-4 "
+        containerStyle="flex w-full justify-end pt-4"
         onClick={() => navigation("/stepper/face")}
       />
     </div>
