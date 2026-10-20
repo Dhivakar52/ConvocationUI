@@ -257,7 +257,7 @@ const SuccessView = () => {
   const client = new ApiClient();
   const dispatch = useDispatch();
   const [searchParams] = useSearchParams();
-  const baseRedirectUrl = redirect_url({ type: "new" });
+  const baseRedirectUrl = redirect_url({ type: "old" });
   // const baseRedirectUrl = "https://neccampus.srmtech.com/stepper/success"; //old url
   // const baseRedirectUrl =
   //   "https://campustrust.srmnec.com/stepper/success"; //new url

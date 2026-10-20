@@ -34,8 +34,8 @@ class ApiClient {
   base_url: string;
 
   constructor() {
-    this.base_url = "https://campustrustapi.srmnec.com/api/"; //new url
-    // this.base_url = "https://necapi.srmtech.com/api/"; //old url/
+    // this.base_url = "https://campustrustapi.srmnec.com/api/"; //new url
+    this.base_url = "https://necapi.srmtech.com/api/"; //old url/
   }
 
   async login(payload: T_PAYLOAD, url: string) {

@@ -22,6 +22,7 @@ import AdminTokenRegistration from "../admin_screens/AdminTokenRegistration";
 import FaceDetectionView from "../components/view/FaceDetectionView";
 import StudentAttendanceOverViewScreen from "../screens/StudentAttendanceOverViewScreen";
 import ConvacationScreen from "../screens/ConvacationScreen";
+import ConvocationInviteScreen from "../screens/ConvocationInviteScreen";
 import QRView from "../components/view/QRView";
 import CheckinView from "../components/view/CheckinView";
 import AttendanceScreen from "../faculty_screens/AttendanceScreen";
@@ -40,6 +41,15 @@ import { PiStudent } from "react-icons/pi";
 import AttendanceSummary from "../screens/AttendanceSummary";
 import { redirect_url } from "../utils/api";
 import AdminStudentReg from "../admin_screens/AdminStudentReg";
+import AdminConvocationPortal from "../admin_screens/AdminConvocationPortal";
+import {
+  Armchair,
+  Award,
+  ClipboardCheck,
+  Coffee,
+  Shirt,
+  Users,
+} from "lucide-react";
 // Lazy load screens
 const LoginScreen = lazy(() => import("../screens/LoginScreen"));
 const DashboardScreen = lazy(() => import("../screens/DashboardScreen"));
@@ -56,13 +66,13 @@ const realm_id = (type: "old" | "new") => {
   }
 };
 
-const IDV_AUTH_URL = `https://idv-authserver.dev-quantum.necdp.com/realms/${realm_id("new")}/protocol/openid-connect/auth`;
+const IDV_AUTH_URL = `https://idv-authserver.dev-quantum.necdp.com/realms/${realm_id("old")}/protocol/openid-connect/auth`;
 
 const IdvRedirect: React.FC<{ loginHint?: string }> = ({ loginHint }) => {
   useEffect(() => {
     if (!loginHint) return;
 
-    const baseRedirectUrl = redirect_url({ type: "new" });
+    const baseRedirectUrl = redirect_url({ type: "old" });
     const client_id = (type: "old" | "new") => {
       switch (type) {
         case "old":
@@ -73,7 +83,7 @@ const IdvRedirect: React.FC<{ loginHint?: string }> = ({ loginHint }) => {
           return "srmtnt";
       }
     };
-    const redirectUrl = `${IDV_AUTH_URL}?client_id=${client_id("new")}&redirect_uri=${baseRedirectUrl}&response_type=code&scope=openid%20profile%20id_verification&state=${uuidv4()}&nonce=${uuidv1()}&login_hint=${loginHint}`;
+    const redirectUrl = `${IDV_AUTH_URL}?client_id=${client_id("old")}&redirect_uri=${baseRedirectUrl}&response_type=code&scope=openid%20profile%20id_verification&state=${uuidv4()}&nonce=${uuidv1()}&login_hint=${loginHint}`;
 
     window.location.href = redirectUrl;
   }, [loginHint]);
@@ -338,6 +348,52 @@ const RootRouter: React.FC = () => {
       onClick: () => {},
       title: "Convocation",
       path: "/admin/dashboard/convocation",
+      children: [
+        {
+          icon: () => <Users size={15} color={COLOR.white} />,
+          title: "Student List",
+          path: "/admin/dashboard/convocation/students",
+          onClick: () => {},
+        },
+        {
+          icon: () => <Armchair size={15} color={COLOR.white} />,
+          title: "Seat List",
+          path: "/admin/dashboard/convocation/seats",
+          onClick: () => {},
+        },
+        {
+          icon: () => <ClipboardCheck size={15} color={COLOR.white} />,
+          title: "Registration Desk",
+          path: "/admin/dashboard/convocation/registration-desk",
+          onClick: () => {},
+        },
+        {
+          icon: () => <Shirt size={15} color={COLOR.white} />,
+          title: "Gown Issuance",
+          path: "/admin/dashboard/convocation/gown",
+          onClick: () => {},
+        },
+        {
+          icon: () => <Coffee size={15} color={COLOR.white} />,
+          title: "Refreshments",
+          path: "/admin/dashboard/convocation/refreshments",
+          onClick: () => {},
+        },
+        {
+          icon: () => <Award size={15} color={COLOR.white} />,
+          title: "Certificate Bundle",
+          path: "/admin/dashboard/convocation/certificates",
+          onClick: () => {},
+        },
+      ],
+    },
+    {
+      icon: (isActive) => (
+        <PiStudent color={COLOR.white} opacity={isActive ? 1 : 0.4} size={22} />
+      ),
+      onClick: () => {},
+      title: "Convocation Invite",
+      path: "/admin/dashboard/convocation-invite",
     },
   ];
 
@@ -492,7 +548,49 @@ const RootRouter: React.FC = () => {
                 element={<AdminTokenRegistration />}
               />
               <Route path="enrolmrntIdvs" element={<AdminEnrolmentIdvs />} />
-              <Route path="convocation" element={<ConvacationScreen />} />
+              <Route
+                path="convocation-invite"
+                element={<ConvocationInviteScreen />}
+              />
+              <Route
+                path="convocation"
+                element={<AdminConvocationPortal defaultPage="Student List" />}
+              />
+              <Route
+                path="convocation/students"
+                element={<AdminConvocationPortal defaultPage="Student List" />}
+              />
+              <Route
+                path="convocation/seats"
+                element={<AdminConvocationPortal defaultPage="Seat List" />}
+              />
+              <Route
+                path="convocation/registration-desk"
+                element={
+                  <AdminConvocationPortal defaultPage="Registration Desk" />
+                }
+              />
+              <Route
+                path="convocation/gown"
+                element={
+                  <AdminConvocationPortal defaultPage="Gown Receive and return" />
+                }
+              />
+              <Route
+                path="convocation/refreshments"
+                element={<AdminConvocationPortal defaultPage="Refreshments" />}
+              />
+              <Route
+                path="convocation/certificates"
+                element={
+                  <AdminConvocationPortal defaultPage="Certificate Bundle" />
+                }
+              />
+              <Route
+                path="convocation/verification"
+                element={<AdminConvocationPortal defaultPage="Verification" />}
+              />
+              <Route path="convocation/legacy" element={<ConvacationScreen />} />
             </Route>
 
             {/* faculty dashboard */}

@@ -3,6 +3,7 @@
 import CredentialCardView from "./CredentialCardView";
 import { useSelector } from "react-redux";
 import type { RootState } from "../../redux/store";
+import { getStudentDetailRecord } from "../../utils/studentDetail";
 
 // type T_WALLET = {
 //   icon: React.ReactNode;
@@ -22,7 +23,24 @@ import type { RootState } from "../../redux/store";
 //   },
 // ];
 const WalletView = () => {
-  const { student_Detail } = useSelector((state: RootState) => state.authSlice);
+  const {
+    student_Detail,
+    studentDetailWithCredentialResponse,
+    student_id,
+    first_name,
+    photo,
+  } = useSelector((state: RootState) => state.authSlice);
+  const endpointStudent = getStudentDetailRecord(
+    studentDetailWithCredentialResponse,
+  );
+  const district = studentDetailWithCredentialResponse?.data?.[0]?.district;
+  const endpointName = endpointStudent?.student_name?.trim();
+  const givenName =
+    endpointStudent?.first_name ||
+    student_Detail?.given_name ||
+    endpointName ||
+    first_name ||
+    "-:-";
   // const image_background = ({ Icon }: { Icon: React.ReactNode }) => {
   //   return (
   //     <section className="flex h-[49px] w-[49px] shrink-0 items-center justify-center rounded-full bg-[#f2f2f2]">
@@ -61,21 +79,62 @@ const WalletView = () => {
       {/* <div className="mt-6 h-px w-full bg-[#dddddf]" /> */}
       <section className="mt-2 sm:mt-4 md:mt-7">
         <CredentialCardView
-          name={student_Detail?.given_name ?? "-:-"}
-          familyName={student_Detail?.family_name ?? "-:-"}
-          studentId={student_Detail?.student_id ?? "-:-"}
-          program={student_Detail?.program ?? "-:-"}
-          issueDate={student_Detail?.issue_date ?? "-:-"}
-          academicYear={student_Detail?.academic_year ?? "-:-"}
-          gender={student_Detail?.gender ?? "-:-"}
-          dob={student_Detail?.date_of_birth ?? "-:-"}
-          address={student_Detail?.address ?? "-:-"}
-          city={student_Detail?.city ?? "-:-"}
-          campus={student_Detail?.campus ?? "-:-"}
-          degree={student_Detail?.degree ?? "-:-"}
-          regNo={student_Detail?.registration_no ?? "-:-"}
-          graduationType={student_Detail?.graduation_type ?? "-:-"}
-          image={student_Detail?.portrait ?? "-:-"}
+          name={givenName}
+          fatherName={endpointStudent?.father_name || "-:-"}
+          studentId={
+            endpointStudent?.student_id?.toString() ||
+            student_Detail?.student_id ||
+            student_id ||
+            "-:-"
+          }
+          program={
+            endpointStudent?.prog_name ||
+            endpointStudent?.program ||
+            student_Detail?.program ||
+            "-:-"
+          }
+          issueDate={
+            endpointStudent?.credential_issued_date ||
+            endpointStudent?.issue_date ||
+            endpointStudent?.enrollment_date ||
+            student_Detail?.issue_date ||
+            "-:-"
+          }
+          academicYear={
+            endpointStudent?.academic_year ||
+            student_Detail?.academic_year ||
+            "-:-"
+          }
+          gender={endpointStudent?.gender || student_Detail?.gender || "-:-"}
+          dob={
+            endpointStudent?.dob ||
+            endpointStudent?.date_of_birth ||
+            student_Detail?.date_of_birth ||
+            "-:-"
+          }
+          address={
+            endpointStudent?.address || student_Detail?.address || "-:-"
+          }
+          city={district?.trim() || "-:-"}
+          campus={endpointStudent?.campus || student_Detail?.campus || "-:-"}
+          degree={endpointStudent?.degree || student_Detail?.degree || "-:-"}
+          regNo={
+            endpointStudent?.registration_no ||
+            endpointStudent?.enrollment_no ||
+            student_Detail?.registration_no ||
+            "-:-"
+          }
+          graduationType={
+            endpointStudent?.graduation_type ||
+            student_Detail?.graduation_type ||
+            "-:-"
+          }
+          image={
+            endpointStudent?.photo_base64 ||
+            endpointStudent?.photo ||
+            student_Detail?.portrait ||
+            photo
+          }
         />
       </section>
     </div>

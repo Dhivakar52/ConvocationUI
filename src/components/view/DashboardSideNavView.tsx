@@ -6,13 +6,27 @@ import { useSelector } from "react-redux";
 import type { RootState } from "../../redux/store";
 import ProfileHeaderView from "./ProfileHeaderView";
 import { ChevronDown } from "lucide-react";
+import {
+  getStudentDetailRecord,
+  getStudentImageSource,
+} from "../../utils/studentDetail";
 
 const DashboardSideNavView: React.FC<{
   nav_data: T_SIDENAV[];
   isSideBarOpen: boolean;
 }> = ({ nav_data, isSideBarOpen }) => {
-  const { email, first_name, last_name, photo, student_Detail, username } =
-    useSelector((state: RootState) => state.authSlice);
+  const {
+    email,
+    first_name,
+    last_name,
+    photo,
+    student_Detail,
+    username,
+    studentDetailWithCredentialResponse,
+  } = useSelector((state: RootState) => state.authSlice);
+  const endpointStudent = getStudentDetailRecord(
+    studentDetailWithCredentialResponse,
+  );
   const location = useLocation();
   const navigate = useNavigate();
   const [openMenus, setOpenMenus] = useState<Record<string, boolean>>({});
@@ -20,15 +34,25 @@ const DashboardSideNavView: React.FC<{
   const isChildActive = (nav: T_SIDENAV) =>
     nav.children?.some((child) => location.pathname === child.path) ?? false;
   const displayName =
-    [
-      student_Detail?.given_name ?? first_name,
-      student_Detail?.family_name ?? last_name,
-    ]
+    endpointStudent?.student_name ||
+    [endpointStudent?.first_name, endpointStudent?.last_name]
+      .filter(Boolean)
+      .join(" ") ||
+    [student_Detail?.given_name ?? first_name, student_Detail?.family_name ?? last_name]
       .filter(Boolean)
       .join(" ")
       .trim() ||
     username ||
     email;
+  const displayEmail =
+    endpointStudent?.officialmail_id || endpointStudent?.personalmail_id || email;
+  const displayPhoto =
+    getStudentImageSource(
+      endpointStudent?.photo_base64 ||
+        endpointStudent?.photo ||
+        student_Detail?.portrait ||
+        photo,
+    ) || photo;
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col">
@@ -172,9 +196,9 @@ const DashboardSideNavView: React.FC<{
       >
         <section className="w-full min-w-0">
           <ProfileHeaderView
-            email={email}
+            email={displayEmail ?? undefined}
             userName={displayName}
-            photo={photo}
+            photo={displayPhoto}
             isSideBarOpen={isSideBarOpen}
           />
         </section>

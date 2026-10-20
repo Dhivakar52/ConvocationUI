@@ -1,5 +1,9 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
-import type { I_STUDENT, INITIAL_STATE } from "../constants/reduxTypes";
+import type {
+  I_STUDENT,
+  INITIAL_STATE,
+  StudentDetailWithCredentialResponse,
+} from "../constants/reduxTypes";
 import type { StudentData } from "../constants/commonTypes";
 
 const initialState: INITIAL_STATE = {
@@ -17,6 +21,7 @@ const initialState: INITIAL_STATE = {
   photo: "",
   Qr: "",
   student_Detail: undefined,
+  studentDetailWithCredentialResponse: undefined,
   department_name: "",
   emp_id: "",
   ref_id: "",
@@ -48,6 +53,15 @@ const authSlice = createSlice({
     setStudentInfo: (state, action: PayloadAction<StudentData>) => {
       return { ...state, student_Detail: action.payload };
     },
+    setStudentDetailWithCredentialResponse: (
+      state,
+      action: PayloadAction<StudentDetailWithCredentialResponse>,
+    ) => {
+      return {
+        ...state,
+        studentDetailWithCredentialResponse: action.payload,
+      };
+    },
   },
 });
 
@@ -59,5 +73,6 @@ export const {
   setImage,
   setQr,
   setStudentInfo,
+  setStudentDetailWithCredentialResponse,
 } = authSlice.actions;
 export default authSlice.reducer;

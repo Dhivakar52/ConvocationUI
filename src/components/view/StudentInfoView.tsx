@@ -3,13 +3,20 @@ import profilePic from "../../assets/images/profilePic.png";
 import { useEffect, useState } from "react";
 import { ApiClient } from "../../utils/api";
 import { useDispatch, useSelector } from "react-redux";
-import { setStudentInfo } from "../../redux/userSlice";
+import {
+  setStudentDetailWithCredentialResponse,
+  setStudentInfo,
+} from "../../redux/userSlice";
 import SecretComponent from "./SecretComponent";
 import type { RootState } from "../../redux/store";
 import Loader from "../Loader/Loader";
 import QRCode from "react-qr-code";
 import WalletCardView from "./WalletCardView";
 import { formatDisplayDate } from "../../utils/helpers";
+import {
+  getStudentDetailRecord,
+  getStudentImageSource,
+} from "../../utils/studentDetail";
 import {
   BadgeCheck,
   Building2,
@@ -41,6 +48,9 @@ const StudentInfoView = () => {
   const [loader, setLoader] = useState<boolean>(true);
 
   const student = authState?.authSlice?.student_Detail;
+  const endpointStudent = getStudentDetailRecord(
+    authState?.authSlice?.studentDetailWithCredentialResponse,
+  );
   const userDetail = authState?.authSlice?.userDetail;
   const studentRecord = Array.isArray(userDetail)
     ? userDetail.at(0)
@@ -56,6 +66,7 @@ const StudentInfoView = () => {
         authState?.authSlice?.token,
       );
 
+      dispatch(setStudentDetailWithCredentialResponse(res));
       console.log(res?.data?.at(0)?.mdoc_credential);
 
       if (res?.data?.at(0)?.mdoc_credential?.length > 0) {
@@ -127,27 +138,63 @@ const StudentInfoView = () => {
   if (loader) return <Loader />;
 
   const studentName =
-    student?.given_name || studentRecord?.student_name || "Student";
+    endpointStudent?.student_name ||
+    [endpointStudent?.first_name, endpointStudent?.last_name]
+      .filter(Boolean)
+      .join(" ") ||
+    [student?.given_name, student?.family_name].filter(Boolean).join(" ") ||
+    studentRecord?.student_name ||
+    "Student";
   const studentId =
+    endpointStudent?.student_ref_id ||
+    endpointStudent?.enrollment_no ||
+    endpointStudent?.student_digital_id ||
+    endpointStudent?.student_id?.toString() ||
     student?.student_id ||
     studentRecord?.student_digital_id ||
     authState?.authSlice?.student_id ||
     "-:-";
-  const profileImage = student?.portrait
-    ? `data:image/jpeg;base64,${student.portrait}`
-    : studentRecord?.photo
-      ? `data:image/jpeg;base64,${studentRecord.photo}`
-      : profilePic;
-  const dob = student?.date_of_birth || studentRecord?.date_of_birth;
+  const profileImage =
+    getStudentImageSource(
+      endpointStudent?.photo_base64 ||
+        endpointStudent?.photo ||
+        student?.portrait ||
+        studentRecord?.photo,
+    ) || profilePic;
+  const dob =
+    endpointStudent?.dob ||
+    endpointStudent?.date_of_birth ||
+    student?.date_of_birth ||
+    studentRecord?.date_of_birth;
   const department =
-    student?.degree || student?.program || studentRecord?.degree || "-:-";
+    endpointStudent?.degree ||
+    endpointStudent?.program ||
+    student?.degree ||
+    student?.program ||
+    studentRecord?.degree ||
+    "-:-";
   const address =
+    endpointStudent?.address ||
+    [endpointStudent?.city, endpointStudent?.state]
+      .filter(Boolean)
+      .join(", ") ||
     student?.address ||
     [studentRecord?.address, studentRecord?.city, studentRecord?.state]
       .filter(Boolean)
       .join(", ") ||
     "-:-";
-  const enrollmentDate = student?.issue_date;
+  const enrollmentDate =
+    endpointStudent?.acs_enrolled_date ||
+    endpointStudent?.enrollment_date ||
+    endpointStudent?.issue_date ||
+    student?.issue_date;
+  const phoneNumber =
+    endpointStudent?.stud_mobile_no || studentRecord?.stud_mobile_no;
+  const email =
+    endpointStudent?.officialmail_id ||
+    endpointStudent?.personalmail_id ||
+    authState?.authSlice?.email;
+  const enrollmentStatus = endpointStudent?.enrollment_status || "Active";
   const infoItems = [
     {
       icon: <CalendarDays size={19} />,
@@ -157,7 +204,7 @@ const StudentInfoView = () => {
     {
       icon: <Phone size={19} />,
       label: "Phone Number",
-      value: phone_secret(isPhoneShow, studentRecord?.stud_mobile_no),
+      value: phone_secret(isPhoneShow, phoneNumber),
     },
     {
       icon: <Building2 size={19} />,
@@ -172,7 +219,7 @@ const StudentInfoView = () => {
     {
       icon: <Mail size={19} />,
       label: "Email",
-      value: email_secret(isEmailShow, authState?.authSlice?.email),
+      value: email_secret(isEmailShow, email),
     },
   ];
   const actionCards = [
@@ -219,7 +266,7 @@ const StudentInfoView = () => {
                 {studentId}
               </span>
               <span className="rounded-full bg-[#FFECEC] px-2.5 py-0.5 text-[12px] text-[#1F2937]">
-                Active
+                {enrollmentStatus}
               </span>
             </div>
           </div>

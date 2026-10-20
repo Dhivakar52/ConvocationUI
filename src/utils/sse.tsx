@@ -1,8 +1,9 @@
 /* eslint-disable react-hooks/rules-of-hooks */
 import { useEffect, useState } from "react";
 import { ApiClient } from "./api";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import type { RootState } from "../redux/store";
+import { setStudentDetailWithCredentialResponse } from "../redux/userSlice";
 
 type SSEOptions = {
   studentId?: string | number;
@@ -10,10 +11,9 @@ type SSEOptions = {
 
 export const sse = (options: SSEOptions) => {
   const { studentId } = options;
-  // eslint-disable-next-line react-hooks/rules-of-hooks
   const [data, setData] = useState();
-  // eslint-disable-next-line react-hooks/rules-of-hooks
   const { token } = useSelector((state: RootState) => state.authSlice);
+  const dispatch = useDispatch();
 
   useEffect(() => {
     const timer = setInterval(async () => {
@@ -22,11 +22,12 @@ export const sse = (options: SSEOptions) => {
         `studentdetailwithcredential?student_id=${studentId?.toString()}`,
         token,
       );
+      dispatch(setStudentDetailWithCredentialResponse(response));
       const res = response?.data?.at(0);
       setData(res);
     }, 5000);
     return () => clearInterval(timer);
-  }, [studentId]);
+  }, [dispatch, studentId, token]);
 
   return [data];
 };

@@ -5,6 +5,10 @@ import type { RootState } from "../../redux/store";
 import { resetUser } from "../../redux/userSlice";
 import { LogoutIcon } from "../../assets/icons";
 import { useNavigate } from "react-router-dom";
+import {
+  getStudentDetailRecord,
+  getStudentImageSource,
+} from "../../utils/studentDetail";
 type T_PROFILE = {
   userName?: string;
   email?: string;
@@ -25,7 +29,12 @@ const ProfileHeaderView: React.FC<T_PROFILE> = ({
     prof_photo_path,
     inst_name,
     userType,
+    student_Detail,
+    studentDetailWithCredentialResponse,
   } = useSelector((state: RootState) => state?.authSlice);
+  const endpointStudent = getStudentDetailRecord(
+    studentDetailWithCredentialResponse,
+  );
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
@@ -38,10 +47,10 @@ const ProfileHeaderView: React.FC<T_PROFILE> = ({
       </span>
     );
   };
-  const avatar_view = (photo?: string) => {
+  const avatar_view = (imageSource?: string) => {
     return (
       <img
-        src={`data:image/jpeg;base64,${userType === "faculty" ? prof_photo_path : photo}`}
+        src={imageSource}
         alt="Profile"
         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[50%] bg-amber-400 object-cover"
       />
@@ -50,24 +59,45 @@ const ProfileHeaderView: React.FC<T_PROFILE> = ({
   function StudentCard() {
     const student = {
       name: userName ?? first_name,
-      rollNo: student_id ?? "-",
-      department: department_name ?? "-",
-      year: "III Year",
-      section: "A",
-      mobile: "+91 9876543210",
+      rollNo:
+        endpointStudent?.student_ref_id ||
+        endpointStudent?.enrollment_no ||
+        endpointStudent?.student_digital_id ||
+        endpointStudent?.student_id?.toString() ||
+        student_Detail?.student_id ||
+        student_id ||
+        "-",
+      department:
+        endpointStudent?.degree ||
+        endpointStudent?.program ||
+        student_Detail?.degree ||
+        department_name ||
+        "-",
+      year:
+        endpointStudent?.academic_year || student_Detail?.academic_year || "-",
+      section:
+        endpointStudent?.section_name || endpointStudent?.section || "-",
+      mobile: endpointStudent?.stud_mobile_no || "-",
       email: email ?? "-",
-      mentor: inst_name ?? "-",
+      mentor:
+        endpointStudent?.institution_name ||
+        endpointStudent?.institution ||
+        endpointStudent?.campus ||
+        inst_name ||
+        "-",
       attendance: "92%",
       cgpa: "8.7",
     };
-    const imageUrl = userType === "faculty" ? prof_photo_path : photo;
+    const imageUrl = getStudentImageSource(
+      userType === "faculty" ? prof_photo_path : photo,
+    );
     return (
       <div className="w-[320px] rounded-xl border border-gray-200 bg-white shadow-sm p-3 text-[12px] text-gray-700">
         <div className="flex items-center gap-3">
           <div className="h-14 w-14 rounded-lg bg-gray-200 flex items-center justify-center text-lg font-semibold text-white">
             {imageUrl && imageUrl?.length > 60 ? (
               <img
-                src={`data:image/jpeg;base64,${imageUrl}`}
+                src={imageUrl}
                 className="rounded-lg"
                 alt="no-image"
               />
@@ -144,7 +174,9 @@ const ProfileHeaderView: React.FC<T_PROFILE> = ({
       </div>
     );
   }
-  const imageUrl = userType === "faculty" ? prof_photo_path : photo;
+  const imageUrl = getStudentImageSource(
+    userType === "faculty" ? prof_photo_path : photo,
+  );
   const displayName = userName || first_name || email;
 
   return (

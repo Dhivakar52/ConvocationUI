@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from "react-redux";
 import type { RootState } from "../../redux/store";
 import { useEffect, useState } from "react";
 import { ApiClient } from "../../utils/api";
-import { setQr, setStudentInfo } from "../../redux/userSlice";
+import { setQr } from "../../redux/userSlice";
 import { sse } from "../../utils/sse";
 import { useNavigate } from "react-router-dom";
 
@@ -77,13 +77,11 @@ const QRView = () => {
   }, []);
 
   useEffect(() => {
-    if (data?.mdoc_credential === null) {
+    if (data?.callback_credential === null) {
       return;
-    } else if (data?.mdoc_credential?.length > 0) {
+    } else if (data?.callback_credential?.length > 0) {
       // callEnrollment();
-      const img_tag = data?.mdoc_credential?.at(0)?.credentials;
-      const final = JSON.parse(img_tag);
-      dispatch(setStudentInfo(final));
+      // const img_tag = data?.callback_credential?.at(0);
       navigate("/student/dashboard");
     }
   }, [data]);

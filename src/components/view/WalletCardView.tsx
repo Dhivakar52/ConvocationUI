@@ -6,6 +6,10 @@ import profilePlaceholder from "../../assets/images/profilePic.png";
 import srmLogo from "../../assets/images/SRM_LOGO.png";
 import type { RootState } from "../../redux/store";
 import { useNavigate } from "react-router-dom";
+import {
+  getStudentDetailRecord,
+  getStudentImageSource,
+} from "../../utils/studentDetail";
 
 type WalletDeckCard = {
   id: string;
@@ -30,19 +34,46 @@ const initialDrag: DragState = {
 };
 
 function WalletCardView() {
-  const { student_id, first_name, last_name, photo } = useSelector(
-    (state: RootState) => state.authSlice,
+  const {
+    student_id,
+    first_name,
+    last_name,
+    photo,
+    student_Detail,
+    studentDetailWithCredentialResponse,
+  } = useSelector((state: RootState) => state.authSlice);
+  const endpointStudent = getStudentDetailRecord(
+    studentDetailWithCredentialResponse,
   );
   const navigate = useNavigate();
   const [activeIndex, setActiveIndex] = useState(0);
   const [drag, setDrag] = useState<DragState>(initialDrag);
 
   const studentName =
-    `${first_name ?? ""} ${last_name ?? ""}`.trim() || "NITHISH RAJ";
-  const studentId = student_id || "CT-2026-001";
-  const profileImage = photo
-    ? `data:image/jpeg;base64,${photo}`
-    : profilePlaceholder;
+    endpointStudent?.student_name ||
+    [endpointStudent?.first_name, endpointStudent?.last_name]
+      .filter(Boolean)
+      .join(" ") ||
+    [student_Detail?.given_name, student_Detail?.family_name]
+      .filter(Boolean)
+      .join(" ") ||
+    `${first_name ?? ""} ${last_name ?? ""}`.trim() ||
+    "Student";
+  const studentId =
+    endpointStudent?.student_ref_id ||
+    endpointStudent?.enrollment_no ||
+    endpointStudent?.student_digital_id ||
+    endpointStudent?.student_id?.toString() ||
+    student_Detail?.student_id ||
+    student_id ||
+    "-:-";
+  const profileImage =
+    getStudentImageSource(
+      endpointStudent?.photo_base64 ||
+        endpointStudent?.photo ||
+        student_Detail?.portrait ||
+        photo,
+    ) || profilePlaceholder;
 
   const cards: WalletDeckCard[] = useMemo(
     () => [

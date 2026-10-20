@@ -4,10 +4,11 @@ import mdocBackground from "../../assets/images/bg.jpg";
 import campusImage from "../../assets/images/campus.png";
 import srm_logo from "../../assets/images/srmLogo.png";
 import profilePlaceholder from "../../assets/images/profilePic.png";
+import { getStudentImageSource } from "../../utils/studentDetail";
 
 type CredentialProps = {
   name: string;
-  familyName: string;
+  fatherName: string;
   studentId: string;
   program: string;
   issueDate: string;
@@ -25,7 +26,7 @@ type CredentialProps = {
 
 const CredentialCardView: React.FC<CredentialProps> = ({
   name,
-  familyName,
+  fatherName,
   studentId,
   program,
   issueDate,
@@ -40,20 +41,20 @@ const CredentialCardView: React.FC<CredentialProps> = ({
   graduationType,
   image,
 }) => {
-  const profileImage =
-    image && image !== "-:-"
-      ? `data:image/jpeg;base64,${image}`
-      : profilePlaceholder;
+  const profileImage = getStudentImageSource(image) || profilePlaceholder;
 
   const detailRows = [
     [
       { label: "Given Name", value: name },
-      { label: "Family Name", value: familyName },
+      { label: "Father Name", value: fatherName },
       { label: "Student ID", value: studentId },
     ],
     [
       { label: "Program", value: program },
-      { label: "Issue Date", value: formatDisplayDate(issueDate) },
+      {
+        label: "Credential Issued Date",
+        value: formatDisplayDate(issueDate),
+      },
       { label: "Academic Year", value: academicYear },
     ],
     [
@@ -109,7 +110,7 @@ const CredentialCardView: React.FC<CredentialProps> = ({
               />
               <div className="min-w-0">
                 <h3 className="break-words text-[16px] font-semibold leading-tight text-white sm:text-[18px]">
-                  {name}
+                  {name || "-:-"}
                 </h3>
                 <p className="mt-1 text-[14px] font-medium leading-tight text-[#d9e4ff] max-sm:text-[13px]">
                   {program}

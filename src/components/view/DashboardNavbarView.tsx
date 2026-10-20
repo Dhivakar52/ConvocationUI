@@ -1,7 +1,11 @@
+import { useState, useEffect } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Button, DatePicker, Popover } from "antd";
 import dayjs from "dayjs";
 import {
+  CalendarDays,
+  Camera,
+  CameraOff,
   ChevronDown,
   ChevronLeft,
   Columns3,
@@ -22,6 +26,7 @@ import { resetUser } from "../../redux/userSlice";
 import { useSelector } from "react-redux";
 import type { RootState } from "../../redux/store";
 import { DISPLAY_DATE_FORMAT, formatDisplayDate } from "../../utils/helpers";
+import { getStudentDetailRecord } from "../../utils/studentDetail";
 
 const DashboardNavbarView = ({
   isSidebarOpen,
@@ -40,7 +45,11 @@ const DashboardNavbarView = ({
     last_name,
     username,
     emp_id,
+    studentDetailWithCredentialResponse,
   } = useSelector((state: RootState) => state.authSlice);
+  const endpointStudent = getStudentDetailRecord(
+    studentDetailWithCredentialResponse,
+  );
   const facultyDisplayName =
     [first_name, last_name].filter(Boolean).join(" ") ||
     username ||
@@ -68,8 +77,14 @@ const DashboardNavbarView = ({
     location.pathname === "/admin/dashboard/defaulter-report";
   const isAdminStudentTimetable =
     location.pathname === "/admin/dashboard/studentInfo/timetable";
+  const isConvocationPortal =
+    (location.pathname === "/admin/dashboard/convocation" ||
+      location.pathname.startsWith("/admin/dashboard/convocation/")) &&
+    location.pathname !== "/admin/dashboard/convocation/legacy";
   const isAdminConvocation =
-    location.pathname === "/admin/dashboard/convocation";
+    location.pathname === "/admin/dashboard/convocation/legacy";
+  const isAdminConvocationInvite =
+    location.pathname === "/admin/dashboard/convocation-invite";
   const isAdminConvocationLog =
     location.pathname === "/admin/dashboard/convocation-log";
   const isAdminMobileToolbar =
@@ -77,7 +92,8 @@ const DashboardNavbarView = ({
     isAdminFacultyInfo ||
     isAdminDefaulterReport ||
     isAdminConvocation ||
-    isAdminConvocationLog;
+    isAdminConvocationLog ||
+    isConvocationPortal;
   const isFacultyDashboard =
     location.pathname === "/faculty/dashboard/timetable";
   const isFacultyInfo =
@@ -143,14 +159,122 @@ const DashboardNavbarView = ({
     ["id", "ID"],
     ["name", "Name"],
     ["department", "Department"],
-    ["fee", "Fee"],
-    ["seat", "Seat"],
-    ["verified", "Verified"],
-    ["attended", "Attended"],
+    ...(!isAdminConvocationInvite ? [["fee", "Fee"]] : []),
+    ...(!isAdminConvocationInvite ? [["seat", "Seat"]] : []),
+    ...(!isAdminConvocationInvite ? [["verified", "Verified"]] : []),
+    ["attended", isAdminConvocationInvite ? "Status" : "Attended"],
   ];
   const selectedConvocationColumnCount = convocationColumns.filter(
     ([key]) => !hiddenConvocationColumns.has(key),
   ).length;
+
+  const convocationLevel = searchParams.get("convocationLevel") ?? "All";
+  const convocationCourse = searchParams.get("convocationCourse") ?? "All";
+  const convocationDuration = searchParams.get("convocationDuration") ?? "All";
+  const convocationStatus = searchParams.get("convocationStatus") ?? "All";
+
+  const updateConvocationSearch = (value: string) => {
+    const nextParams = new URLSearchParams(searchParams);
+    if (value) {
+      nextParams.set("convocationSearch", value);
+    } else {
+      nextParams.delete("convocationSearch");
+    }
+    setSearchParams(nextParams);
+  };
+
+  const updateConvocationLevel = (value: string) => {
+    const nextParams = new URLSearchParams(searchParams);
+    if (value && value !== "All") {
+      nextParams.set("convocationLevel", value);
+    } else {
+      nextParams.delete("convocationLevel");
+    }
+    setSearchParams(nextParams);
+  };
+
+  const updateConvocationCourse = (value: string) => {
+    const nextParams = new URLSearchParams(searchParams);
+    if (value && value !== "All") {
+      nextParams.set("convocationCourse", value);
+    } else {
+      nextParams.delete("convocationCourse");
+    }
+    setSearchParams(nextParams);
+  };
+
+  const updateConvocationDuration = (value: string) => {
+    const nextParams = new URLSearchParams(searchParams);
+    if (value && value !== "All") {
+      nextParams.set("convocationDuration", value);
+    } else {
+      nextParams.delete("convocationDuration");
+    }
+    setSearchParams(nextParams);
+  };
+
+  const updateConvocationStatus = (value: string) => {
+    const nextParams = new URLSearchParams(searchParams);
+    if (value && value !== "All") {
+      nextParams.set("convocationStatus", value);
+    } else {
+      nextParams.delete("convocationStatus");
+    }
+    setSearchParams(nextParams);
+  };
+
+  const getConvocationTitle = () => {
+    const p = location.pathname.toLowerCase();
+    if (p.includes("/convocation/seats")) return "Seat List";
+    if (p.includes("/convocation/registration-desk")) return "Registration Desk";
+    if (p.includes("/convocation/gown")) return "Gown Issuance";
+    if (p.includes("/convocation/refreshments")) return "Refreshments";
+    if (p.includes("/convocation/certificates")) return "Certificate Bundle";
+    if (p.includes("/convocation/verification")) return "Face Verification";
+    return "Student List";
+  };
+
+  const isVerificationPage =
+    location.pathname.toLowerCase().includes("/convocation/verification");
+  const isSeatListPage =
+    location.pathname.toLowerCase().includes("/convocation/seats");
+
+  const [isCameraActive, setIsCameraActive] = useState(false);
+
+  useEffect(() => {
+    const onCameraStatus = (e: Event) => {
+      const customEvent = e as CustomEvent<{ active?: boolean }>;
+      if (
+        customEvent.detail &&
+        typeof customEvent.detail.active === "boolean"
+      ) {
+        setIsCameraActive(customEvent.detail.active);
+      }
+    };
+    window.addEventListener("admin-convocation-camera-status", onCameraStatus);
+    return () =>
+      window.removeEventListener(
+        "admin-convocation-camera-status",
+        onCameraStatus
+      );
+  }, []);
+
+  const isFilterableConvocation = !isVerificationPage;
+
+  const getConvocationSearchPlaceholder = () => {
+    const p = location.pathname.toLowerCase();
+    if (p.includes("/convocation/seats")) return "Search Seat, Reg No, Name...";
+    if (
+      p.includes("/convocation/registration-desk") ||
+      p.includes("/convocation/gown") ||
+      p.includes("/convocation/refreshments") ||
+      p.includes("/convocation/certificates")
+    ) {
+      return "Search Reg No, Name, Program...";
+    }
+    return "Search Reg No, Name, Email...";
+  };
+
   const convocationLogSearch = searchParams.get("convocationLogSearch") ?? "";
   const weeklyFrom =
     searchParams.get("weeklyFrom") ??
@@ -177,10 +301,21 @@ const DashboardNavbarView = ({
     ? userDetail.at(0)
     : userDetail;
   const studentName =
-    student_Detail?.given_name || studentRecord?.student_name || "Student";
+    endpointStudent?.student_name ||
+    [endpointStudent?.first_name, endpointStudent?.last_name]
+      .filter(Boolean)
+      .join(" ") ||
+    student_Detail?.given_name ||
+    studentRecord?.student_name ||
+    "Student";
   const academicYear =
-    student_Detail?.academic_year || studentRecord?.academic_year;
-  const semester = studentRecord?.current_semester;
+    endpointStudent?.academic_year ||
+    student_Detail?.academic_year ||
+    studentRecord?.academic_year;
+  const semester =
+    endpointStudent?.current_semester ||
+    endpointStudent?.semester ||
+    studentRecord?.current_semester;
   const handleLogout = () => {
     dispatch(resetUser());
     navigate("/");
@@ -290,14 +425,16 @@ const DashboardNavbarView = ({
 
   return (
     <div
-      className={`relative flex w-full shrink-0 items-center justify-between bg-white px-2 py-2 sm:h-[68px] sm:min-h-[68px] sm:px-5 ${
-        isAdminMobileToolbar
-          ? "h-[142px] min-h-[142px] sm:h-[68px] sm:min-h-[68px]"
-          : isFacultyMobileToolbar
-            ? "h-[108px] min-h-[108px] sm:h-[68px] sm:min-h-[68px]"
-          : isDayAttendance || isAttendanceSummary
-          ? "h-[108px] min-h-[108px]"
-          : "h-[64px] min-h-[64px]"
+      className={`relative flex w-full shrink-0 items-center justify-between bg-white px-2 py-2 sm:px-5 ${
+        isConvocationPortal
+          ? "min-h-[64px] h-auto sm:min-h-[68px] py-2.5"
+          : isAdminMobileToolbar
+            ? "h-[142px] min-h-[142px] sm:h-[68px] sm:min-h-[68px]"
+            : isFacultyMobileToolbar
+              ? "h-[108px] min-h-[108px] sm:h-[68px] sm:min-h-[68px]"
+            : isDayAttendance || isAttendanceSummary
+            ? "h-[108px] min-h-[108px]"
+            : "h-[64px] min-h-[64px] sm:h-[68px] sm:min-h-[68px]"
       }`}
       style={{
         boxShadow:
@@ -759,7 +896,7 @@ const DashboardNavbarView = ({
           className={`flex h-full w-full min-w-0 flex-col items-start justify-center gap-2 transition-[padding] duration-200 sm:h-auto sm:flex-row sm:items-center sm:justify-between ${headerOffsetClass}`}
         >
           <h1 className="truncate text-[16px] font-semibold leading-tight text-[#080B12]">
-            Convocation
+            {isAdminConvocationInvite ? "Convocation Invite" : "Convocation"}
           </h1>
 
           <div className="student-table-scroll flex w-full min-w-0 items-center gap-2 overflow-x-auto pb-1 sm:w-auto sm:overflow-visible sm:pb-0">
@@ -823,6 +960,206 @@ const DashboardNavbarView = ({
             <button
               type="button"
               className="flex h-[34px] items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[11px] font-semibold text-[#111827]"
+            >
+              <Filter size={15} strokeWidth={2.2} />
+              Filter
+            </button>
+          </div>
+        </section>
+      )}
+
+      {isConvocationPortal && (
+        <section
+          className={`flex min-h-full w-full min-w-0 flex-col items-start justify-center gap-2.5 transition-[padding] duration-200 sm:flex-row sm:items-center sm:justify-between ${headerOffsetClass}`}
+        >
+          {isVerificationPage ? (
+            <>
+              <div className="min-w-0 flex-1">
+                <span className="block text-[9.5px] font-extrabold tracking-wider text-[#176FE5] uppercase">
+                  CAMPUS TRUST · BIOMETRIC VERIFICATION
+                </span>
+                <h1 className="truncate text-[16px] font-bold leading-tight text-[#080B12] sm:text-[18px]">
+                  Identity Verification &amp; Face Recognition
+                </h1>
+                <p className="mt-0.5 truncate text-[11px] text-[#64748B]">
+                  Real-time camera scanning against university records powered by NEC IDVS anti-spoofing.
+                </p>
+              </div>
+
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <span className="inline-flex h-[34px] items-center gap-2 rounded-full border border-[#D7E0EB] bg-[#F7F9FC] px-3 text-[11.5px] font-bold text-[#183552]">
+                  <i className="h-2 w-2 rounded-full bg-[#20A975] shadow-[0_0_0_3px_#20A9752A]" />
+                  Desk #03 Active
+                </span>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    window.dispatchEvent(new Event("admin-convocation-export"))
+                  }
+                  className="inline-flex h-[34px] items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 sm:px-3 text-[11.5px] font-semibold text-[#111827] hover:border-[#2459D6] hover:text-[#2459D6]"
+                >
+                  <Download size={14} strokeWidth={2.2} />
+                  Export CSV
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    window.dispatchEvent(
+                      new Event("admin-convocation-toggle-camera")
+                    )
+                  }
+                  className={`inline-flex h-[34px] items-center gap-1.5 rounded-[6px] border px-2.5 sm:px-3 text-[11.5px] font-semibold transition-colors ${
+                    isCameraActive
+                      ? "border-[#DC5E70] bg-[#FFF0F2] text-[#DC5E70] hover:bg-[#FFE4E7]"
+                      : "border-[#CCD3E1] bg-white text-[#111827] hover:border-[#2459D6] hover:text-[#2459D6]"
+                  }`}
+                >
+                  {isCameraActive ? (
+                    <CameraOff size={14} strokeWidth={2.2} />
+                  ) : (
+                    <Camera size={14} strokeWidth={2.2} />
+                  )}
+                  {isCameraActive ? "Stop Camera" : "Use Real Webcam"}
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="min-w-0 shrink-0">
+                <h1 className="truncate text-[16px] font-semibold leading-tight text-[#080B12]">
+                  {getConvocationTitle()}
+                </h1>
+                <p className="mt-0.5 truncate text-[10px] text-[#64748B]">
+                  Convocation 2026 · Main Auditorium
+                </p>
+              </div>
+
+              {isFilterableConvocation && (
+                <div className="student-table-scroll flex w-full min-w-0 items-center gap-1.5 overflow-x-auto pb-1 sm:w-auto sm:flex-wrap sm:overflow-visible sm:pb-0">
+                  <label className="flex h-[34px] min-w-[170px] flex-1 items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[#8E96AA] sm:w-[180px] lg:w-[220px] sm:flex-none">
+                    <Search size={15} strokeWidth={2.2} />
+                    <input
+                      value={convocationSearch}
+                      onChange={(e) => updateConvocationSearch(e.target.value)}
+                      type="text"
+                      placeholder={getConvocationSearchPlaceholder()}
+                      className="h-full w-full bg-transparent text-[12px] text-[#111827] outline-none placeholder:text-[#8E96AA]"
+                    />
+                  </label>
+
+                  <select
+                    value={convocationLevel}
+                    onChange={(e) => updateConvocationLevel(e.target.value)}
+                    className="h-[34px] rounded-[6px] border border-[#CCD3E1] bg-white px-2 text-[12px] font-medium text-[#111827] outline-none cursor-pointer hover:border-[#2459D6]"
+                  >
+                    <option value="All">Level: All</option>
+                    <option value="UG">Level: UG</option>
+                    <option value="PG">Level: PG</option>
+                  </select>
+
+                  <select
+                    value={convocationCourse}
+                    onChange={(e) => updateConvocationCourse(e.target.value)}
+                    className="h-[34px] rounded-[6px] border border-[#CCD3E1] bg-white px-2 text-[12px] font-medium text-[#111827] outline-none cursor-pointer hover:border-[#2459D6]"
+                  >
+                    <option value="All">Dept: All</option>
+                    <option value="BCA">BCA</option>
+                    <option value="BBA">BBA</option>
+                    <option value="MCA">MCA</option>
+                    <option value="MBA">MBA</option>
+                  </select>
+
+                  <select
+                    value={convocationDuration}
+                    onChange={(e) => updateConvocationDuration(e.target.value)}
+                    className="h-[34px] rounded-[6px] border border-[#CCD3E1] bg-white px-2 text-[12px] font-medium text-[#111827] outline-none cursor-pointer hover:border-[#2459D6]"
+                  >
+                    <option value="All">Duration: All</option>
+                    <option value="3 Years">3 Years</option>
+                    <option value="2 Years">2 Years</option>
+                  </select>
+
+                  <select
+                    value={convocationStatus}
+                    onChange={(e) => updateConvocationStatus(e.target.value)}
+                    className="h-[34px] rounded-[6px] border border-[#CCD3E1] bg-white px-2 text-[12px] font-medium text-[#111827] outline-none cursor-pointer hover:border-[#2459D6]"
+                  >
+                    <option value="All">Status: All</option>
+                    <option value="In-Person">In-Person</option>
+                    <option value="Online">Online</option>
+                    <option value="DegreeRegistered">Degree Reg. (Yes)</option>
+                    <option value="DegreePending">Degree Reg. (No)</option>
+                    <option value="GownPaid">Gown Paid (Yes)</option>
+                    <option value="GownPending">Gown Paid (No)</option>
+                    <option value="GownReceived">Gown Received (Yes)</option>
+                    <option value="GownNotReceived">Gown Received (No)</option>
+                    <option value="GownReturned">Gown Returned (Yes)</option>
+                    <option value="GownNotReturned">Gown Returned (No)</option>
+                    <option value="RefreshmentReceived">Refreshments (Yes)</option>
+                    <option value="RefreshmentPending">Refreshments (No)</option>
+                  </select>
+
+                  {!isSeatListPage && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        window.dispatchEvent(new Event("admin-convocation-export"))
+                      }
+                      className="flex h-[34px] items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[11px] font-semibold text-[#111827] hover:border-[#2459D6] hover:text-[#2459D6]"
+                    >
+                      <Download size={15} strokeWidth={2.4} />
+                      Export
+                    </button>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+        </section>
+      )}
+
+      {isAdminConvocationInvite && (
+        <section
+          className={`flex h-full w-full min-w-0 flex-col items-start justify-center gap-2 transition-[padding] duration-200 sm:flex-row sm:items-center sm:justify-between ${headerOffsetClass}`}
+        >
+          <h1 className="truncate text-[16px] font-semibold leading-tight text-[#080B12]">
+            Convocation Invite
+          </h1>
+          <div className="student-table-scroll flex w-full min-w-0 items-center gap-2 overflow-x-auto pb-1 sm:w-auto sm:overflow-visible sm:pb-0">
+            <div className="flex min-w-[280px] items-center gap-2 rounded-[8px] bg-[#E7F2FF] px-3 py-1.5 text-[#1559C8]">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#D4E9FF]">
+                <CalendarDays size={17} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[11px] font-semibold">Convocation Ceremony</p>
+                <p className="truncate text-[9px] text-[#4B5870]">
+                  15 March 2026&nbsp;&nbsp;|&nbsp;&nbsp;SRM Convention Centre
+                </p>
+              </div>
+              <button type="button" className="shrink-0 text-[9px] font-semibold">View Details →</button>
+            </div>
+            <label className="flex h-[34px] min-w-[190px] flex-1 items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[#8E96AA] sm:w-[220px] sm:flex-none">
+              <Search size={15} strokeWidth={2.2} />
+              <input
+                value={convocationSearch}
+                onChange={(event) => {
+                  const nextParams = new URLSearchParams(searchParams);
+                  const value = event.target.value;
+                  if (value) nextParams.set("convocationSearch", value);
+                  else nextParams.delete("convocationSearch");
+                  setSearchParams(nextParams);
+                }}
+                type="text"
+                placeholder="Search Student..."
+                className="h-full w-full bg-transparent text-[12px] text-[#111827] outline-none placeholder:text-[#8E96AA]"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event("admin-convocation-invite-open-filter"))}
+              className="flex h-[34px] shrink-0 items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[11px] font-semibold text-[#111827]"
             >
               <Filter size={15} strokeWidth={2.2} />
               Filter

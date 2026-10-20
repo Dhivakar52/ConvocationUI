@@ -1,6 +1,37 @@
 import type { StudentData } from "./commonTypes";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
+export type StudentDetailWithCredentialRecord = Partial<I_STUDENT> & {
+  student_id?: string | number;
+  stud_id?: string | number;
+  student_ref_id?: string;
+  enrollment_no?: string;
+  prog_name?: string;
+  acs_enrolled_date?: string;
+  enrollment_date?: string;
+  credential_issued_date?: string;
+  issue_date?: string;
+  dob?: string;
+  photo_base64?: string | null;
+  first_name?: string;
+  last_name?: string;
+  semester?: string | number;
+  section?: string;
+  section_name?: string;
+  institution?: string;
+  institution_name?: string;
+  enrolled?: string | boolean | number;
+};
+
+export type StudentDetailWithCredentialResponse = {
+  data?: StudentDetailWithCredentialRecord[];
+  page_no?: number;
+  record_count?: number;
+  total_count?: number;
+  total_pages?: number;
+  [key: string]: unknown;
+};
+
 type INITIAL_STATE = {
   _id?: string;
   email?: string;
@@ -16,6 +47,7 @@ type INITIAL_STATE = {
   photo?: string;
   Qr?: string;
   student_Detail?: StudentData;
+  studentDetailWithCredentialResponse?: StudentDetailWithCredentialResponse;
   department_name?: string;
   first_name?: string;
   prof_photo_path?: string;

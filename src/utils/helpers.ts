@@ -52,6 +52,8 @@ export const render_page_title=(path:string)=>{
             return "Token Management"
         case "/admin/dashboard/convocation" :
             return "Convocation"
+        case "/admin/dashboard/convocation-invite" :
+            return "Convocation Invite"
         default : return null
     }
 }
