@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react'
+import { useCallback, useState, useMemo, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Award,
@@ -21,12 +21,14 @@ import {
   QRScannerCamera,
   QRStudentApprovalCard,
   useConvocationPagination,
+  useConvocationStudentTable,
 } from '../../components/common'
 import { exportToCSV } from '../../utils'
 
 interface CertificateBundlePageProps {
   query: string
   levelFilter: string
+  degreeFilterId?: number | null
   courseFilter: string
   durationFilter: string
   statusFilter: string
@@ -43,9 +45,25 @@ const facultyMap: Record<string, string[]> = {
 
 const DEFAULT_PAGE_SIZE = 10
 
+const certificateFallbackStudents: Student[] = initialStudents.map((student, index) => {
+  const program = student.program || student.department || 'BCA'
+  const facultyList = facultyMap[program] || facultyMap.BCA
+  const faculty = facultyList[index % facultyList.length]
+  const bundleNumber = String(Math.floor(index / 5) + 1).padStart(3, '0')
+
+  return {
+    ...student,
+    bundleId: student.bundleId || `BND-${program}-${bundleNumber}`,
+    facultyAssigned: student.facultyAssigned || faculty,
+    degreeMode: student.degreeMode || 'In-Person',
+    convocationRegistered: student.convocationRegistered || 'Yes',
+  }
+})
+
 export function CertificateBundlePage({
   query,
   levelFilter,
+  degreeFilterId = null,
   courseFilter,
   durationFilter,
   statusFilter,
@@ -66,24 +84,12 @@ export function CertificateBundlePage({
   }
 
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null)
-  // Enhanced students with bundleId and facultyAssigned
-  const [students, setStudents] = useState<Student[]>(() => {
-    return initialStudents.map((s, idx) => {
-      const prog = s.program || s.department || 'BCA'
-      const facultyList = facultyMap[prog] || facultyMap.BCA
-      const faculty = facultyList[idx % facultyList.length]
-      const bundleNum = String(Math.floor(idx / 5) + 1).padStart(3, '0')
-      const bId = `BND-${prog}-${bundleNum}`
-
-      return {
-        ...s,
-        bundleId: s.bundleId || bId,
-        facultyAssigned: s.facultyAssigned || faculty,
-        degreeMode: s.degreeMode || 'In-Person',
-        convocationRegistered: s.convocationRegistered || 'Yes',
-      }
-    })
-  })
+  const {
+    students,
+    setStudents,
+    isLoading: isLoadingStudents,
+    loadError: studentLoadError,
+  } = useConvocationStudentTable(certificateFallbackStudents, query, degreeFilterId)
 
   const [notification, setNotification] = useState<string | null>(null)
   const [scannerOpen, setScannerOpen] = useState(false)
@@ -153,7 +159,7 @@ export function CertificateBundlePage({
   }
 
   // Export CSV matching user spreadsheet columns
-  const handleExportCSV = () => {
+  const handleExportCSV = useCallback(() => {
     const headers = [
       'S.No.',
       'Degree',
@@ -166,7 +172,7 @@ export function CertificateBundlePage({
 
     const rows = filteredStudents.map((s, idx) => [
       idx + 1,
-      s.level || 'UG',
+      s.degree || s.level || '—',
       s.program || s.department,
       s.registrationNumber || s.id,
       s.name,
@@ -175,19 +181,25 @@ export function CertificateBundlePage({
     ])
 
     exportToCSV(`srm_certificate_bundles_${Date.now()}`, headers, rows)
-  }
+  }, [filteredStudents])
 
   useEffect(() => {
     const onExport = () => handleExportCSV()
     window.addEventListener('admin-convocation-export', onExport)
     return () => window.removeEventListener('admin-convocation-export', onExport)
-  }, [filteredStudents])
+  }, [handleExportCSV])
 
   // Key KPI Metrics
-  const totalStudents = students.length
-  const inPersonAttendees = students.filter((s) => s.degreeMode === 'In-Person').length
-  const uniqueBundles = new Set(students.map((s) => s.bundleId).filter(Boolean)).size
-  const uniqueFaculties = new Set(students.map((s) => s.facultyAssigned).filter(Boolean)).size
+  const totalStudents = certificateFallbackStudents.length
+  const inPersonAttendees = certificateFallbackStudents.filter(
+    (s) => s.degreeMode === 'In-Person',
+  ).length
+  const uniqueBundles = new Set(
+    certificateFallbackStudents.map((s) => s.bundleId).filter(Boolean),
+  ).size
+  const uniqueFaculties = new Set(
+    certificateFallbackStudents.map((s) => s.facultyAssigned).filter(Boolean),
+  ).size
 
   return (
     <div className="page reg-desk-page">
@@ -289,7 +301,14 @@ export function CertificateBundlePage({
       <section className="panel table-panel">
         <div className="table-header-bar">
           <div className="table-header-info">
-            <span className="live-count-pill">{filteredStudents.length} Students Listed</span>
+            <span className="live-count-pill">
+              {isLoadingStudents ? 'Loading students…' : `${filteredStudents.length} Students Listed`}
+            </span>
+            {studentLoadError && (
+              <span className="filter-active-indicator" title={studentLoadError}>
+                Live data unavailable · showing mock students
+              </span>
+            )}
             {(query ||
               (levelFilter && levelFilter !== 'All') ||
               (courseFilter && courseFilter !== 'All') ||
@@ -337,7 +356,7 @@ export function CertificateBundlePage({
                     {/* 1. Degree */}
                     <td>
                       <span className={s.level === 'PG' ? 'table-badge-pg' : 'table-badge-ug'}>
-                        {s.level || 'UG'}
+                        {s.degree || s.level || '—'}
                       </span>
                     </td>
 
@@ -418,12 +437,12 @@ export function CertificateBundlePage({
 
             <div className="modal-content">
               <QRScannerCamera onDetected={() => setHasQrDetected(true)} />
-              {hasQrDetected && students[0] && (
+              {hasQrDetected && certificateFallbackStudents[0] && (
                 <QRStudentApprovalCard
-                  student={students[0]}
+                  student={certificateFallbackStudents[0]}
                   actionDescription="Approve this student to verify and hand over the assigned certificate bundle."
                   onApprove={() => {
-                    approveHandover(students[0].id)
+                    approveHandover(certificateFallbackStudents[0].id)
                     setScannerOpen(false)
                   }}
                 />

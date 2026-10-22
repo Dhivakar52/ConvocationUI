@@ -178,6 +178,7 @@ export function App() {
           <GownReceiveReturnPage
             query={query}
             levelFilter={levelFilter}
+            degreeFilterId={selectedDegreeId}
             courseFilter={courseFilter}
             durationFilter={durationFilter}
             statusFilter={statusFilter}
@@ -188,6 +189,7 @@ export function App() {
           <RefreshmentsPage
             query={query}
             levelFilter={levelFilter}
+            degreeFilterId={selectedDegreeId}
             courseFilter={courseFilter}
             durationFilter={durationFilter}
             statusFilter={statusFilter}
@@ -198,6 +200,7 @@ export function App() {
           <CertificateBundlePage
             query={query}
             levelFilter={levelFilter}
+            degreeFilterId={selectedDegreeId}
             courseFilter={courseFilter}
             durationFilter={durationFilter}
             statusFilter={statusFilter}

@@ -21,12 +21,14 @@ import {
   QRScannerCamera,
   QRStudentApprovalCard,
   useConvocationPagination,
+  useConvocationStudentTable,
 } from '../../components/common'
 import { exportToCSV } from '../../utils'
 
 interface GownReceiveReturnPageProps {
   query: string
   levelFilter: string
+  degreeFilterId?: number | null
   courseFilter: string
   durationFilter: string
   statusFilter: string
@@ -35,9 +37,19 @@ interface GownReceiveReturnPageProps {
 
 const DEFAULT_PAGE_SIZE = 10
 
+const gownFallbackStudents: Student[] = initialStudents.map((student, index) => ({
+  ...student,
+  gownReceived:
+    student.convocationGownPaid === 'Yes' ? (index % 3 === 0 ? 'No' : 'Yes') : 'No',
+  gownReturn:
+    student.gownReturn ||
+    (student.convocationGownPaid === 'Yes' && index % 2 === 0 ? 'Yes' : 'No'),
+}))
+
 export function GownReceiveReturnPage({
   query,
   levelFilter,
+  degreeFilterId = null,
   courseFilter,
   durationFilter,
   statusFilter,
@@ -57,14 +69,12 @@ export function GownReceiveReturnPage({
     }
   }
 
-  // Enhanced students with gownReceived and gownReturn
-  const [students, setStudents] = useState<Student[]>(() => {
-    return initialStudents.map((s, idx) => ({
-      ...s,
-      gownReceived: s.convocationGownPaid === 'Yes' ? (idx % 3 === 0 ? 'No' : 'Yes') : 'No',
-      gownReturn: s.gownReturn || (s.convocationGownPaid === 'Yes' && idx % 2 === 0 ? 'Yes' : 'No'),
-    }))
-  })
+  const {
+    students,
+    setStudents,
+    isLoading: isLoadingStudents,
+    loadError: studentLoadError,
+  } = useConvocationStudentTable(gownFallbackStudents, query, degreeFilterId)
 
   const [notification, setNotification] = useState<string | null>(null)
   const [scannerOpen, setScannerOpen] = useState(false)
@@ -208,7 +218,7 @@ export function GownReceiveReturnPage({
 
     const rows = filteredStudents.map((s, idx) => [
       idx + 1,
-      s.level || 'UG',
+      s.degree || s.level || '—',
       s.program || s.department,
       s.registrationNumber || s.id,
       s.name,
@@ -227,11 +237,11 @@ export function GownReceiveReturnPage({
   }, [handleExportCSV])
 
   // Key KPI metrics
-  const totalInPerson = students.filter((s) => s.degreeMode === 'In-Person').length
-  const gownPaidCount = students.filter((s) => s.convocationGownPaid === 'Yes').length
-  const gownReceivedCount = students.filter((s) => s.gownReceived === 'Yes').length
-  const gownReturnedCount = students.filter((s) => s.gownReturn === 'Yes').length
-  const gownInHandCount = students.filter(
+  const totalInPerson = gownFallbackStudents.filter((s) => s.degreeMode === 'In-Person').length
+  const gownPaidCount = gownFallbackStudents.filter((s) => s.convocationGownPaid === 'Yes').length
+  const gownReceivedCount = gownFallbackStudents.filter((s) => s.gownReceived === 'Yes').length
+  const gownReturnedCount = gownFallbackStudents.filter((s) => s.gownReturn === 'Yes').length
+  const gownInHandCount = gownFallbackStudents.filter(
     (s) => s.gownReceived === 'Yes' && s.gownReturn !== 'Yes'
   ).length
 
@@ -335,7 +345,14 @@ export function GownReceiveReturnPage({
       <section className="panel table-panel">
         <div className="table-header-bar">
           <div className="table-header-info">
-            <span className="live-count-pill">{filteredStudents.length} Students Listed</span>
+            <span className="live-count-pill">
+              {isLoadingStudents ? 'Loading students…' : `${filteredStudents.length} Students Listed`}
+            </span>
+            {studentLoadError && (
+              <span className="filter-active-indicator" title={studentLoadError}>
+                Live data unavailable · showing mock students
+              </span>
+            )}
             {(query ||
               (levelFilter && levelFilter !== 'All') ||
               (courseFilter && courseFilter !== 'All') ||
@@ -387,7 +404,7 @@ export function GownReceiveReturnPage({
                     {/* 1. Degree */}
                     <td>
                       <span className={s.level === 'PG' ? 'table-badge-pg' : 'table-badge-ug'}>
-                        {s.level || 'UG'}
+                        {s.degree || s.level || '—'}
                       </span>
                     </td>
 
@@ -499,12 +516,12 @@ export function GownReceiveReturnPage({
 
             <div className="modal-content">
               <QRScannerCamera onDetected={() => setHasQrDetected(true)} />
-              {hasQrDetected && students[0] && (
+              {hasQrDetected && gownFallbackStudents[0] && (
                 <QRStudentApprovalCard
-                  student={students[0]}
+                  student={gownFallbackStudents[0]}
                   actionDescription="Approve this student to confirm gown issuance. Gown return remains pending."
                   onApprove={() => {
-                    approveGownIssuance(students[0].id)
+                    approveGownIssuance(gownFallbackStudents[0].id)
                     setScannerOpen(false)
                   }}
                 />

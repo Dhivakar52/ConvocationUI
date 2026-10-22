@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react'
+import { useCallback, useState, useMemo, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Check,
@@ -21,12 +21,14 @@ import {
   QRScannerCamera,
   QRStudentApprovalCard,
   useConvocationPagination,
+  useConvocationStudentTable,
 } from '../../components/common'
 import { exportToCSV } from '../../utils'
 
 interface RefreshmentsPageProps {
   query: string
   levelFilter: string
+  degreeFilterId?: number | null
   courseFilter: string
   durationFilter: string
   statusFilter: string
@@ -35,9 +37,18 @@ interface RefreshmentsPageProps {
 
 const DEFAULT_PAGE_SIZE = 10
 
+const refreshmentFallbackStudents: Student[] = initialStudents.map((student, index) => ({
+  ...student,
+  refreshmentReceived:
+    student.refreshmentToken === 'Yes' || index % 2 === 0 ? 'Yes' : 'No',
+  numberOfGuests:
+    student.numberOfGuests ?? (student.degreeMode === 'Online' ? 0 : (index % 3) + 1),
+}))
+
 export function RefreshmentsPage({
   query,
   levelFilter,
+  degreeFilterId = null,
   courseFilter,
   durationFilter,
   statusFilter,
@@ -58,14 +69,12 @@ export function RefreshmentsPage({
   }
 
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null)
-  // Enhanced students with refreshmentReceived state
-  const [students, setStudents] = useState<Student[]>(() => {
-    return initialStudents.map((s, idx) => ({
-      ...s,
-      refreshmentReceived: s.refreshmentToken === 'Yes' || idx % 2 === 0 ? 'Yes' : 'No',
-      numberOfGuests: s.numberOfGuests ?? (s.degreeMode === 'Online' ? 0 : (idx % 3) + 1),
-    }))
-  })
+  const {
+    students,
+    setStudents,
+    isLoading: isLoadingStudents,
+    loadError: studentLoadError,
+  } = useConvocationStudentTable(refreshmentFallbackStudents, query, degreeFilterId)
 
   const [notification, setNotification] = useState<string | null>(null)
   const [scannerOpen, setScannerOpen] = useState(false)
@@ -163,7 +172,7 @@ export function RefreshmentsPage({
   }
 
   // Export CSV matching user spreadsheet columns
-  const handleExportCSV = () => {
+  const handleExportCSV = useCallback(() => {
     const headers = [
       'S.No.',
       'Degree',
@@ -179,7 +188,7 @@ export function RefreshmentsPage({
       const totalTokens = guestCount + 1
       return [
         idx + 1,
-        s.level || 'UG',
+        s.degree || s.level || '—',
         s.program || s.department,
         s.registrationNumber || s.id,
         s.name,
@@ -189,22 +198,24 @@ export function RefreshmentsPage({
     })
 
     exportToCSV(`srm_refreshments_ledger_${Date.now()}`, headers, rows)
-  }
+  }, [filteredStudents])
 
   useEffect(() => {
     const onExport = () => handleExportCSV()
     window.addEventListener('admin-convocation-export', onExport)
     return () => window.removeEventListener('admin-convocation-export', onExport)
-  }, [filteredStudents])
+  }, [handleExportCSV])
 
   // Key KPI Metrics
-  const totalInPerson = students.filter((s) => s.degreeMode === 'In-Person').length
-  const totalTokensAllocated = students.reduce(
+  const totalInPerson = refreshmentFallbackStudents.filter((s) => s.degreeMode === 'In-Person').length
+  const totalTokensAllocated = refreshmentFallbackStudents.reduce(
     (acc, s) => acc + (s.degreeMode === 'In-Person' ? (s.numberOfGuests || 0) + 1 : 0),
     0
   )
-  const tokensDistributedCount = students.filter((s) => s.refreshmentReceived === 'Yes').length
-  const totalTokensDistributed = students.reduce(
+  const tokensDistributedCount = refreshmentFallbackStudents.filter(
+    (s) => s.refreshmentReceived === 'Yes',
+  ).length
+  const totalTokensDistributed = refreshmentFallbackStudents.reduce(
     (acc, s) => acc + (s.refreshmentReceived === 'Yes' ? (s.numberOfGuests || 0) + 1 : 0),
     0
   )
@@ -311,7 +322,14 @@ export function RefreshmentsPage({
       <section className="panel table-panel">
         <div className="table-header-bar">
           <div className="table-header-info">
-            <span className="live-count-pill">{filteredStudents.length} Students Listed</span>
+            <span className="live-count-pill">
+              {isLoadingStudents ? 'Loading students…' : `${filteredStudents.length} Students Listed`}
+            </span>
+            {studentLoadError && (
+              <span className="filter-active-indicator" title={studentLoadError}>
+                Live data unavailable · showing mock students
+              </span>
+            )}
             {(query ||
               (levelFilter && levelFilter !== 'All') ||
               (courseFilter && courseFilter !== 'All') ||
@@ -363,7 +381,7 @@ export function RefreshmentsPage({
                     {/* 1. Degree */}
                     <td>
                       <span className={s.level === 'PG' ? 'table-badge-pg' : 'table-badge-ug'}>
-                        {s.level || 'UG'}
+                        {s.degree || s.level || '—'}
                       </span>
                     </td>
 
@@ -453,12 +471,12 @@ export function RefreshmentsPage({
 
             <div className="modal-content">
               <QRScannerCamera onDetected={() => setHasQrDetected(true)} />
-              {hasQrDetected && students[0] && (
+              {hasQrDetected && refreshmentFallbackStudents[0] && (
                 <QRStudentApprovalCard
-                  student={students[0]}
+                  student={refreshmentFallbackStudents[0]}
                   actionDescription="Approve this student to issue the student and guest refreshment tokens."
                   onApprove={() => {
-                    approveRefreshment(students[0].id)
+                    approveRefreshment(refreshmentFallbackStudents[0].id)
                     setScannerOpen(false)
                   }}
                 />

@@ -86,6 +86,7 @@ export function AdminConvocationPortal({ defaultPage }: { defaultPage?: Convocat
               <GownReceiveReturnPage
                 query={query}
                 levelFilter={levelFilter}
+                degreeFilterId={degreeFilterId}
                 courseFilter={courseFilter}
                 durationFilter={durationFilter}
                 statusFilter={statusFilter}
@@ -96,6 +97,7 @@ export function AdminConvocationPortal({ defaultPage }: { defaultPage?: Convocat
               <RefreshmentsPage
                 query={query}
                 levelFilter={levelFilter}
+                degreeFilterId={degreeFilterId}
                 courseFilter={courseFilter}
                 durationFilter={durationFilter}
                 statusFilter={statusFilter}
@@ -106,6 +108,7 @@ export function AdminConvocationPortal({ defaultPage }: { defaultPage?: Convocat
               <CertificateBundlePage
                 query={query}
                 levelFilter={levelFilter}
+                degreeFilterId={degreeFilterId}
                 courseFilter={courseFilter}
                 durationFilter={durationFilter}
                 statusFilter={statusFilter}
