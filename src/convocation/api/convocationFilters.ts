@@ -54,6 +54,21 @@ const asObject = (value: unknown): Record<string, unknown> | null =>
     ? (value as Record<string, unknown>)
     : null
 
+const extractCollection = (value: unknown, preferredKeys: string[], depth = 0): unknown[] => {
+  if (Array.isArray(value)) return value
+  if (depth > 4) return []
+
+  const record = asObject(value)
+  if (!record) return []
+
+  for (const key of preferredKeys) {
+    const collection = extractCollection(record[key], preferredKeys, depth + 1)
+    if (collection.length) return collection
+  }
+
+  return []
+}
+
 const parseDegree = (value: unknown): DegreeFilterOption | null => {
   const record = asObject(value) as DegreeApiRecord | null
   const id = Number(record?.deg_id)
@@ -84,12 +99,13 @@ const parseProgram = (value: unknown): ProgramFilterOption | null => {
 
 export async function getDegreeFilterOptions(token?: string): Promise<DegreeFilterOption[]> {
   const response: unknown = await new ApiClient().getMethod('degree', token)
+  const records = extractCollection(response, ['data', 'result', 'results', 'items', 'degrees'])
 
-  if (!Array.isArray(response)) {
+  if (!records.length) {
     throw new TypeError('Invalid degree response: expected an array.')
   }
 
-  return response.map(parseDegree).filter((item): item is DegreeFilterOption => item !== null)
+  return records.map(parseDegree).filter((item): item is DegreeFilterOption => item !== null)
 }
 
 export async function getProgramFilterOptions(
@@ -116,10 +132,9 @@ export async function getProgramFilterOptions(
   })
 
   const response: unknown = await new ApiClient().getMethod(`program?${params.toString()}`, token)
-  const body = asObject(response)
-  const data = body?.data
+  const data = extractCollection(response, ['data', 'result', 'results', 'items', 'programs'])
 
-  if (!Array.isArray(data)) {
+  if (!data.length) {
     throw new TypeError('Invalid program response: expected a data array.')
   }
 

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Search } from 'lucide-react'
+import { useSelector } from 'react-redux'
 import './App.css'
 import { Header, Sidebar } from './components/layout'
 import {
@@ -13,6 +14,7 @@ import {
 } from './pages'
 import type { Page } from './types'
 import { useConvocationFilterOptions } from './components/common'
+import type { RootState } from '../redux/store'
 
 export function App() {
   // Starting page defaults to 'Student List'
@@ -25,13 +27,16 @@ export function App() {
   const [courseFilter, setCourseFilter] = useState('All')
   const [durationFilter, setDurationFilter] = useState('All')
   const [statusFilter, setStatusFilter] = useState('All')
+  const { token } = useSelector((state: RootState) => state.authSlice)
   const {
     degrees,
     programs,
     loading: filterOptionsLoading,
     degreeError,
     programError,
-  } = useConvocationFilterOptions()
+  } = useConvocationFilterOptions(token)
+  const selectedDegreeId =
+    degrees.find((degree) => degree.name === levelFilter)?.id ?? null
 
   return (
     <div className="app-shell">
@@ -141,6 +146,7 @@ export function App() {
           <StudentsPage
             query={query}
             levelFilter={levelFilter}
+            degreeFilterId={selectedDegreeId}
             courseFilter={courseFilter}
             durationFilter={durationFilter}
             statusFilter={statusFilter}

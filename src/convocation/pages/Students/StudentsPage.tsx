@@ -33,6 +33,7 @@ import type { RootState } from '../../../redux/store'
 export interface StudentsPageProps {
   query?: string
   levelFilter?: string
+  degreeFilterId?: number | null
   courseFilter?: string
   durationFilter?: string
   statusFilter?: string
@@ -44,6 +45,7 @@ const DEFAULT_PAGE_SIZE = 10
 export function StudentsPage({
   query: propQuery,
   levelFilter: propLevelFilter,
+  degreeFilterId = null,
   courseFilter: propCourseFilter,
   durationFilter: propDurationFilter,
   statusFilter: propStatusFilter,
@@ -98,7 +100,7 @@ export function StudentsPage({
             convocID: null,
             studentID: null,
             gradTypeID: null,
-            degID: null,
+            degID: degreeFilterId,
             statusID: null,
           },
           token,
@@ -119,7 +121,7 @@ export function StudentsPage({
       isCurrent = false
       window.clearTimeout(timer)
     }
-  }, [query, token])
+  }, [degreeFilterId, query, token])
 
   useEffect(() => {
     let isCurrent = true
@@ -130,7 +132,7 @@ export function StudentsPage({
           {
             convocID: null,
             gradTypeID: null,
-            degID: null,
+            degID: degreeFilterId,
             statusID: null,
           },
           token,
@@ -155,7 +157,7 @@ export function StudentsPage({
     return () => {
       isCurrent = false
     }
-  }, [token])
+  }, [degreeFilterId, token])
 
   const visible = useMemo(() => {
     return students.filter((s) => {
