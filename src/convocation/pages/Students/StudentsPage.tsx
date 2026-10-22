@@ -1,11 +1,9 @@
-import { useCallback, useMemo, useState, useEffect } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useSelector } from 'react-redux'
 import {
   AlertTriangle,
   Award,
-  ChevronLeft,
-  ChevronRight,
   CircleCheck,
   Clock,
   Download,
@@ -17,10 +15,19 @@ import {
   Users,
 } from 'lucide-react'
 import type { Student } from '../../types'
-import { ConvocationDetailDrawer } from '../../components/common'
+import {
+  ConvocationDetailDrawer,
+  ConvocationTablePagination,
+  useConvocationPagination,
+} from '../../components/common'
 import { ImportModal } from './ImportModal'
 import { exportToCSV, formatSeatNumber, isSeatNotApplicable } from '../../utils'
+import { students as mockStudents } from '../../data/mockData'
 import { getConvocationStudents } from '../../api/convocationStudents'
+import {
+  getConvocationDashboard,
+  type ConvocationDashboardMetrics,
+} from '../../api/convocationDashboard'
 import type { RootState } from '../../../redux/store'
 
 export interface StudentsPageProps {
@@ -31,6 +38,8 @@ export interface StudentsPageProps {
   statusFilter?: string
   onNavigateToVerification?: () => void
 }
+
+const DEFAULT_PAGE_SIZE = 10
 
 export function StudentsPage({
   query: propQuery,
@@ -47,10 +56,11 @@ export function StudentsPage({
   const [internalStatusFilter] = useState('All')
   const [showImport, setShowImport] = useState(false)
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null)
-  const [students, setStudents] = useState<Student[]>([])
-  const [isLoading, setIsLoading] = useState(true)
+  const [students, setStudents] = useState<Student[]>(mockStudents)
+  const [isLoading, setIsLoading] = useState(false)
   const [loadError, setLoadError] = useState('')
-  const [reloadKey, setReloadKey] = useState(0)
+  const [dashboardMetrics, setDashboardMetrics] = useState<ConvocationDashboardMetrics | null>(null)
+  const [dashboardError, setDashboardError] = useState('')
   const { token } = useSelector((state: RootState) => state.authSlice)
   const navigate = useNavigate()
 
@@ -97,7 +107,7 @@ export function StudentsPage({
         if (isCurrent) setStudents(result)
       } catch (error) {
         if (isCurrent) {
-          setStudents([])
+          setStudents(mockStudents)
           setLoadError(error instanceof Error ? error.message : 'Unable to load convocation students')
         }
       } finally {
@@ -109,7 +119,43 @@ export function StudentsPage({
       isCurrent = false
       window.clearTimeout(timer)
     }
-  }, [query, reloadKey, token])
+  }, [query, token])
+
+  useEffect(() => {
+    let isCurrent = true
+
+    const loadDashboard = async () => {
+      try {
+        const result = await getConvocationDashboard(
+          {
+            convocID: null,
+            gradTypeID: null,
+            degID: null,
+            statusID: null,
+          },
+          token,
+        )
+
+        if (isCurrent) {
+          setDashboardMetrics(result)
+          setDashboardError('')
+        }
+      } catch (error) {
+        if (isCurrent) {
+          setDashboardMetrics(null)
+          setDashboardError(
+            error instanceof Error ? error.message : 'Unable to load dashboard metrics',
+          )
+        }
+      }
+    }
+
+    void loadDashboard()
+
+    return () => {
+      isCurrent = false
+    }
+  }, [token])
 
   const visible = useMemo(() => {
     return students.filter((s) => {
@@ -121,7 +167,7 @@ export function StudentsPage({
           .includes(q)
 
       const levelMatch =
-        levelFilter === 'All' || s.level === levelFilter
+        levelFilter === 'All' || s.degree === levelFilter || s.level === levelFilter
 
       const courseMatch =
         courseFilter === 'All' ||
@@ -146,11 +192,33 @@ export function StudentsPage({
     })
   }, [students, query, levelFilter, courseFilter, durationFilter, statusFilter])
 
-  const totalCount = students[0]?.totalCount || students.length
-  const registeredCount = students.filter((student) => student.convocationRegistered === 'Yes').length
-  const registrationPendingCount = Math.max(totalCount - registeredCount, 0)
-  const gownPaidCount = students.filter((student) => student.convocationGownPaid === 'Yes').length
-  const gownPendingCount = Math.max(totalCount - gownPaidCount, 0)
+  const {
+    currentPage,
+    pageSize,
+    paginatedItems: paginatedStudents,
+    setCurrentPage,
+    setPageSize,
+  } = useConvocationPagination(
+      visible,
+      DEFAULT_PAGE_SIZE,
+      [query, levelFilter, courseFilter, durationFilter, statusFilter].join('|'),
+    )
+
+  const fallbackTotalCount = students[0]?.totalCount || students.length
+  const fallbackRegisteredCount = students.filter(
+    (student) => student.convocationRegistered === 'Yes',
+  ).length
+  const fallbackGownPaidCount = students.filter(
+    (student) => student.convocationGownPaid === 'Yes',
+  ).length
+  const totalCount = dashboardMetrics?.totalStudents ?? fallbackTotalCount
+  const registeredCount =
+    dashboardMetrics?.convocationRegistration ?? fallbackRegisteredCount
+  const registrationPendingCount =
+    dashboardMetrics?.pendingRegistration ?? Math.max(totalCount - registeredCount, 0)
+  const gownPaidCount = dashboardMetrics?.gownPaymentPaid ?? fallbackGownPaidCount
+  const gownPendingCount =
+    dashboardMetrics?.gownPaymentPending ?? Math.max(totalCount - gownPaidCount, 0)
   const percentage = (value: number) => totalCount > 0 ? `${((value / totalCount) * 100).toFixed(1)}%` : '0%'
 
   const handleExportCSV = useCallback(() => {
@@ -269,7 +337,10 @@ export function StudentsPage({
       </section>
 
       {/* Student Metrics in a Single Row */}
-      <section className="student-metrics-single-row">
+      <section
+        className="student-metrics-single-row"
+        title={dashboardError ? 'Live card metrics unavailable; showing student-list totals.' : undefined}
+      >
         <article className="student-metric-card single-row blue-card">
           <span className="metric-icon available">
             <Users size={18} />
@@ -343,12 +414,17 @@ export function StudentsPage({
             <span className="live-count-pill">
               {isLoading ? 'Loading students…' : `${visible.length} Students Listed`}
             </span>
+            {loadError && (
+              <span className="filter-active-indicator" title={loadError}>
+                Live data unavailable · showing mock students
+              </span>
+            )}
             {(query || (levelFilter && levelFilter !== 'All') || (courseFilter && courseFilter !== 'All') || (durationFilter && durationFilter !== 'All') || (statusFilter && statusFilter !== 'All')) && (
               <span className="filter-active-indicator">
                 Filters active in header: {[
                   query ? `Search: "${query}"` : null,
-                  levelFilter && levelFilter !== 'All' ? `Level: ${levelFilter}` : null,
-                  courseFilter && courseFilter !== 'All' ? `Department: ${courseFilter}` : null,
+                  levelFilter && levelFilter !== 'All' ? `Degree: ${levelFilter}` : null,
+                  courseFilter && courseFilter !== 'All' ? `Program: ${courseFilter}` : null,
                   durationFilter && durationFilter !== 'All' ? `Duration: ${durationFilter}` : null,
                   statusFilter && statusFilter !== 'All' ? `Status: ${statusFilter}` : null,
                 ].filter(Boolean).join(' · ')}
@@ -358,7 +434,7 @@ export function StudentsPage({
         </div>
 
         <div className="table-scroll">
-          <table>
+          <table className="convocation-sticky-table students-data-table">
             <thead>
               <tr>
                 <th className="sno-th">S.No.</th>
@@ -401,31 +477,16 @@ export function StudentsPage({
               </tr>
             </thead>
             <tbody>
-              {isLoading ? (
-                <tr>
-                  <td colSpan={37} className="muted" style={{ textAlign: 'center', padding: '28px' }}>
-                    Loading convocation students…
-                  </td>
-                </tr>
-              ) : loadError ? (
-                <tr>
-                  <td colSpan={37} style={{ textAlign: 'center', padding: '28px' }}>
-                    <div style={{ color: '#b91c1c', marginBottom: '10px' }}>{loadError}</div>
-                    <button className="secondary" type="button" onClick={() => setReloadKey((key) => key + 1)}>
-                      Try again
-                    </button>
-                  </td>
-                </tr>
-              ) : visible.length === 0 ? (
+              {visible.length === 0 ? (
                 <tr>
                   <td colSpan={37} className="muted" style={{ textAlign: 'center', padding: '28px' }}>
                     No convocation students found.
                   </td>
                 </tr>
-              ) : visible.map((s, idx) => (
+              ) : paginatedStudents.map((s, idx) => (
                 <tr key={s.id}>
                   <td className="sno-td">
-                    <span className="table-sno">{idx + 1}</span>
+                    <span className="table-sno">{(currentPage - 1) * pageSize + idx + 1}</span>
                   </td>
                   <td>
                     <span className="table-reg-num">{s.id}</span>
@@ -488,7 +549,7 @@ export function StudentsPage({
                     <span className="table-guest-pill">{s.numberOfGuests ?? 0}</span>
                   </td>
                   <td>
-                    {s.seatId ?? '—'}
+                    {s.seatId ?? 'Not applicable'}
                   </td>
                   <td>
                     <span
@@ -578,20 +639,13 @@ export function StudentsPage({
           </table>
         </div>
 
-        <footer className="table-footer">
-          <span>
-            Showing {visible.length > 0 ? 1 : 0}–{visible.length} of {totalCount.toLocaleString()} students
-          </span>
-          <div>
-            <button disabled aria-label="Previous page">
-              <ChevronLeft />
-            </button>
-            <button className="current">1</button>
-            <button disabled aria-label="Next page">
-              <ChevronRight />
-            </button>
-          </div>
-        </footer>
+        <ConvocationTablePagination
+          currentPage={currentPage}
+          totalItems={visible.length}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={setPageSize}
+        />
       </section>
 
       {showImport && <ImportModal close={() => setShowImport(false)} />}

@@ -162,8 +162,9 @@ export function SeatListPage({
         s.student?.regNo.toLowerCase().includes(q) ||
         s.department.toLowerCase().includes(q)
 
-      // Level
-      const levelMatch = levelFilter === 'All' || s.level === levelFilter
+      // Degree (level remains supported for existing saved filters)
+      const levelMatch =
+        levelFilter === 'All' || s.department === levelFilter || s.level === levelFilter
 
       // Course / Department
       const courseMatch =

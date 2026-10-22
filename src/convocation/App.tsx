@@ -12,6 +12,7 @@ import {
   VerificationPage,
 } from './pages'
 import type { Page } from './types'
+import { useConvocationFilterOptions } from './components/common'
 
 export function App() {
   // Starting page defaults to 'Student List'
@@ -24,6 +25,13 @@ export function App() {
   const [courseFilter, setCourseFilter] = useState('All')
   const [durationFilter, setDurationFilter] = useState('All')
   const [statusFilter, setStatusFilter] = useState('All')
+  const {
+    degrees,
+    programs,
+    loading: filterOptionsLoading,
+    degreeError,
+    programError,
+  } = useConvocationFilterOptions()
 
   return (
     <div className="app-shell">
@@ -65,24 +73,28 @@ export function App() {
                 className="header-filter-select"
                 value={levelFilter}
                 onChange={(e) => setLevelFilter(e.target.value)}
-                title="Filter by Level"
+                title={degreeError ?? (filterOptionsLoading ? 'Loading degrees' : 'Filter by Degree')}
               >
-                <option value="All">Level: All</option>
-                <option value="UG">Level: UG</option>
-                <option value="PG">Level: PG</option>
+                <option value="All">Degree: All</option>
+                {degrees.map((degree) => (
+                  <option value={degree.name} key={degree.id}>
+                    {degree.name}
+                  </option>
+                ))}
               </select>
 
               <select
                 className="header-filter-select"
                 value={courseFilter}
                 onChange={(e) => setCourseFilter(e.target.value)}
-                title="Filter by Department"
+                title={programError ?? (filterOptionsLoading ? 'Loading programs' : 'Filter by Program')}
               >
-                <option value="All">Department: All</option>
-                <option value="BCA">Department: BCA</option>
-                <option value="BBA">Department: BBA</option>
-                <option value="MCA">Department: MCA</option>
-                <option value="MBA">Department: MBA</option>
+                <option value="All">Program: All</option>
+                {programs.map((program) => (
+                  <option value={program.name} key={program.id}>
+                    {program.name}
+                  </option>
+                ))}
               </select>
 
               <select

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { Button, DatePicker, Popover } from "antd";
+import { Button, DatePicker, Drawer, Popover } from "antd";
 import dayjs from "dayjs";
 import {
   CalendarDays,
@@ -172,6 +172,14 @@ const DashboardNavbarView = ({
   const convocationCourse = searchParams.get("convocationCourse") ?? "All";
   const convocationDuration = searchParams.get("convocationDuration") ?? "All";
   const convocationStatus = searchParams.get("convocationStatus") ?? "All";
+  const [isConvocationFilterOpen, setIsConvocationFilterOpen] = useState(false);
+  const activeConvocationFilterCount = [
+    convocationSearch.trim(),
+    convocationLevel !== "All",
+    convocationCourse !== "All",
+    convocationDuration !== "All",
+    convocationStatus !== "All",
+  ].filter(Boolean).length;
 
   const updateConvocationSearch = (value: string) => {
     const nextParams = new URLSearchParams(searchParams);
@@ -223,6 +231,18 @@ const DashboardNavbarView = ({
     setSearchParams(nextParams);
   };
 
+  const resetConvocationFilters = () => {
+    const nextParams = new URLSearchParams(searchParams);
+    [
+      "convocationSearch",
+      "convocationLevel",
+      "convocationCourse",
+      "convocationDuration",
+      "convocationStatus",
+    ].forEach((key) => nextParams.delete(key));
+    setSearchParams(nextParams);
+  };
+
   const getConvocationTitle = () => {
     const p = location.pathname.toLowerCase();
     if (p.includes("/convocation/seats")) return "Seat List";
@@ -236,9 +256,6 @@ const DashboardNavbarView = ({
 
   const isVerificationPage =
     location.pathname.toLowerCase().includes("/convocation/verification");
-  const isSeatListPage =
-    location.pathname.toLowerCase().includes("/convocation/seats");
-
   const [isCameraActive, setIsCameraActive] = useState(false);
 
   useEffect(() => {
@@ -1037,83 +1054,143 @@ const DashboardNavbarView = ({
               </div>
 
               {isFilterableConvocation && (
-                <div className="student-table-scroll flex w-full min-w-0 items-center gap-1.5 overflow-x-auto pb-1 sm:w-auto sm:flex-wrap sm:overflow-visible sm:pb-0">
-                  <label className="flex h-[34px] min-w-[170px] flex-1 items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[#8E96AA] sm:w-[180px] lg:w-[220px] sm:flex-none">
-                    <Search size={15} strokeWidth={2.2} />
-                    <input
-                      value={convocationSearch}
-                      onChange={(e) => updateConvocationSearch(e.target.value)}
-                      type="text"
-                      placeholder={getConvocationSearchPlaceholder()}
-                      className="h-full w-full bg-transparent text-[12px] text-[#111827] outline-none placeholder:text-[#8E96AA]"
-                    />
-                  </label>
+                <>
+                  <div className="flex w-full min-w-0 items-center justify-end gap-1.5 sm:w-auto">
+                    <button
+                      type="button"
+                      onClick={() => setIsConvocationFilterOpen(true)}
+                      className="flex h-[34px] shrink-0 items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[11px] font-semibold text-[#111827] hover:border-[#2459D6] hover:text-[#2459D6]"
+                    >
+                      <Filter size={15} strokeWidth={2.2} />
+                      Filter
+                      {activeConvocationFilterCount > 0 && (
+                        <span className="grid h-4 min-w-4 place-items-center rounded-full bg-[#2459D6] px-1 text-[9px] font-bold text-white">
+                          {activeConvocationFilterCount}
+                        </span>
+                      )}
+                    </button>
 
-                  <select
-                    value={convocationLevel}
-                    onChange={(e) => updateConvocationLevel(e.target.value)}
-                    className="h-[34px] rounded-[6px] border border-[#CCD3E1] bg-white px-2 text-[12px] font-medium text-[#111827] outline-none cursor-pointer hover:border-[#2459D6]"
-                  >
-                    <option value="All">Level: All</option>
-                    <option value="UG">Level: UG</option>
-                    <option value="PG">Level: PG</option>
-                  </select>
-
-                  <select
-                    value={convocationCourse}
-                    onChange={(e) => updateConvocationCourse(e.target.value)}
-                    className="h-[34px] rounded-[6px] border border-[#CCD3E1] bg-white px-2 text-[12px] font-medium text-[#111827] outline-none cursor-pointer hover:border-[#2459D6]"
-                  >
-                    <option value="All">Dept: All</option>
-                    <option value="BCA">BCA</option>
-                    <option value="BBA">BBA</option>
-                    <option value="MCA">MCA</option>
-                    <option value="MBA">MBA</option>
-                  </select>
-
-                  <select
-                    value={convocationDuration}
-                    onChange={(e) => updateConvocationDuration(e.target.value)}
-                    className="h-[34px] rounded-[6px] border border-[#CCD3E1] bg-white px-2 text-[12px] font-medium text-[#111827] outline-none cursor-pointer hover:border-[#2459D6]"
-                  >
-                    <option value="All">Duration: All</option>
-                    <option value="3 Years">3 Years</option>
-                    <option value="2 Years">2 Years</option>
-                  </select>
-
-                  <select
-                    value={convocationStatus}
-                    onChange={(e) => updateConvocationStatus(e.target.value)}
-                    className="h-[34px] rounded-[6px] border border-[#CCD3E1] bg-white px-2 text-[12px] font-medium text-[#111827] outline-none cursor-pointer hover:border-[#2459D6]"
-                  >
-                    <option value="All">Status: All</option>
-                    <option value="In-Person">In-Person</option>
-                    <option value="Online">Online</option>
-                    <option value="DegreeRegistered">Degree Reg. (Yes)</option>
-                    <option value="DegreePending">Degree Reg. (No)</option>
-                    <option value="GownPaid">Gown Paid (Yes)</option>
-                    <option value="GownPending">Gown Paid (No)</option>
-                    <option value="GownReceived">Gown Received (Yes)</option>
-                    <option value="GownNotReceived">Gown Received (No)</option>
-                    <option value="GownReturned">Gown Returned (Yes)</option>
-                    <option value="GownNotReturned">Gown Returned (No)</option>
-                    <option value="RefreshmentReceived">Refreshments (Yes)</option>
-                    <option value="RefreshmentPending">Refreshments (No)</option>
-                  </select>
-
-                  {!isSeatListPage && (
                     <button
                       type="button"
                       onClick={() =>
                         window.dispatchEvent(new Event("admin-convocation-export"))
                       }
-                      className="flex h-[34px] items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[11px] font-semibold text-[#111827] hover:border-[#2459D6] hover:text-[#2459D6]"
+                      className="flex h-[34px] shrink-0 items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[11px] font-semibold text-[#111827] hover:border-[#2459D6] hover:text-[#2459D6]"
                     >
                       <Download size={15} strokeWidth={2.4} />
                       Export
                     </button>
-                  )}
-                </div>
+                  </div>
+
+                  <Drawer
+                    title={`Filter ${getConvocationTitle()}`}
+                    placement="right"
+                    width={380}
+                    open={isConvocationFilterOpen}
+                    onClose={() => setIsConvocationFilterOpen(false)}
+                    styles={{ body: { padding: 20 } }}
+                  >
+                    <div className="flex h-full flex-col">
+                      <div className="flex flex-col gap-5">
+                        <label className="flex flex-col gap-1.5 text-[12px] font-semibold text-[#344054]">
+                          Search
+                          <span className="flex h-[40px] items-center gap-2 rounded-[7px] border border-[#CCD3E1] bg-white px-3 text-[#8E96AA] focus-within:border-[#2459D6]">
+                            <Search size={16} strokeWidth={2.2} />
+                            <input
+                              value={convocationSearch}
+                              onChange={(e) => updateConvocationSearch(e.target.value)}
+                              type="text"
+                              placeholder={getConvocationSearchPlaceholder()}
+                              className="h-full min-w-0 flex-1 bg-transparent text-[12px] font-normal text-[#111827] outline-none placeholder:text-[#8E96AA]"
+                            />
+                          </span>
+                        </label>
+
+                        <label className="flex flex-col gap-1.5 text-[12px] font-semibold text-[#344054]">
+                          Level
+                          <select
+                            value={convocationLevel}
+                            onChange={(e) => updateConvocationLevel(e.target.value)}
+                            className="h-[40px] rounded-[7px] border border-[#CCD3E1] bg-white px-3 text-[12px] font-medium text-[#111827] outline-none hover:border-[#2459D6]"
+                          >
+                            <option value="All">All levels</option>
+                            <option value="UG">UG</option>
+                            <option value="PG">PG</option>
+                          </select>
+                        </label>
+
+                        <label className="flex flex-col gap-1.5 text-[12px] font-semibold text-[#344054]">
+                          Department
+                          <select
+                            value={convocationCourse}
+                            onChange={(e) => updateConvocationCourse(e.target.value)}
+                            className="h-[40px] rounded-[7px] border border-[#CCD3E1] bg-white px-3 text-[12px] font-medium text-[#111827] outline-none hover:border-[#2459D6]"
+                          >
+                            <option value="All">All departments</option>
+                            <option value="BCA">BCA</option>
+                            <option value="BBA">BBA</option>
+                            <option value="MCA">MCA</option>
+                            <option value="MBA">MBA</option>
+                          </select>
+                        </label>
+
+                        <label className="flex flex-col gap-1.5 text-[12px] font-semibold text-[#344054]">
+                          Duration
+                          <select
+                            value={convocationDuration}
+                            onChange={(e) => updateConvocationDuration(e.target.value)}
+                            className="h-[40px] rounded-[7px] border border-[#CCD3E1] bg-white px-3 text-[12px] font-medium text-[#111827] outline-none hover:border-[#2459D6]"
+                          >
+                            <option value="All">All durations</option>
+                            <option value="3 Years">3 Years</option>
+                            <option value="2 Years">2 Years</option>
+                          </select>
+                        </label>
+
+                        <label className="flex flex-col gap-1.5 text-[12px] font-semibold text-[#344054]">
+                          Status
+                          <select
+                            value={convocationStatus}
+                            onChange={(e) => updateConvocationStatus(e.target.value)}
+                            className="h-[40px] rounded-[7px] border border-[#CCD3E1] bg-white px-3 text-[12px] font-medium text-[#111827] outline-none hover:border-[#2459D6]"
+                          >
+                            <option value="All">All statuses</option>
+                            <option value="In-Person">In-Person</option>
+                            <option value="Online">Online</option>
+                            <option value="DegreeRegistered">Degree Reg. (Yes)</option>
+                            <option value="DegreePending">Degree Reg. (No)</option>
+                            <option value="GownPaid">Gown Paid (Yes)</option>
+                            <option value="GownPending">Gown Paid (No)</option>
+                            <option value="GownReceived">Gown Received (Yes)</option>
+                            <option value="GownNotReceived">Gown Received (No)</option>
+                            <option value="GownReturned">Gown Returned (Yes)</option>
+                            <option value="GownNotReturned">Gown Returned (No)</option>
+                            <option value="RefreshmentReceived">Refreshments (Yes)</option>
+                            <option value="RefreshmentPending">Refreshments (No)</option>
+                          </select>
+                        </label>
+                      </div>
+
+                      <div className="mt-auto flex gap-2 border-t border-[#E4E7EC] pt-4">
+                        <button
+                          type="button"
+                          onClick={resetConvocationFilters}
+                          disabled={activeConvocationFilterCount === 0}
+                          className="h-[38px] flex-1 rounded-[7px] border border-[#CCD3E1] bg-white text-[12px] font-semibold text-[#344054] disabled:cursor-not-allowed disabled:opacity-45"
+                        >
+                          Reset filters
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setIsConvocationFilterOpen(false)}
+                          className="h-[38px] flex-1 rounded-[7px] border border-[#2459D6] bg-[#2459D6] text-[12px] font-semibold text-white hover:bg-[#1748B8]"
+                        >
+                          View results
+                        </button>
+                      </div>
+                    </div>
+                  </Drawer>
+                </>
               )}
             </>
           )}

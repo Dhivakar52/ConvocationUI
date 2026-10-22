@@ -66,13 +66,13 @@ const realm_id = (type: "old" | "new") => {
   }
 };
 
-const IDV_AUTH_URL = `https://idv-authserver.dev-quantum.necdp.com/realms/${realm_id("old")}/protocol/openid-connect/auth`;
+const IDV_AUTH_URL = `https://idv-authserver.dev-quantum.necdp.com/realms/${realm_id("new")}/protocol/openid-connect/auth`;
 
 const IdvRedirect: React.FC<{ loginHint?: string }> = ({ loginHint }) => {
   useEffect(() => {
     if (!loginHint) return;
 
-    const baseRedirectUrl = redirect_url({ type: "old" });
+    const baseRedirectUrl = redirect_url({ type: "new" });
     const client_id = (type: "old" | "new") => {
       switch (type) {
         case "old":
@@ -83,7 +83,7 @@ const IdvRedirect: React.FC<{ loginHint?: string }> = ({ loginHint }) => {
           return "srmtnt";
       }
     };
-    const redirectUrl = `${IDV_AUTH_URL}?client_id=${client_id("old")}&redirect_uri=${baseRedirectUrl}&response_type=code&scope=openid%20profile%20id_verification&state=${uuidv4()}&nonce=${uuidv1()}&login_hint=${loginHint}`;
+    const redirectUrl = `${IDV_AUTH_URL}?client_id=${client_id("new")}&redirect_uri=${baseRedirectUrl}&response_type=code&scope=openid%20profile%20id_verification&state=${uuidv4()}&nonce=${uuidv1()}&login_hint=${loginHint}`;
 
     window.location.href = redirectUrl;
   }, [loginHint]);

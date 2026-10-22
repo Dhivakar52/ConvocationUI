@@ -6,10 +6,8 @@ import {
   Coffee,
   Download,
   MoreHorizontal,
-  Package,
   QrCode,
   ScanFace,
-  Search,
   Ticket,
   Users,
   Utensils,
@@ -17,7 +15,13 @@ import {
 } from 'lucide-react'
 import { students as initialStudents } from '../../data/mockData'
 import type { Student } from '../../types'
-import { ConvocationDetailDrawer } from '../../components/common'
+import {
+  ConvocationDetailDrawer,
+  ConvocationTablePagination,
+  QRScannerCamera,
+  QRStudentApprovalCard,
+  useConvocationPagination,
+} from '../../components/common'
 import { exportToCSV } from '../../utils'
 
 interface RefreshmentsPageProps {
@@ -28,6 +32,8 @@ interface RefreshmentsPageProps {
   statusFilter: string
   onNavigateToVerification?: () => void
 }
+
+const DEFAULT_PAGE_SIZE = 10
 
 export function RefreshmentsPage({
   query,
@@ -63,7 +69,7 @@ export function RefreshmentsPage({
 
   const [notification, setNotification] = useState<string | null>(null)
   const [scannerOpen, setScannerOpen] = useState(false)
-  const [scanQuery, setScanQuery] = useState('')
+  const [hasQrDetected, setHasQrDetected] = useState(false)
 
   // Filter students based on header controls
   const filteredStudents = useMemo(() => {
@@ -78,7 +84,8 @@ export function RefreshmentsPage({
         (s.bundleId || '').toLowerCase().includes(q) ||
         (s.officialEmail || s.email).toLowerCase().includes(q)
 
-      const levelMatch = levelFilter === 'All' || s.level === levelFilter
+      const levelMatch =
+        levelFilter === 'All' || s.degree === levelFilter || s.level === levelFilter
       const courseMatch =
         courseFilter === 'All' ||
         (s.onlineCourse || s.department) === courseFilter ||
@@ -109,6 +116,18 @@ export function RefreshmentsPage({
     })
   }, [students, query, levelFilter, courseFilter, durationFilter, statusFilter])
 
+  const {
+    currentPage,
+    pageSize,
+    paginatedItems: paginatedStudents,
+    setCurrentPage,
+    setPageSize,
+  } = useConvocationPagination(
+      filteredStudents,
+      DEFAULT_PAGE_SIZE,
+      [query, levelFilter, courseFilter, durationFilter, statusFilter].join('|'),
+    )
+
   // Toggle Refreshment Received
   const toggleRefreshment = (id: string) => {
     setStudents((prev) =>
@@ -132,6 +151,17 @@ export function RefreshmentsPage({
     )
   }
 
+  const approveRefreshment = (id: string) => {
+    setStudents((prev) =>
+      prev.map((s) => {
+        if (s.id !== id) return s
+        const tokenCount = (s.numberOfGuests || 0) + 1
+        setNotification(`${tokenCount} refreshment tokens issued successfully to ${s.name}.`)
+        return { ...s, refreshmentReceived: 'Yes', refreshmentToken: 'Yes' }
+      })
+    )
+  }
+
   // Export CSV matching user spreadsheet columns
   const handleExportCSV = () => {
     const headers = [
@@ -140,9 +170,7 @@ export function RefreshmentsPage({
       'Program',
       'Registration Number',
       'Name',
-      'Degree Registered',
       'No. Of guest & Token',
-      'Bundle ID',
       'Refreshment Received',
     ]
 
@@ -155,9 +183,7 @@ export function RefreshmentsPage({
         s.program || s.department,
         s.registrationNumber || s.id,
         s.name,
-        s.degreeRegistered || 'Yes',
         `${guestCount} Guests (${totalTokens} Tokens)`,
-        s.bundleId || '—',
         s.refreshmentReceived || 'No',
       ]
     })
@@ -183,17 +209,6 @@ export function RefreshmentsPage({
     0
   )
 
-  // Scanner search filtering
-  const scannedStudents = useMemo(() => {
-    if (!scanQuery.trim()) return []
-    const q = scanQuery.trim().toLowerCase()
-    return students.filter(
-      (s) =>
-        (s.registrationNumber || s.id).toLowerCase().includes(q) ||
-        s.name.toLowerCase().includes(q)
-    )
-  }, [students, scanQuery])
-
   return (
     <div className="page reg-desk-page">
       {/* Welcome & Actions */}
@@ -213,8 +228,8 @@ export function RefreshmentsPage({
           <button
             className="primary"
             onClick={() => {
+              setHasQrDetected(false)
               setScannerOpen(true)
-              setScanQuery('')
             }}
             type="button"
           >
@@ -305,7 +320,7 @@ export function RefreshmentsPage({
               <span className="filter-active-indicator">
                 Filters active: {[
                   query ? `Search: "${query}"` : null,
-                  levelFilter && levelFilter !== 'All' ? `Level: ${levelFilter}` : null,
+                  levelFilter && levelFilter !== 'All' ? `Degree: ${levelFilter}` : null,
                   courseFilter && courseFilter !== 'All' ? `Program: ${courseFilter}` : null,
                   durationFilter && durationFilter !== 'All' ? `Duration: ${durationFilter}` : null,
                   statusFilter && statusFilter !== 'All' ? `Status: ${statusFilter}` : null,
@@ -318,7 +333,7 @@ export function RefreshmentsPage({
         </div>
 
         <div className="table-scroll">
-          <table>
+          <table className="convocation-sticky-table convocation-workflow-table">
             <thead>
               <tr>
                 <th className="sno-th">S.No.</th>
@@ -327,15 +342,13 @@ export function RefreshmentsPage({
                 <th>Program</th>
                 <th>Registration Numer</th>
                 <th>Name</th>
-                <th>Degree Registred</th>
                 <th>No. Of guest & Token</th>
-                <th>Bundle ID</th>
                 <th>Refreshment Received</th>
                 <th className="action-th">Action</th>
               </tr>
             </thead>
             <tbody>
-              {filteredStudents.map((s, idx) => {
+              {paginatedStudents.map((s, idx) => {
                 const isTokenDone = s.refreshmentReceived === 'Yes'
                 const guestCount = s.numberOfGuests ?? 0
                 const totalTokens = guestCount + 1
@@ -344,7 +357,7 @@ export function RefreshmentsPage({
                   <tr key={s.id}>
                     {/* S.No */}
                     <td className="sno-td">
-                      <span className="table-sno">{idx + 1}</span>
+                      <span className="table-sno">{(currentPage - 1) * pageSize + idx + 1}</span>
                     </td>
 
                     {/* 1. Degree */}
@@ -369,36 +382,14 @@ export function RefreshmentsPage({
                       <strong className="table-student-name">{s.name}</strong>
                     </td>
 
-                    {/* 5. Degree Registred */}
-                    <td>
-                      <span
-                        className={
-                          s.degreeRegistered === 'Yes' ? 'table-badge-yes' : 'table-badge-no'
-                        }
-                      >
-                        {s.degreeRegistered || 'Yes'}
-                      </span>
-                    </td>
-
-                    {/* 6. No. Of guest & Token */}
+                    {/* 5. No. Of guest & Token */}
                     <td>
                       <span className="table-guest-pill">
                         {guestCount} Guests ({totalTokens} Tokens)
                       </span>
                     </td>
 
-                    {/* Bundle ID */}
-                    <td>
-                      {s.bundleId ? (
-                        <span className="table-bundle-pill">
-                          <Package size={12} /> {s.bundleId}
-                        </span>
-                      ) : (
-                        <span className="muted">—</span>
-                      )}
-                    </td>
-
-                    {/* 7. Refreshment Received */}
+                    {/* 6. Refreshment Received */}
                     <td>
                       <button
                         className={`reg-desk-toggle-btn ${isTokenDone ? 'is-issued' : 'is-pending'}`}
@@ -416,7 +407,7 @@ export function RefreshmentsPage({
                       </button>
                     </td>
 
-                    {/* 8. Action */}
+                    {/* 7. Action */}
                     <td className="action-td">
                       <button
                         type="button"
@@ -433,6 +424,13 @@ export function RefreshmentsPage({
             </tbody>
           </table>
         </div>
+        <ConvocationTablePagination
+          currentPage={currentPage}
+          totalItems={filteredStudents.length}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={setPageSize}
+        />
       </section>
 
       {/* Quick QR / Barcode Scanner Modal */}
@@ -454,71 +452,16 @@ export function RefreshmentsPage({
             </div>
 
             <div className="modal-content">
-              <div className="scanner-search-box">
-                <Search size={18} />
-                <input
-                  type="text"
-                  placeholder="Scan barcode or type Registration Number (e.g. RA2211003010198)..."
-                  value={scanQuery}
-                  onChange={(e) => setScanQuery(e.target.value)}
-                  autoFocus
+              <QRScannerCamera onDetected={() => setHasQrDetected(true)} />
+              {hasQrDetected && students[0] && (
+                <QRStudentApprovalCard
+                  student={students[0]}
+                  actionDescription="Approve this student to issue the student and guest refreshment tokens."
+                  onApprove={() => {
+                    approveRefreshment(students[0].id)
+                    setScannerOpen(false)
+                  }}
                 />
-                {scanQuery && (
-                  <button className="clear-scan-btn" onClick={() => setScanQuery('')}>
-                    <X size={14} />
-                  </button>
-                )}
-              </div>
-
-              {scanQuery && scannedStudents.length === 0 && (
-                <div className="scanner-no-results">
-                  <p>No graduand found matching "{scanQuery}"</p>
-                </div>
-              )}
-
-              {scannedStudents.length > 0 && (
-                <div className="scanner-results-list">
-                  {scannedStudents.map((s) => {
-                    const isTokenDone = s.refreshmentReceived === 'Yes'
-                    const guestCount = s.numberOfGuests ?? 0
-                    const totalTokens = guestCount + 1
-
-                    return (
-                      <div key={s.id} className="scanner-card">
-                        <div className="scanner-card-left">
-                          <h4>{s.name}</h4>
-                          <span className="scanner-reg-badge">{s.registrationNumber || s.id}</span>
-                          <span className="scanner-dept-badge">{s.program || s.department}</span>
-                          <span className="scanner-seat-badge">
-                            {guestCount} Guests · {totalTokens} Total Meal Tokens
-                          </span>
-                        </div>
-
-                        <div className="scanner-card-right">
-                          <div className="scanner-status-indicators">
-                            <span
-                              className={`pill-indicator ${
-                                isTokenDone ? 'active-green' : 'pending-red'
-                              }`}
-                            >
-                              Status: {isTokenDone ? 'Tokens Distributed' : 'Tokens Pending'}
-                            </span>
-                          </div>
-
-                          <div className="scanner-action-buttons">
-                            <button
-                              className={`modal-action-btn ${isTokenDone ? '' : 'primary'}`}
-                              onClick={() => toggleRefreshment(s.id)}
-                            >
-                              <Coffee size={14} />
-                              {isTokenDone ? 'Revoke Tokens' : `Issue ${totalTokens} Tokens`}
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
               )}
             </div>
           </div>

@@ -9,15 +9,20 @@ import {
   Package,
   QrCode,
   ScanFace,
-  Search,
   UserCheck,
   Users,
   X,
 } from 'lucide-react'
 import { students as initialStudents } from '../../data/mockData'
 import type { Student } from '../../types'
-import { ConvocationDetailDrawer } from '../../components/common'
-import { exportToCSV, formatSeatNumber } from '../../utils'
+import {
+  ConvocationDetailDrawer,
+  ConvocationTablePagination,
+  QRScannerCamera,
+  QRStudentApprovalCard,
+  useConvocationPagination,
+} from '../../components/common'
+import { exportToCSV } from '../../utils'
 
 interface CertificateBundlePageProps {
   query: string
@@ -35,6 +40,8 @@ const facultyMap: Record<string, string[]> = {
   MCA: ['Dr. Anitha Selvan (HOD MCA)', 'Prof. Rajesh V.', 'Dr. C. Kavitha'],
   MBA: ['Dr. G. Venkataraman (Dean MBA)', 'Prof. Deepa Nair', 'Dr. S. Alok'],
 }
+
+const DEFAULT_PAGE_SIZE = 10
 
 export function CertificateBundlePage({
   query,
@@ -80,7 +87,7 @@ export function CertificateBundlePage({
 
   const [notification, setNotification] = useState<string | null>(null)
   const [scannerOpen, setScannerOpen] = useState(false)
-  const [scanQuery, setScanQuery] = useState('')
+  const [hasQrDetected, setHasQrDetected] = useState(false)
 
   // Filter students based on header controls
   const filteredStudents = useMemo(() => {
@@ -95,7 +102,8 @@ export function CertificateBundlePage({
         (s.facultyAssigned || '').toLowerCase().includes(q) ||
         (s.seatNumber || s.seat).toLowerCase().includes(q)
 
-      const levelMatch = levelFilter === 'All' || s.level === levelFilter
+      const levelMatch =
+        levelFilter === 'All' || s.degree === levelFilter || s.level === levelFilter
       const courseMatch =
         courseFilter === 'All' ||
         (s.onlineCourse || s.department) === courseFilter ||
@@ -122,23 +130,24 @@ export function CertificateBundlePage({
     })
   }, [students, query, levelFilter, courseFilter, durationFilter, statusFilter])
 
-  // Toggle Handover Verification
-  const toggleHandover = (id: string) => {
+  const {
+    currentPage,
+    pageSize,
+    paginatedItems: paginatedStudents,
+    setCurrentPage,
+    setPageSize,
+  } = useConvocationPagination(
+      filteredStudents,
+      DEFAULT_PAGE_SIZE,
+      [query, levelFilter, courseFilter, durationFilter, statusFilter].join('|'),
+    )
+
+  const approveHandover = (id: string) => {
     setStudents((prev) =>
       prev.map((s) => {
-        if (s.id === id) {
-          const next = s.bundleStatus === 'Handed Over' ? 'Pending' : 'Handed Over'
-          setNotification(
-            next === 'Handed Over'
-              ? `Certificate Bundle ${s.bundleId} verified & handed over to ${s.name} by ${s.facultyAssigned}`
-              : `Handover status reset to Pending for ${s.name}`
-          )
-          return {
-            ...s,
-            bundleStatus: next,
-          }
-        }
-        return s
+        if (s.id !== id) return s
+        setNotification(`Certificate bundle ${s.bundleId} handed over successfully to ${s.name}.`)
+        return { ...s, bundleStatus: 'Handed Over' }
       })
     )
   }
@@ -151,8 +160,6 @@ export function CertificateBundlePage({
       'Program',
       'Registration Number',
       'Name',
-      'Degree online / In-Person',
-      'Convocation Registered',
       'Bundle ID',
       'Faculty Assigned',
     ]
@@ -163,8 +170,6 @@ export function CertificateBundlePage({
       s.program || s.department,
       s.registrationNumber || s.id,
       s.name,
-      s.degreeMode === 'In-Person' ? 'In-Person ( only)' : (s.degreeMode || 'In-Person'),
-      s.convocationRegistered || 'Yes',
       s.bundleId || 'BND-001',
       s.facultyAssigned || 'Dr. Faculty',
     ])
@@ -183,18 +188,6 @@ export function CertificateBundlePage({
   const inPersonAttendees = students.filter((s) => s.degreeMode === 'In-Person').length
   const uniqueBundles = new Set(students.map((s) => s.bundleId).filter(Boolean)).size
   const uniqueFaculties = new Set(students.map((s) => s.facultyAssigned).filter(Boolean)).size
-
-  // Scanner search filtering
-  const scannedStudents = useMemo(() => {
-    if (!scanQuery.trim()) return []
-    const q = scanQuery.trim().toLowerCase()
-    return students.filter(
-      (s) =>
-        (s.registrationNumber || s.id).toLowerCase().includes(q) ||
-        s.name.toLowerCase().includes(q) ||
-        (s.bundleId || '').toLowerCase().includes(q)
-    )
-  }, [students, scanQuery])
 
   return (
     <div className="page reg-desk-page">
@@ -215,8 +208,8 @@ export function CertificateBundlePage({
           <button
             className="primary"
             onClick={() => {
+              setHasQrDetected(false)
               setScannerOpen(true)
-              setScanQuery('')
             }}
             type="button"
           >
@@ -305,7 +298,7 @@ export function CertificateBundlePage({
               <span className="filter-active-indicator">
                 Filters active: {[
                   query ? `Search: "${query}"` : null,
-                  levelFilter && levelFilter !== 'All' ? `Level: ${levelFilter}` : null,
+                  levelFilter && levelFilter !== 'All' ? `Degree: ${levelFilter}` : null,
                   courseFilter && courseFilter !== 'All' ? `Program: ${courseFilter}` : null,
                   durationFilter && durationFilter !== 'All' ? `Duration: ${durationFilter}` : null,
                   statusFilter && statusFilter !== 'All' ? `Status: ${statusFilter}` : null,
@@ -318,7 +311,7 @@ export function CertificateBundlePage({
         </div>
 
         <div className="table-scroll">
-          <table>
+          <table className="convocation-sticky-table convocation-workflow-table">
             <thead>
               <tr>
                 <th className="sno-th">S.No.</th>
@@ -327,20 +320,18 @@ export function CertificateBundlePage({
                 <th>Program</th>
                 <th>Registration Numer</th>
                 <th>Name</th>
-                <th>Degree online / In-Preson</th>
-                <th>Convation Registred</th>
                 <th>Bundle ID</th>
                 <th>Faculty assigned</th>
                 <th className="action-th">Action</th>
               </tr>
             </thead>
             <tbody>
-              {filteredStudents.map((s, idx) => {
+              {paginatedStudents.map((s, idx) => {
                 return (
                   <tr key={s.id}>
                     {/* S.No */}
                     <td className="sno-td">
-                      <span className="table-sno">{idx + 1}</span>
+                      <span className="table-sno">{(currentPage - 1) * pageSize + idx + 1}</span>
                     </td>
 
                     {/* 1. Degree */}
@@ -365,35 +356,7 @@ export function CertificateBundlePage({
                       <strong className="table-student-name">{s.name}</strong>
                     </td>
 
-                    {/* 5. Degree online / In-Preson */}
-                    <td>
-                      <span
-                        className={
-                          s.degreeMode === 'In-Person'
-                            ? 'table-badge-inperson'
-                            : 'table-badge-online'
-                        }
-                      >
-                        {s.degreeMode === 'In-Person'
-                          ? 'In-Person ( only)'
-                          : s.degreeMode || 'In-Person'}
-                      </span>
-                    </td>
-
-                    {/* 6. Convation Registred */}
-                    <td>
-                      <span
-                        className={
-                          s.convocationRegistered === 'Yes'
-                            ? 'table-badge-yes'
-                            : 'table-badge-no-text-red'
-                        }
-                      >
-                        {s.convocationRegistered || 'Yes'}
-                      </span>
-                    </td>
-
-                    {/* 7. Bundle ID */}
+                    {/* 5. Bundle ID */}
                     <td>
                       {s.bundleId ? (
                         <span className="table-bundle-pill">
@@ -404,12 +367,12 @@ export function CertificateBundlePage({
                       )}
                     </td>
 
-                    {/* 8. Faculty assigned */}
+                    {/* 6. Faculty assigned */}
                     <td>
                       <span className="table-faculty-cell">{s.facultyAssigned}</span>
                     </td>
 
-                    {/* 9. Action */}
+                    {/* 7. Action */}
                     <td className="action-td">
                       <button
                         type="button"
@@ -426,6 +389,13 @@ export function CertificateBundlePage({
             </tbody>
           </table>
         </div>
+        <ConvocationTablePagination
+          currentPage={currentPage}
+          totalItems={filteredStudents.length}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={setPageSize}
+        />
       </section>
 
       {/* Quick QR / Barcode Scanner Modal */}
@@ -447,68 +417,16 @@ export function CertificateBundlePage({
             </div>
 
             <div className="modal-content">
-              <div className="scanner-search-box">
-                <Search size={18} />
-                <input
-                  type="text"
-                  placeholder="Scan barcode or type Registration Number (e.g. RA2211003010198) or Bundle ID..."
-                  value={scanQuery}
-                  onChange={(e) => setScanQuery(e.target.value)}
-                  autoFocus
+              <QRScannerCamera onDetected={() => setHasQrDetected(true)} />
+              {hasQrDetected && students[0] && (
+                <QRStudentApprovalCard
+                  student={students[0]}
+                  actionDescription="Approve this student to verify and hand over the assigned certificate bundle."
+                  onApprove={() => {
+                    approveHandover(students[0].id)
+                    setScannerOpen(false)
+                  }}
                 />
-                {scanQuery && (
-                  <button className="clear-scan-btn" onClick={() => setScanQuery('')}>
-                    <X size={14} />
-                  </button>
-                )}
-              </div>
-
-              {scanQuery && scannedStudents.length === 0 && (
-                <div className="scanner-no-results">
-                  <p>No bundle found matching "{scanQuery}"</p>
-                </div>
-              )}
-
-              {scannedStudents.length > 0 && (
-                <div className="scanner-results-list">
-                  {scannedStudents.map((s) => {
-                    const isHandedOver = s.bundleStatus === 'Handed Over'
-
-                    return (
-                      <div key={s.id} className="scanner-card">
-                        <div className="scanner-card-left">
-                          <h4>{s.name}</h4>
-                          <span className="scanner-reg-badge">{s.registrationNumber || s.id}</span>
-                          <span className="scanner-dept-badge">{s.program || s.department}</span>
-                          <span className="scanner-seat-badge">
-                            Seat: {formatSeatNumber(s.seatNumber || s.seat)}
-                          </span>
-                        </div>
-
-                        <div className="scanner-card-right">
-                          <div className="scanner-status-indicators">
-                            <span className="pill-indicator active-green">
-                              Bundle: {s.bundleId}
-                            </span>
-                            <span className="pill-indicator">
-                              Faculty: {s.facultyAssigned}
-                            </span>
-                          </div>
-
-                          <div className="scanner-action-buttons">
-                            <button
-                              className={`modal-action-btn ${isHandedOver ? '' : 'primary'}`}
-                              onClick={() => toggleHandover(s.id)}
-                            >
-                              <Award size={14} />
-                              {isHandedOver ? 'Revoke Handover' : 'Mark Handed Over'}
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
               )}
             </div>
           </div>

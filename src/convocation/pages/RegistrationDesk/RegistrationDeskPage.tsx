@@ -6,7 +6,6 @@ import {
   Coffee,
   Download,
   MoreHorizontal,
-  Package,
   QrCode,
   ScanFace,
   Tag,
@@ -16,7 +15,13 @@ import {
 } from 'lucide-react'
 import { students as initialStudents } from '../../data/mockData'
 import type { Student } from '../../types'
-import { ConvocationDetailDrawer } from '../../components/common'
+import {
+  ConvocationDetailDrawer,
+  ConvocationTablePagination,
+  QRScannerCamera,
+  QRStudentApprovalCard,
+  useConvocationPagination,
+} from '../../components/common'
 import { exportToCSV, formatSeatNumber, isSeatNotApplicable } from '../../utils'
 
 interface RegistrationDeskPageProps {
@@ -27,6 +32,8 @@ interface RegistrationDeskPageProps {
   statusFilter: string
   onNavigateToVerification?: () => void
 }
+
+const DEFAULT_PAGE_SIZE = 10
 
 export function RegistrationDeskPage({
   query,
@@ -62,7 +69,7 @@ export function RegistrationDeskPage({
 
   const [notification, setNotification] = useState<string | null>(null)
   const [scannerOpen, setScannerOpen] = useState(false)
-  const [scanQuery, setScanQuery] = useState('')
+  const [hasQrDetected, setHasQrDetected] = useState(false)
 
   // Filter students based on header controls
   const filteredStudents = useMemo(() => {
@@ -77,7 +84,8 @@ export function RegistrationDeskPage({
         (s.bundleId || '').toLowerCase().includes(q) ||
         (s.officialEmail || s.email).toLowerCase().includes(q)
 
-      const levelMatch = levelFilter === 'All' || s.level === levelFilter
+      const levelMatch =
+        levelFilter === 'All' || s.degree === levelFilter || s.level === levelFilter
       const courseMatch =
         courseFilter === 'All' ||
         (s.onlineCourse || s.department) === courseFilter ||
@@ -109,6 +117,18 @@ export function RegistrationDeskPage({
       return searchMatch && levelMatch && courseMatch && durationMatch && statusMatch
     })
   }, [students, query, levelFilter, courseFilter, durationFilter, statusFilter])
+
+  const {
+    currentPage,
+    pageSize,
+    paginatedItems: paginatedStudents,
+    setCurrentPage,
+    setPageSize,
+  } = useConvocationPagination(
+      filteredStudents,
+      DEFAULT_PAGE_SIZE,
+      [query, levelFilter, courseFilter, durationFilter, statusFilter].join('|'),
+    )
 
   // Toggle Tag Issued
   const toggleTag = (id: string) => {
@@ -146,17 +166,16 @@ export function RegistrationDeskPage({
     )
   }
 
-  // Complete one-click check in
-  const checkInAll = (id: string) => {
+  // Approve the Registration Desk check-in without changing downstream workflows.
+  const approveRegistrationCheckIn = (id: string) => {
     setStudents((prev) =>
       prev.map((s) => {
         if (s.id === id) {
-          setNotification(`Checked in ${s.name}: Tag & Refreshment Token Issued!`)
+          setNotification(`${s.name} checked in successfully at the Registration Desk.`)
           return {
             ...s,
-            tagIssued: 'Yes',
-            tag: 'Issued',
-            refreshmentToken: 'Yes',
+            registration: 'Complete',
+            convocationRegistered: 'Yes',
           }
         }
         return s
@@ -172,12 +191,8 @@ export function RegistrationDeskPage({
       'Program',
       'Registration Number',
       'Name',
-      'Degree Registered',
-      'Degree Mode',
-      'Convocation Registered',
       'No. of Guests',
       'Seat No.',
-      'Bundle ID',
       'Tag Issued',
       'Refreshment Token Issued',
     ]
@@ -188,12 +203,8 @@ export function RegistrationDeskPage({
       s.program || s.department,
       s.registrationNumber || s.id,
       s.name,
-      s.degreeRegistered || 'Yes',
-      s.degreeMode || 'In-Person',
-      s.convocationRegistered || 'Yes',
       s.numberOfGuests || 0,
       formatSeatNumber(s.seatNumber || s.seat),
-      s.bundleId || '—',
       s.tagIssued || 'No',
       s.refreshmentToken || 'No',
     ])
@@ -226,7 +237,14 @@ export function RegistrationDeskPage({
             <Download size={15} />
             Export CSV
           </button>
-          <button className="primary" onClick={() => setScannerOpen(true)} type="button">
+          <button
+            className="primary"
+            onClick={() => {
+              setHasQrDetected(false)
+              setScannerOpen(true)
+            }}
+            type="button"
+          >
             <QrCode size={15} />
             Scan QR / Check-In
           </button>
@@ -312,7 +330,7 @@ export function RegistrationDeskPage({
               <span className="filter-active-indicator">
                 Filters active: {[
                   query ? `Search: "${query}"` : null,
-                  levelFilter && levelFilter !== 'All' ? `Level: ${levelFilter}` : null,
+                  levelFilter && levelFilter !== 'All' ? `Degree: ${levelFilter}` : null,
                   courseFilter && courseFilter !== 'All'
                     ? `Program: ${courseFilter}`
                     : null,
@@ -327,7 +345,7 @@ export function RegistrationDeskPage({
         </div>
 
         <div className="table-scroll">
-          <table>
+          <table className="convocation-sticky-table convocation-workflow-table">
             <thead>
               <tr>
                 <th className="sno-th">S.No.</th>
@@ -336,19 +354,15 @@ export function RegistrationDeskPage({
                 <th>Program</th>
                 <th>Registration Numer</th>
                 <th>Name</th>
-                <th>Degree Registred</th>
-                <th>Degree online / In-Preson</th>
-                <th>Convation Registr</th>
                 <th>No. Of gues</th>
                 <th>Seat No.</th>
-                <th>Bundle ID</th>
                 <th>Tag Issued</th>
                 <th>Resfreshment Token Issued</th>
                 <th className="action-th">Action</th>
               </tr>
             </thead>
             <tbody>
-              {filteredStudents.map((s, idx) => {
+              {paginatedStudents.map((s, idx) => {
                 const isTagDone = s.tagIssued === 'Yes'
                 const isTokenDone = s.refreshmentToken === 'Yes'
 
@@ -356,7 +370,7 @@ export function RegistrationDeskPage({
                   <tr key={s.id}>
                     {/* S.No */}
                     <td className="sno-td">
-                      <span className="table-sno">{idx + 1}</span>
+                      <span className="table-sno">{(currentPage - 1) * pageSize + idx + 1}</span>
                     </td>
 
                     {/* 1. Degree */}
@@ -381,43 +395,12 @@ export function RegistrationDeskPage({
                       <strong className="table-student-name">{s.name}</strong>
                     </td>
 
-                    {/* 5. Degree Registred */}
-                    <td>
-                      <span className={s.degreeRegistered === 'Yes' ? 'table-badge-yes' : 'table-badge-no'}>
-                        {s.degreeRegistered || 'Yes'}
-                      </span>
-                    </td>
-
-                    {/* 6. Degree online / In-Preson */}
-                    <td>
-                      <span
-                        className={
-                          s.degreeMode === 'In-Person' ? 'table-badge-inperson' : 'table-badge-online'
-                        }
-                      >
-                        {s.degreeMode || 'In-Person'}
-                      </span>
-                    </td>
-
-                    {/* 7. Convation Registr */}
-                    <td>
-                      <span
-                        className={
-                          s.convocationRegistered === 'Yes'
-                            ? 'table-badge-yes'
-                            : 'table-badge-no-text-red'
-                        }
-                      >
-                        {s.convocationRegistered || 'Yes'}
-                      </span>
-                    </td>
-
-                    {/* 8. No. Of gues */}
+                    {/* 5. No. Of gues */}
                     <td>
                       <span className="table-guest-pill">{s.numberOfGuests || 0}</span>
                     </td>
 
-                    {/* 9. Seat No. */}
+                    {/* 6. Seat No. */}
                     <td>
                       <span
                         className={`table-seat-pill ${
@@ -428,18 +411,7 @@ export function RegistrationDeskPage({
                       </span>
                     </td>
 
-                    {/* Bundle ID */}
-                    <td>
-                      {s.bundleId ? (
-                        <span className="table-bundle-pill">
-                          <Package size={12} /> {s.bundleId}
-                        </span>
-                      ) : (
-                        <span className="muted">—</span>
-                      )}
-                    </td>
-
-                    {/* 10. Tag Issued */}
+                    {/* 7. Tag Issued */}
                     <td>
                       <button
                         className={`reg-desk-toggle-btn ${isTagDone ? 'is-issued' : 'is-pending'}`}
@@ -457,7 +429,7 @@ export function RegistrationDeskPage({
                       </button>
                     </td>
 
-                    {/* 11. Resfreshment Token Issued */}
+                    {/* 8. Resfreshment Token Issued */}
                     <td>
                       <button
                         className={`reg-desk-toggle-btn ${isTokenDone ? 'is-issued' : 'is-pending'}`}
@@ -492,6 +464,13 @@ export function RegistrationDeskPage({
             </tbody>
           </table>
         </div>
+        <ConvocationTablePagination
+          currentPage={currentPage}
+          totalItems={filteredStudents.length}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={setPageSize}
+        />
       </section>
 
       {/* Quick QR / Barcode Scanner Modal */}
@@ -513,48 +492,17 @@ export function RegistrationDeskPage({
             </div>
 
             <div className="modal-body">
-              <p>Scan attendee's Convocation QR code or type Registration Number:</p>
-              <div className="scanner-input-wrap">
-                <input
-                  type="text"
-                  placeholder="e.g. RA2211003010198 or Student Name"
-                  value={scanQuery}
-                  onChange={(e) => setScanQuery(e.target.value)}
-                  autoFocus
+              <p>Scan attendee's Convocation QR code to continue:</p>
+              <QRScannerCamera onDetected={() => setHasQrDetected(true)} />
+              {hasQrDetected && students[0] && (
+                <QRStudentApprovalCard
+                  student={students[0]}
+                  actionDescription="Approve this student to complete Registration Desk check-in."
+                  onApprove={() => {
+                    approveRegistrationCheckIn(students[0].id)
+                    setScannerOpen(false)
+                  }}
                 />
-              </div>
-
-              {scanQuery.trim() && (
-                <div className="scan-results-box">
-                  {students
-                    .filter(
-                      (s) =>
-                        (s.registrationNumber || s.id).toLowerCase().includes(scanQuery.toLowerCase()) ||
-                        s.name.toLowerCase().includes(scanQuery.toLowerCase())
-                    )
-                    .slice(0, 3)
-                    .map((matched) => (
-                      <div className="matched-student-card" key={matched.id}>
-                        <div className="matched-info">
-                          <strong>{matched.name}</strong>
-                          <small>
-                            {matched.registrationNumber || matched.id} · {matched.program || matched.department} · Seat:{' '}
-                            {matched.seatNumber || matched.seat}
-                          </small>
-                        </div>
-                        <button
-                          className="primary"
-                          onClick={() => {
-                            checkInAll(matched.id)
-                            setScanQuery('')
-                            setScannerOpen(false)
-                          }}
-                        >
-                          Check In & Issue
-                        </button>
-                      </div>
-                    ))}
-                </div>
               )}
             </div>
           </div>
