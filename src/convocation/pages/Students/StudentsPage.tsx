@@ -621,7 +621,6 @@ export function StudentsPage({
         open={Boolean(selectedStudent)}
         onClose={() => setSelectedStudent(null)}
         student={selectedStudent}
-        hideGownPayment
       />
     </div>
   )
