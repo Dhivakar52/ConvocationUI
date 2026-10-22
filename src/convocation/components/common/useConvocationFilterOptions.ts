@@ -7,17 +7,17 @@ import {
 } from '../../api/convocationFilters'
 
 const fallbackDegrees: DegreeFilterOption[] = [
-  { id: 1, name: 'BCA', totalCount: 0 },
-  { id: 2, name: 'BBA', totalCount: 0 },
-  { id: 3, name: 'MCA', totalCount: 0 },
-  { id: 4, name: 'MBA', totalCount: 0 },
+  { id: -1, name: 'BCA', totalCount: 0 },
+  { id: -2, name: 'BBA', totalCount: 0 },
+  { id: -3, name: 'MCA', totalCount: 0 },
+  { id: -4, name: 'MBA', totalCount: 0 },
 ]
 
 const fallbackPrograms: ProgramFilterOption[] = [
-  { id: 1, name: 'BCA', totalCount: 0 },
-  { id: 2, name: 'BBA', totalCount: 0 },
-  { id: 3, name: 'MCA', totalCount: 0 },
-  { id: 4, name: 'MBA', totalCount: 0 },
+  { id: -1, name: 'BCA', totalCount: 0 },
+  { id: -2, name: 'BBA', totalCount: 0 },
+  { id: -3, name: 'MCA', totalCount: 0 },
+  { id: -4, name: 'MBA', totalCount: 0 },
 ]
 
 interface FilterOptionsState {
@@ -47,7 +47,7 @@ export function useConvocationFilterOptions(token?: string) {
           {
             searchText: '',
             pageNo: 0,
-            recordCount: 20,
+            recordCount: 0,
             programID: null,
             instituteID: null,
             academicYearID: null,

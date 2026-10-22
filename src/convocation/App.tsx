@@ -35,8 +35,9 @@ export function App() {
     degreeError,
     programError,
   } = useConvocationFilterOptions(token)
+  const selectedDegreeOption = degrees.find((degree) => degree.name === levelFilter)
   const selectedDegreeId =
-    degrees.find((degree) => degree.name === levelFilter)?.id ?? null
+    selectedDegreeOption && selectedDegreeOption.id > 0 ? selectedDegreeOption.id : null
 
   return (
     <div className="app-shell">

@@ -23,6 +23,10 @@ export function AdminConvocationPortal({ defaultPage }: { defaultPage?: Convocat
   // Read filter state directly from searchParams populated by the top header
   const query = searchParams.get("convocationSearch") ?? "";
   const levelFilter = searchParams.get("convocationLevel") ?? "All";
+  const degreeFilterIdValue = Number(searchParams.get("convocationDegreeId"));
+  const degreeFilterId = Number.isInteger(degreeFilterIdValue) && degreeFilterIdValue > 0
+    ? degreeFilterIdValue
+    : null;
   const courseFilter = searchParams.get("convocationCourse") ?? "All";
   const durationFilter = searchParams.get("convocationDuration") ?? "All";
   const statusFilter = searchParams.get("convocationStatus") ?? "All";
@@ -51,6 +55,7 @@ export function AdminConvocationPortal({ defaultPage }: { defaultPage?: Convocat
               <StudentsPage
                 query={query}
                 levelFilter={levelFilter}
+                degreeFilterId={degreeFilterId}
                 courseFilter={courseFilter}
                 durationFilter={durationFilter}
                 statusFilter={statusFilter}

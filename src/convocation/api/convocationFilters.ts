@@ -114,10 +114,10 @@ export async function getProgramFilterOptions(
 ): Promise<ProgramFilterOption[]> {
   const searchText = request.searchText?.trim() ?? ''
   const pageNo = toNonNegativeInteger(request.pageNo, 0)
-  const recordCount = toNonNegativeInteger(request.recordCount, 20)
+  const recordCount = toNonNegativeInteger(request.recordCount, 0)
 
-  if (recordCount === 0 || recordCount > 100) {
-    throw new RangeError('recordCount must be between 1 and 100.')
+  if (recordCount > 100) {
+    throw new RangeError('recordCount must be 0 or between 1 and 100.')
   }
 
   const params = new URLSearchParams({

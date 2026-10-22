@@ -27,6 +27,7 @@ import { useSelector } from "react-redux";
 import type { RootState } from "../../redux/store";
 import { DISPLAY_DATE_FORMAT, formatDisplayDate } from "../../utils/helpers";
 import { getStudentDetailRecord } from "../../utils/studentDetail";
+import { useConvocationFilterOptions } from "../../convocation/components/common";
 
 const DashboardNavbarView = ({
   isSidebarOpen,
@@ -45,6 +46,7 @@ const DashboardNavbarView = ({
     last_name,
     username,
     emp_id,
+    token,
     studentDetailWithCredentialResponse,
   } = useSelector((state: RootState) => state.authSlice);
   const endpointStudent = getStudentDetailRecord(
@@ -172,6 +174,13 @@ const DashboardNavbarView = ({
   const convocationCourse = searchParams.get("convocationCourse") ?? "All";
   const convocationDuration = searchParams.get("convocationDuration") ?? "All";
   const convocationStatus = searchParams.get("convocationStatus") ?? "All";
+  const {
+    degrees: convocationDegrees,
+    programs: convocationPrograms,
+    loading: convocationFiltersLoading,
+    degreeError: convocationDegreeError,
+    programError: convocationProgramError,
+  } = useConvocationFilterOptions(token);
   const [isConvocationFilterOpen, setIsConvocationFilterOpen] = useState(false);
   const activeConvocationFilterCount = [
     convocationSearch.trim(),
@@ -195,8 +204,17 @@ const DashboardNavbarView = ({
     const nextParams = new URLSearchParams(searchParams);
     if (value && value !== "All") {
       nextParams.set("convocationLevel", value);
+      const degreeId = convocationDegrees.find(
+        (degree) => degree.name === value,
+      )?.id;
+      if (degreeId && degreeId > 0) {
+        nextParams.set("convocationDegreeId", String(degreeId));
+      } else {
+        nextParams.delete("convocationDegreeId");
+      }
     } else {
       nextParams.delete("convocationLevel");
+      nextParams.delete("convocationDegreeId");
     }
     setSearchParams(nextParams);
   };
@@ -236,6 +254,7 @@ const DashboardNavbarView = ({
     [
       "convocationSearch",
       "convocationLevel",
+      "convocationDegreeId",
       "convocationCourse",
       "convocationDuration",
       "convocationStatus",
@@ -1107,30 +1126,46 @@ const DashboardNavbarView = ({
                         </label>
 
                         <label className="flex flex-col gap-1.5 text-[12px] font-semibold text-[#344054]">
-                          Level
+                          Degree
                           <select
                             value={convocationLevel}
                             onChange={(e) => updateConvocationLevel(e.target.value)}
+                            title={
+                              convocationDegreeError ??
+                              (convocationFiltersLoading
+                                ? "Loading degrees"
+                                : "Filter by Degree")
+                            }
                             className="h-[40px] rounded-[7px] border border-[#CCD3E1] bg-white px-3 text-[12px] font-medium text-[#111827] outline-none hover:border-[#2459D6]"
                           >
-                            <option value="All">All levels</option>
-                            <option value="UG">UG</option>
-                            <option value="PG">PG</option>
+                            <option value="All">All degrees</option>
+                            {convocationDegrees.map((degree) => (
+                              <option value={degree.name} key={degree.id}>
+                                {degree.name}
+                              </option>
+                            ))}
                           </select>
                         </label>
 
                         <label className="flex flex-col gap-1.5 text-[12px] font-semibold text-[#344054]">
-                          Department
+                          Program
                           <select
                             value={convocationCourse}
                             onChange={(e) => updateConvocationCourse(e.target.value)}
+                            title={
+                              convocationProgramError ??
+                              (convocationFiltersLoading
+                                ? "Loading programs"
+                                : "Filter by Program")
+                            }
                             className="h-[40px] rounded-[7px] border border-[#CCD3E1] bg-white px-3 text-[12px] font-medium text-[#111827] outline-none hover:border-[#2459D6]"
                           >
-                            <option value="All">All departments</option>
-                            <option value="BCA">BCA</option>
-                            <option value="BBA">BBA</option>
-                            <option value="MCA">MCA</option>
-                            <option value="MBA">MBA</option>
+                            <option value="All">All programs</option>
+                            {convocationPrograms.map((program) => (
+                              <option value={program.name} key={program.id}>
+                                {program.name}
+                              </option>
+                            ))}
                           </select>
                         </label>
 
