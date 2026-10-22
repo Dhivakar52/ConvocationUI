@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useSelector } from 'react-redux'
 import {
-  AlertTriangle,
   Award,
   CircleCheck,
   Clock,
@@ -11,7 +10,6 @@ import {
   MoreHorizontal,
   Package,
   ScanFace,
-  Shirt,
   Users,
 } from 'lucide-react'
 import type { Student } from '../../types'
@@ -210,17 +208,11 @@ export function StudentsPage({
   const fallbackRegisteredCount = students.filter(
     (student) => student.convocationRegistered === 'Yes',
   ).length
-  const fallbackGownPaidCount = students.filter(
-    (student) => student.convocationGownPaid === 'Yes',
-  ).length
   const totalCount = dashboardMetrics?.totalStudents ?? fallbackTotalCount
   const registeredCount =
     dashboardMetrics?.convocationRegistration ?? fallbackRegisteredCount
   const registrationPendingCount =
     dashboardMetrics?.pendingRegistration ?? Math.max(totalCount - registeredCount, 0)
-  const gownPaidCount = dashboardMetrics?.gownPaymentPaid ?? fallbackGownPaidCount
-  const gownPendingCount =
-    dashboardMetrics?.gownPaymentPending ?? Math.max(totalCount - gownPaidCount, 0)
   const percentage = (value: number) => totalCount > 0 ? `${((value / totalCount) * 100).toFixed(1)}%` : '0%'
 
   const handleExportCSV = useCallback(() => {
@@ -244,7 +236,6 @@ export function StudentsPage({
       'Venue Address',
       'Convocation Reg. No.',
       'Guest Count',
-      'Seat ID',
       'Seat No.',
       'Registered',
       'Registered At',
@@ -283,7 +274,6 @@ export function StudentsPage({
       s.venueAddress || '—',
       s.convocationRegistrationNumber || '—',
       s.numberOfGuests ?? 0,
-      s.seatId ?? '—',
       formatSeatNumber(s.seatNumber || s.seat),
       s.convocationRegistered || 'No',
       s.registeredAt || '—',
@@ -387,27 +377,6 @@ export function StudentsPage({
           </p>
         </article>
 
-        <article className="student-metric-card single-row peach-card">
-          <span className="metric-icon purple-box">
-            <Shirt size={18} />
-          </span>
-          <p>
-            <small title="Convocation Dress Payment - Paid">Gown Payment Paid</small>
-            <strong>{gownPaidCount.toLocaleString()}</strong>
-            <em>{percentage(gownPaidCount)} Gown Paid</em>
-          </p>
-        </article>
-
-        <article className="student-metric-card single-row peach-card">
-          <span className="metric-icon warning-box">
-            <AlertTriangle size={18} />
-          </span>
-          <p>
-            <small title="Convocation Dress Payment - Pending">Gown Payment Pending</small>
-            <strong>{gownPendingCount.toLocaleString()}</strong>
-            <em>{percentage(gownPendingCount)} Outstanding</em>
-          </p>
-        </article>
       </section>
 
       <section className="panel table-panel">
@@ -458,7 +427,6 @@ export function StudentsPage({
                 <th>Venue Address</th>
                 <th>Convocation Reg. No.</th>
                 <th>Guest Count</th>
-                <th>Seat ID</th>
                 <th>Seat No.</th>
                 <th>Registered</th>
                 <th>Registered At</th>
@@ -481,7 +449,7 @@ export function StudentsPage({
             <tbody>
               {visible.length === 0 ? (
                 <tr>
-                  <td colSpan={37} className="muted" style={{ textAlign: 'center', padding: '28px' }}>
+                  <td colSpan={36} className="muted" style={{ textAlign: 'center', padding: '28px' }}>
                     No convocation students found.
                   </td>
                 </tr>
@@ -549,9 +517,6 @@ export function StudentsPage({
                   </td>
                   <td>
                     <span className="table-guest-pill">{s.numberOfGuests ?? 0}</span>
-                  </td>
-                  <td>
-                    {s.seatId ?? 'Not applicable'}
                   </td>
                   <td>
                     <span
@@ -656,6 +621,7 @@ export function StudentsPage({
         open={Boolean(selectedStudent)}
         onClose={() => setSelectedStudent(null)}
         student={selectedStudent}
+        hideGownPayment
       />
     </div>
   )

@@ -167,6 +167,7 @@ export function App() {
           <RegistrationDeskPage
             query={query}
             levelFilter={levelFilter}
+            degreeFilterId={selectedDegreeId}
             courseFilter={courseFilter}
             durationFilter={durationFilter}
             statusFilter={statusFilter}

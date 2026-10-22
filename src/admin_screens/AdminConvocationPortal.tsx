@@ -75,6 +75,7 @@ export function AdminConvocationPortal({ defaultPage }: { defaultPage?: Convocat
               <RegistrationDeskPage
                 query={query}
                 levelFilter={levelFilter}
+                degreeFilterId={degreeFilterId}
                 courseFilter={courseFilter}
                 durationFilter={durationFilter}
                 statusFilter={statusFilter}

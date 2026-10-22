@@ -1,5 +1,6 @@
-import { useState, useMemo, useEffect } from 'react'
+import { useCallback, useState, useMemo, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useSelector } from 'react-redux'
 import {
   Check,
   CheckCircle2,
@@ -23,10 +24,13 @@ import {
   useConvocationPagination,
 } from '../../components/common'
 import { exportToCSV, formatSeatNumber, isSeatNotApplicable } from '../../utils'
+import { getConvocationStudents } from '../../api/convocationStudents'
+import type { RootState } from '../../../redux/store'
 
 interface RegistrationDeskPageProps {
   query: string
   levelFilter: string
+  degreeFilterId?: number | null
   courseFilter: string
   durationFilter: string
   statusFilter: string
@@ -35,15 +39,28 @@ interface RegistrationDeskPageProps {
 
 const DEFAULT_PAGE_SIZE = 10
 
+const registrationDeskFallbackStudents = initialStudents.map((student, index) => ({
+  ...student,
+  tagIssued: student.tag === 'Issued' || index % 2 === 0 ? 'Yes' as const : 'No' as const,
+  refreshmentToken:
+    student.tag === 'Issued' && index % 3 !== 0
+      ? 'Yes' as const
+      : index % 2 === 0
+        ? 'Yes' as const
+        : 'No' as const,
+}))
+
 export function RegistrationDeskPage({
   query,
   levelFilter,
+  degreeFilterId = null,
   courseFilter,
   durationFilter,
   statusFilter,
   onNavigateToVerification,
 }: RegistrationDeskPageProps) {
   const navigate = useNavigate()
+  const { token } = useSelector((state: RootState) => state.authSlice)
 
   const handleFaceVerification = () => {
     if (onNavigateToVerification) {
@@ -58,18 +75,54 @@ export function RegistrationDeskPage({
   }
 
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null)
-  // Enhanced students with tagIssued and refreshmentToken
-  const [students, setStudents] = useState<Student[]>(() => {
-    return initialStudents.map((s, idx) => ({
-      ...s,
-      tagIssued: s.tag === 'Issued' || idx % 2 === 0 ? 'Yes' : 'No',
-      refreshmentToken: s.tag === 'Issued' && idx % 3 !== 0 ? 'Yes' : idx % 2 === 0 ? 'Yes' : 'No',
-    }))
-  })
+  const [students, setStudents] = useState<Student[]>(registrationDeskFallbackStudents)
+  const [isLoadingStudents, setIsLoadingStudents] = useState(false)
+  const [studentLoadError, setStudentLoadError] = useState('')
 
   const [notification, setNotification] = useState<string | null>(null)
   const [scannerOpen, setScannerOpen] = useState(false)
   const [hasQrDetected, setHasQrDetected] = useState(false)
+
+  useEffect(() => {
+    let isCurrent = true
+
+    const timer = window.setTimeout(async () => {
+      setIsLoadingStudents(true)
+      setStudentLoadError('')
+
+      try {
+        const result = await getConvocationStudents(
+          {
+            searchText: query,
+            pageNo: 0,
+            recordCount: 0,
+            convocID: null,
+            studentID: null,
+            gradTypeID: null,
+            degID: degreeFilterId,
+            statusID: null,
+          },
+          token,
+        )
+
+        if (isCurrent) setStudents(result)
+      } catch (error) {
+        if (isCurrent) {
+          setStudents(registrationDeskFallbackStudents)
+          setStudentLoadError(
+            error instanceof Error ? error.message : 'Unable to load registration desk students',
+          )
+        }
+      } finally {
+        if (isCurrent) setIsLoadingStudents(false)
+      }
+    }, 300)
+
+    return () => {
+      isCurrent = false
+      window.clearTimeout(timer)
+    }
+  }, [degreeFilterId, query, token])
 
   // Filter students based on header controls
   const filteredStudents = useMemo(() => {
@@ -106,8 +159,6 @@ export function RegistrationDeskPage({
         statusMatch = s.tagIssued === 'Yes'
       } else if (statusFilter === 'TagPending') {
         statusMatch = s.tagIssued === 'No'
-      } else if (statusFilter === 'TokenIssued') {
-        statusMatch = s.refreshmentToken === 'Yes'
       } else if (statusFilter === 'GownPaid') {
         statusMatch = s.convocationGownPaid === 'Yes'
       } else if (statusFilter === 'GownPending') {
@@ -148,24 +199,6 @@ export function RegistrationDeskPage({
     )
   }
 
-  // Toggle Refreshment Token
-  const toggleToken = (id: string) => {
-    setStudents((prev) =>
-      prev.map((s) => {
-        if (s.id === id) {
-          const next = s.refreshmentToken === 'Yes' ? 'No' : 'Yes'
-          setNotification(
-            next === 'Yes'
-              ? `Refreshment Token issued to ${s.name} (${s.registrationNumber || s.id})`
-              : `Refreshment Token cancelled for ${s.name}`
-          )
-          return { ...s, refreshmentToken: next }
-        }
-        return s
-      })
-    )
-  }
-
   // Approve the Registration Desk check-in without changing downstream workflows.
   const approveRegistrationCheckIn = (id: string) => {
     setStudents((prev) =>
@@ -184,7 +217,7 @@ export function RegistrationDeskPage({
   }
 
   // Export CSV
-  const handleExportCSV = () => {
+  const handleExportCSV = useCallback(() => {
     const headers = [
       'S.No.',
       'Degree',
@@ -194,7 +227,6 @@ export function RegistrationDeskPage({
       'No. of Guests',
       'Seat No.',
       'Tag Issued',
-      'Refreshment Token Issued',
     ]
 
     const rows = filteredStudents.map((s, idx) => [
@@ -206,23 +238,30 @@ export function RegistrationDeskPage({
       s.numberOfGuests || 0,
       formatSeatNumber(s.seatNumber || s.seat),
       s.tagIssued || 'No',
-      s.refreshmentToken || 'No',
     ])
 
     exportToCSV(`srm_registration_desk_${Date.now()}`, headers, rows)
-  }
+  }, [filteredStudents])
 
   useEffect(() => {
     const onExport = () => handleExportCSV()
     window.addEventListener('admin-convocation-export', onExport)
     return () => window.removeEventListener('admin-convocation-export', onExport)
-  }, [filteredStudents])
+  }, [handleExportCSV])
 
   // Quick stats
-  const totalInPerson = students.filter((s) => s.degreeMode === 'In-Person').length
-  const tagsIssuedCount = students.filter((s) => s.tagIssued === 'Yes').length
-  const tokensIssuedCount = students.filter((s) => s.refreshmentToken === 'Yes').length
-  const bothIssuedCount = students.filter((s) => s.tagIssued === 'Yes' && s.refreshmentToken === 'Yes').length
+  const totalInPerson = registrationDeskFallbackStudents.filter(
+    (student) => student.degreeMode === 'In-Person',
+  ).length
+  const tagsIssuedCount = registrationDeskFallbackStudents.filter(
+    (student) => student.tagIssued === 'Yes',
+  ).length
+  const tokensIssuedCount = registrationDeskFallbackStudents.filter(
+    (student) => student.refreshmentToken === 'Yes',
+  ).length
+  const bothIssuedCount = registrationDeskFallbackStudents.filter(
+    (student) => student.tagIssued === 'Yes' && student.refreshmentToken === 'Yes',
+  ).length
 
   return (
     <div className="page reg-desk-page">
@@ -279,7 +318,7 @@ export function RegistrationDeskPage({
           <p>
             <small>RFID Tags Issued</small>
             <strong>{tagsIssuedCount}</strong>
-            <em>{((tagsIssuedCount / (students.length || 1)) * 100).toFixed(1)}% Issued</em>
+            <em>{((tagsIssuedCount / (registrationDeskFallbackStudents.length || 1)) * 100).toFixed(1)}% Issued</em>
           </p>
         </article>
 
@@ -290,7 +329,7 @@ export function RegistrationDeskPage({
           <p>
             <small>Refreshment Tokens</small>
             <strong>{tokensIssuedCount}</strong>
-            <em>{((tokensIssuedCount / (students.length || 1)) * 100).toFixed(1)}% Distributed</em>
+            <em>{((tokensIssuedCount / (registrationDeskFallbackStudents.length || 1)) * 100).toFixed(1)}% Distributed</em>
           </p>
         </article>
 
@@ -321,7 +360,14 @@ export function RegistrationDeskPage({
       <section className="panel table-panel">
         <div className="table-header-bar">
           <div className="table-header-info">
-            <span className="live-count-pill">{filteredStudents.length} Students Listed</span>
+            <span className="live-count-pill">
+              {isLoadingStudents ? 'Loading students…' : `${filteredStudents.length} Students Listed`}
+            </span>
+            {studentLoadError && (
+              <span className="filter-active-indicator" title={studentLoadError}>
+                Live data unavailable · showing mock students
+              </span>
+            )}
             {(query ||
               (levelFilter && levelFilter !== 'All') ||
               (courseFilter && courseFilter !== 'All') ||
@@ -357,14 +403,12 @@ export function RegistrationDeskPage({
                 <th>No. Of gues</th>
                 <th>Seat No.</th>
                 <th>Tag Issued</th>
-                <th>Resfreshment Token Issued</th>
                 <th className="action-th">Action</th>
               </tr>
             </thead>
             <tbody>
               {paginatedStudents.map((s, idx) => {
                 const isTagDone = s.tagIssued === 'Yes'
-                const isTokenDone = s.refreshmentToken === 'Yes'
 
                 return (
                   <tr key={s.id}>
@@ -376,7 +420,7 @@ export function RegistrationDeskPage({
                     {/* 1. Degree */}
                     <td>
                       <span className={s.level === 'PG' ? 'table-badge-pg' : 'table-badge-ug'}>
-                        {s.level || 'UG'}
+                        {s.degree || s.level || '—'}
                       </span>
                     </td>
 
@@ -420,24 +464,6 @@ export function RegistrationDeskPage({
                         type="button"
                       >
                         {isTagDone ? (
-                          <>
-                            <Check size={12} /> Yes
-                          </>
-                        ) : (
-                          'No'
-                        )}
-                      </button>
-                    </td>
-
-                    {/* 8. Resfreshment Token Issued */}
-                    <td>
-                      <button
-                        className={`reg-desk-toggle-btn ${isTokenDone ? 'is-issued' : 'is-pending'}`}
-                        onClick={() => toggleToken(s.id)}
-                        title="Click to toggle Refreshment Token"
-                        type="button"
-                      >
-                        {isTokenDone ? (
                           <>
                             <Check size={12} /> Yes
                           </>
@@ -494,12 +520,12 @@ export function RegistrationDeskPage({
             <div className="modal-body">
               <p>Scan attendee's Convocation QR code to continue:</p>
               <QRScannerCamera onDetected={() => setHasQrDetected(true)} />
-              {hasQrDetected && students[0] && (
+              {hasQrDetected && registrationDeskFallbackStudents[0] && (
                 <QRStudentApprovalCard
-                  student={students[0]}
+                  student={registrationDeskFallbackStudents[0]}
                   actionDescription="Approve this student to complete Registration Desk check-in."
                   onApprove={() => {
-                    approveRegistrationCheckIn(students[0].id)
+                    approveRegistrationCheckIn(registrationDeskFallbackStudents[0].id)
                     setScannerOpen(false)
                   }}
                 />

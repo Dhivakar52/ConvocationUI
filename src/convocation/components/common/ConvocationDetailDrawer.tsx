@@ -22,12 +22,14 @@ interface ConvocationDetailDrawerProps {
   open: boolean
   onClose: () => void
   student: Student | null
+  hideGownPayment?: boolean
 }
 
 export function ConvocationDetailDrawer({
   open,
   onClose,
   student,
+  hideGownPayment = false,
 }: ConvocationDetailDrawerProps) {
   const [drawerWidth, setDrawerWidth] = useState<number | string>(() =>
     typeof window !== 'undefined' && window.innerWidth < 520 ? '92vw' : 480
@@ -547,22 +549,24 @@ export function ConvocationDetailDrawer({
                   </span>
                 </p>
               </div>
-              <div>
-                <span className="text-[10.5px] font-semibold tracking-wider text-[#94a3b8] uppercase">
-                  Gown Payment
-                </span>
-                <p className="mt-0.5">
-                  <span
-                    className={`inline-block rounded px-2 py-0.5 text-[10.5px] font-bold ${
-                      student.convocationGownPaid === 'Yes' || student.payment === 'Paid'
-                        ? 'bg-[#dcfce7] text-[#15803d]'
-                        : 'bg-[#fef3c7] text-[#b45309]'
-                    }`}
-                  >
-                    {student.convocationGownPaid || student.payment || 'No'}
+              {!hideGownPayment && (
+                <div>
+                  <span className="text-[10.5px] font-semibold tracking-wider text-[#94a3b8] uppercase">
+                    Gown Payment
                   </span>
-                </p>
-              </div>
+                  <p className="mt-0.5">
+                    <span
+                      className={`inline-block rounded px-2 py-0.5 text-[10.5px] font-bold ${
+                        student.convocationGownPaid === 'Yes' || student.payment === 'Paid'
+                          ? 'bg-[#dcfce7] text-[#15803d]'
+                          : 'bg-[#fef3c7] text-[#b45309]'
+                      }`}
+                    >
+                      {student.convocationGownPaid || student.payment || 'No'}
+                    </span>
+                  </p>
+                </div>
+              )}
               <div>
                 <span className="text-[10.5px] font-semibold tracking-wider text-[#94a3b8] uppercase">
                   Gown Received
