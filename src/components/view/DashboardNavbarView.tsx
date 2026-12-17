@@ -13,6 +13,7 @@ import {
   FileWarning,
   Filter,
   LogOut,
+  MapPin,
   Menu,
   Search,
 } from "lucide-react";
@@ -46,7 +47,6 @@ const DashboardNavbarView = ({
     last_name,
     username,
     emp_id,
-    token,
     studentDetailWithCredentialResponse,
   } = useSelector((state: RootState) => state.authSlice);
   const endpointStudent = getStudentDetailRecord(
@@ -110,6 +110,13 @@ const DashboardNavbarView = ({
     isAdminFacultyClassAttendance;
   const isFacultyWeeklyAttendance =
     location.pathname === "/faculty/dashboard/weekly-attendance";
+  const isFacultyConvocation = location.pathname.startsWith(
+    "/faculty/dashboard/convocation",
+  );
+  const isFacultyConvocationSeating =
+    location.pathname === "/faculty/dashboard/convocation/seating";
+  const isFacultyConvocationStudents =
+    location.pathname === "/faculty/dashboard/convocation/students";
   const isCompactFacultyRoute =
     isFacultyDashboard ||
     location.pathname === "/faculty/dashboard/data-structure" ||
@@ -180,7 +187,7 @@ const DashboardNavbarView = ({
     loading: convocationFiltersLoading,
     degreeError: convocationDegreeError,
     programError: convocationProgramError,
-  } = useConvocationFilterOptions(token);
+  } = useConvocationFilterOptions();
   const [isConvocationFilterOpen, setIsConvocationFilterOpen] = useState(false);
   const activeConvocationFilterCount = [
     convocationSearch.trim(),
@@ -189,6 +196,35 @@ const DashboardNavbarView = ({
     convocationDuration !== "All",
     convocationStatus !== "All",
   ].filter(Boolean).length;
+  const attendanceDepartment =
+    searchParams.get("attendanceDepartment") ?? "All";
+  const attendanceGender = searchParams.get("attendanceGender") ?? "All";
+  const attendanceStatus = searchParams.get("attendanceStatus") ?? "All";
+  const activeAttendanceFilterCount = [
+    attendanceDepartment !== "All",
+    attendanceGender !== "All",
+    attendanceStatus !== "All",
+  ].filter(Boolean).length;
+
+  const updateAttendanceFilter = (key: string, value: string) => {
+    const nextParams = new URLSearchParams(searchParams);
+    if (value && value !== "All") {
+      nextParams.set(key, value);
+    } else {
+      nextParams.delete(key);
+    }
+    setSearchParams(nextParams);
+  };
+
+  const resetAttendanceFilters = () => {
+    const nextParams = new URLSearchParams(searchParams);
+    [
+      "attendanceDepartment",
+      "attendanceGender",
+      "attendanceStatus",
+    ].forEach((key) => nextParams.delete(key));
+    setSearchParams(nextParams);
+  };
 
   const updateConvocationSearch = (value: string) => {
     const nextParams = new URLSearchParams(searchParams);
@@ -266,15 +302,28 @@ const DashboardNavbarView = ({
     const p = location.pathname.toLowerCase();
     if (p.includes("/convocation/seats")) return "Seat List";
     if (p.includes("/convocation/registration-desk")) return "Registration Desk";
+    if (p.includes("/convocation/attendance")) return "Attendance";
+    if (p.includes("/convocation/assign-bundle")) return "Assign Bundle ID";
     if (p.includes("/convocation/gown")) return "Gown Issuance";
     if (p.includes("/convocation/refreshments")) return "Refreshments";
     if (p.includes("/convocation/certificates")) return "Certificate Bundle";
+    if (p.includes("/convocation/queries") || p.includes("/convocation/support")) return "Queries & Support";
+    if (p.includes("/convocation/registration-link")) return "Registration Link";
     if (p.includes("/convocation/verification")) return "Face Verification";
     return "Student List";
   };
 
   const isVerificationPage =
     location.pathname.toLowerCase().includes("/convocation/verification");
+  const isQueriesPage =
+    location.pathname.toLowerCase().includes("/convocation/queries") ||
+    location.pathname.toLowerCase().includes("/convocation/support");
+  const isRegistrationLinkPage =
+    location.pathname.toLowerCase().includes("/convocation/registration-link");
+  const isConvocationAttendancePage =
+    location.pathname.toLowerCase().includes("/convocation/attendance");
+  const isBundleAssignmentPage =
+    location.pathname.toLowerCase().includes("/convocation/assign-bundle");
   const [isCameraActive, setIsCameraActive] = useState(false);
 
   useEffect(() => {
@@ -295,7 +344,8 @@ const DashboardNavbarView = ({
       );
   }, []);
 
-  const isFilterableConvocation = !isVerificationPage;
+  const isFilterableConvocation =
+    !isVerificationPage && !isQueriesPage && !isRegistrationLinkPage && !isConvocationAttendancePage && !isBundleAssignmentPage;
 
   const getConvocationSearchPlaceholder = () => {
     const p = location.pathname.toLowerCase();
@@ -603,6 +653,92 @@ const DashboardNavbarView = ({
             >
               <LogOut size={15} />
             </button>
+          )}
+        </section>
+      )}
+
+      {isFacultyConvocation && (
+        <section
+          className={`flex w-full min-w-0 items-center justify-between gap-3 transition-[padding] duration-200 ${headerOffsetClass}`}
+        >
+          {isFacultyConvocationStudents ? (
+            <>
+              <div className="min-w-0">
+                <p className="truncate text-[8px] font-extrabold tracking-[0.14em] text-[#2463D4]">
+                  FACULTY CONVOCATION PORTAL
+                </p>
+                <h1 className="truncate text-[15px] font-semibold leading-tight text-[#080B12]">
+                  Convocation Student List
+                </h1>
+                <p className="mt-0.5 truncate text-[9px] text-[#66758F]">
+                  Review graduate details and ceremony allocations
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <div className="flex h-[38px] items-center gap-2 rounded-[7px] border border-[#BFDBFE] bg-[#F8FAFF] px-3">
+                  <CalendarDays size={16} className="text-[#2563EB]" />
+                  <div className="flex flex-col leading-tight">
+                    <small className="text-[7px] font-extrabold tracking-[0.08em] text-[#2563EB]">
+                      ANNUAL CONVOCATION 2026
+                    </small>
+                    <strong className="mt-0.5 text-[10px] font-semibold text-[#1F2A44]">
+                      07 October 2026
+                    </strong>
+                  </div>
+                </div>
+                <button
+                  onClick={handleLogout}
+                  type="button"
+                  className="flex h-[30px] items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[11px] font-semibold text-[#111827]"
+                >
+                  <LogOut size={15} />
+                </button>
+              </div>
+            </>
+          ) : isFacultyConvocationSeating ? (
+            <>
+              <div className="min-w-0">
+                <p className="truncate text-[8px] font-extrabold tracking-[0.14em] text-[#2463D4]">
+                  AUDITORIUM ALLOCATION
+                </p>
+                <h1 className="truncate text-[15px] font-semibold leading-tight text-[#080B12]">
+                  Student &amp; Staff Seating Locator
+                </h1>
+                <p className="mt-0.5 truncate text-[9px] text-[#66758F]">
+                  Select an attendee to highlight their exact block, row and seat.
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <span className="hidden h-[30px] items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[9px] font-semibold text-[#52617A] sm:inline-flex">
+                  <MapPin size={13} /> Dr. T. P. Ganesan Auditorium
+                </span>
+                <button
+                  onClick={handleLogout}
+                  type="button"
+                  className="flex h-[30px] items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[11px] font-semibold text-[#111827]"
+                >
+                  <LogOut size={15} />
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="min-w-0">
+                <h1 className="truncate text-[16px] font-semibold leading-tight text-[#080B12]">
+                  Faculty Convocation
+                </h1>
+                <p className="mt-0.5 truncate text-[9px] text-[#66758F] sm:text-[10px]">
+                  Annual Convocation 2026 · Faculty Operations
+                </p>
+              </div>
+              <button
+                onClick={handleLogout}
+                type="button"
+                className="flex h-[30px] shrink-0 items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[11px] font-semibold text-[#111827]"
+              >
+                <LogOut size={15} />
+              </button>
+            </>
           )}
         </section>
       )}
@@ -1074,7 +1210,7 @@ const DashboardNavbarView = ({
 
               {isFilterableConvocation && (
                 <>
-                  <div className="flex w-full min-w-0 items-center justify-end gap-1.5 sm:w-auto">
+                  <div className="convocation-mobile-actions flex w-full min-w-0 items-center justify-end gap-1.5 sm:w-auto">
                     <button
                       type="button"
                       onClick={() => setIsConvocationFilterOpen(true)}
@@ -1104,7 +1240,7 @@ const DashboardNavbarView = ({
                   <Drawer
                     title={`Filter ${getConvocationTitle()}`}
                     placement="right"
-                    width={380}
+                    width="min(380px, 100vw)"
                     open={isConvocationFilterOpen}
                     onClose={() => setIsConvocationFilterOpen(false)}
                     styles={{ body: { padding: 20 } }}
@@ -1211,6 +1347,123 @@ const DashboardNavbarView = ({
                           type="button"
                           onClick={resetConvocationFilters}
                           disabled={activeConvocationFilterCount === 0}
+                          className="h-[38px] flex-1 rounded-[7px] border border-[#CCD3E1] bg-white text-[12px] font-semibold text-[#344054] disabled:cursor-not-allowed disabled:opacity-45"
+                        >
+                          Reset filters
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setIsConvocationFilterOpen(false)}
+                          className="h-[38px] flex-1 rounded-[7px] border border-[#2459D6] bg-[#2459D6] text-[12px] font-semibold text-white hover:bg-[#1748B8]"
+                        >
+                          View results
+                        </button>
+                      </div>
+                    </div>
+                  </Drawer>
+                </>
+              )}
+
+              {isConvocationAttendancePage && (
+                <>
+                  <div className="convocation-mobile-actions flex w-full min-w-0 items-center justify-end gap-1.5 sm:w-auto">
+                    <button
+                      type="button"
+                      onClick={() => setIsConvocationFilterOpen(true)}
+                      className="flex h-[34px] shrink-0 items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[11px] font-semibold text-[#111827] hover:border-[#2459D6] hover:text-[#2459D6]"
+                    >
+                      <Filter size={15} strokeWidth={2.2} />
+                      Filter
+                      {activeAttendanceFilterCount > 0 && (
+                        <span className="grid h-4 min-w-4 place-items-center rounded-full bg-[#2459D6] px-1 text-[9px] font-bold text-white">
+                          {activeAttendanceFilterCount}
+                        </span>
+                      )}
+                    </button>
+                  </div>
+
+                  <Drawer
+                    title="Filter Attendance"
+                    placement="right"
+                    width="min(380px, 100vw)"
+                    open={isConvocationFilterOpen}
+                    onClose={() => setIsConvocationFilterOpen(false)}
+                    styles={{ body: { padding: 20 } }}
+                  >
+                    <div className="flex h-full flex-col">
+                      <div className="flex flex-col gap-5">
+                        <label className="flex flex-col gap-1.5 text-[12px] font-semibold text-[#344054]">
+                          Department
+                          <select
+                            value={attendanceDepartment}
+                            onChange={(event) =>
+                              updateAttendanceFilter(
+                                "attendanceDepartment",
+                                event.target.value,
+                              )
+                            }
+                            className="h-[40px] rounded-[7px] border border-[#CCD3E1] bg-white px-3 text-[12px] font-medium text-[#111827] outline-none hover:border-[#2459D6]"
+                          >
+                            <option value="All">All departments</option>
+                            <option value="MBA">MBA</option>
+                            <option value="MCA">MCA</option>
+                            <option value="M.Com">M.Com</option>
+                            <option value="BCA">BCA</option>
+                            <option value="BBA">BBA</option>
+                            <option value="Mechanical Engineering">Mechanical Engineering</option>
+                            <option value="Computer Science">Computer Science</option>
+                            <option value="Management Studies">Management Studies</option>
+                            <option value="Computer Applications">Computer Applications</option>
+                            <option value="Commerce">Commerce</option>
+                            <option value="Business Administration">Business Administration</option>
+                            <option value="Online Education">Online Education</option>
+                            <option value="Engineering">Engineering</option>
+                          </select>
+                        </label>
+
+                        <label className="flex flex-col gap-1.5 text-[12px] font-semibold text-[#344054]">
+                          Gender
+                          <select
+                            value={attendanceGender}
+                            onChange={(event) =>
+                              updateAttendanceFilter(
+                                "attendanceGender",
+                                event.target.value,
+                              )
+                            }
+                            className="h-[40px] rounded-[7px] border border-[#CCD3E1] bg-white px-3 text-[12px] font-medium text-[#111827] outline-none hover:border-[#2459D6]"
+                          >
+                            <option value="All">All genders</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                          </select>
+                        </label>
+
+                        <label className="flex flex-col gap-1.5 text-[12px] font-semibold text-[#344054]">
+                          Attendance
+                          <select
+                            value={attendanceStatus}
+                            onChange={(event) =>
+                              updateAttendanceFilter(
+                                "attendanceStatus",
+                                event.target.value,
+                              )
+                            }
+                            className="h-[40px] rounded-[7px] border border-[#CCD3E1] bg-white px-3 text-[12px] font-medium text-[#111827] outline-none hover:border-[#2459D6]"
+                          >
+                            <option value="All">All attendance</option>
+                            <option value="Present">Present</option>
+                            <option value="Late">Late present</option>
+                            <option value="Absent">Absent</option>
+                          </select>
+                        </label>
+                      </div>
+
+                      <div className="mt-auto flex gap-2 border-t border-[#E4E7EC] pt-4">
+                        <button
+                          type="button"
+                          onClick={resetAttendanceFilters}
+                          disabled={activeAttendanceFilterCount === 0}
                           className="h-[38px] flex-1 rounded-[7px] border border-[#CCD3E1] bg-white text-[12px] font-semibold text-[#344054] disabled:cursor-not-allowed disabled:opacity-45"
                         >
                           Reset filters

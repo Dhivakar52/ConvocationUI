@@ -47,12 +47,15 @@ export function ConvocationDetailDrawer({
   const regNo = student.registrationNumber || student.id
   const program = student.program || student.department
   const isOnline = student.degreeMode === 'Online'
-  const guestCount = student.guestCount ?? student.numberOfGuests ?? (isOnline ? 0 : 2)
+  const guestCount = Math.min(
+    Math.max(student.guestCount ?? student.numberOfGuests ?? (isOnline ? 0 : 1), 0),
+    1,
+  )
 
-  // Construct guest list (supports multi-guest slide style)
+  // Convocation policy allows a maximum of one guest per student.
   const guestList: GuestInfo[] = (() => {
     if (student.guests && student.guests.length > 0) {
-      return student.guests
+      return student.guests.slice(0, 1)
     }
     if (student.source === 'api') return []
     if (guestCount === 0) return []
@@ -63,17 +66,6 @@ export function ConvocationDetailDrawer({
       mobile: student.guestMobile || student.mobileNumber || '+91 98401 88921',
       aadhar: student.guestAadhar || `XXXX XXXX ${regNo.slice(-4) || '8892'}`,
       aadharStatus: student.guestAadharStatus || 'Verified',
-    }
-
-    if (guestCount >= 2) {
-      const secondGuest: GuestInfo = {
-        name: student.guest2Name || 'Lakshmi Ramanathan',
-        relationship: student.guest2Relationship || 'Mother',
-        mobile: student.guest2Mobile || '+91 98401 88922',
-        aadhar: student.guest2Aadhar || 'XXXX XXXX 8893',
-        aadharStatus: student.guest2AadharStatus || 'Verified',
-      }
-      return [firstGuest, secondGuest]
     }
 
     return [firstGuest]
@@ -354,12 +346,12 @@ export function ConvocationDetailDrawer({
               </div>
               <div>
                 <span className="text-[10.5px] font-semibold tracking-wider text-[#94a3b8] uppercase">
-                  Accompanying Guests
+                  Guest Details
                 </span>
                 <p className="mt-0.5">
                   <span className="inline-flex items-center gap-1 rounded bg-[#f1f5f9] px-2 py-0.5 text-[11px] font-bold text-[#334155]">
                     <Users size={12} />
-                    {student.numberOfGuests ?? 0} Guests
+                    {Math.min(Math.max(student.numberOfGuests ?? 0, 0), 1)} Guest
                   </span>
                 </p>
               </div>

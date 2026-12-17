@@ -596,7 +596,7 @@ const AttendanceSummary = () => {
       className="min-h-full min-w-0 bg-[#f6f7fb] p-1 sm:p-3 lg:p-6"
       aria-label="Attendance summary"
     >
-      <div className="mx-auto max-w-[1380px] space-y-4">
+      <div className="w-full space-y-4">
         <section
           aria-label="Attendance totals"
           className="grid grid-cols-2 gap-2 sm:gap-4 xl:grid-cols-4"

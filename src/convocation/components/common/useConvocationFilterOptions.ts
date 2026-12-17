@@ -1,89 +1,47 @@
-import { useEffect, useState } from 'react'
-import {
-  getDegreeFilterOptions,
-  getProgramFilterOptions,
-  type DegreeFilterOption,
-  type ProgramFilterOption,
-} from '../../api/convocationFilters'
+import { students } from '../../data/mockData'
 
-const fallbackDegrees: DegreeFilterOption[] = [
-  { id: -1, name: 'BCA', totalCount: 0 },
-  { id: -2, name: 'BBA', totalCount: 0 },
-  { id: -3, name: 'MCA', totalCount: 0 },
-  { id: -4, name: 'MBA', totalCount: 0 },
-]
-
-const fallbackPrograms: ProgramFilterOption[] = [
-  { id: -1, name: 'BCA', totalCount: 0 },
-  { id: -2, name: 'BBA', totalCount: 0 },
-  { id: -3, name: 'MCA', totalCount: 0 },
-  { id: -4, name: 'MBA', totalCount: 0 },
-]
-
-interface FilterOptionsState {
-  degrees: DegreeFilterOption[]
-  programs: ProgramFilterOption[]
-  loading: boolean
-  degreeError: string | null
-  programError: string | null
+export interface DegreeFilterOption {
+  totalCount: number
+  id: number
+  name: string
 }
 
-export function useConvocationFilterOptions(token?: string) {
-  const [state, setState] = useState<FilterOptionsState>({
-    degrees: fallbackDegrees,
-    programs: fallbackPrograms,
-    loading: true,
+export interface ProgramFilterOption {
+  totalCount: number
+  id: number
+  name: string
+}
+
+const countBy = (value: string, selector: (student: (typeof students)[number]) => string) =>
+  students.filter((student) => selector(student) === value).length
+
+const uniqueValues = (selector: (student: (typeof students)[number]) => string) =>
+  [...new Set(students.map(selector).filter(Boolean))].sort((left, right) =>
+    left.localeCompare(right),
+  )
+
+const degrees: DegreeFilterOption[] = uniqueValues((student) => student.degree || '').map(
+  (name, index) => ({
+    id: index + 1,
+    name,
+    totalCount: countBy(name, (student) => student.degree || ''),
+  }),
+)
+
+const programs: ProgramFilterOption[] = uniqueValues(
+  (student) => student.program || student.department || '',
+).map((name, index) => ({
+  id: index + 1,
+  name,
+  totalCount: countBy(name, (student) => student.program || student.department || ''),
+}))
+
+export function useConvocationFilterOptions() {
+  return {
+    degrees,
+    programs,
+    loading: false,
     degreeError: null,
     programError: null,
-  })
-
-  useEffect(() => {
-    let active = true
-
-    const loadOptions = async () => {
-      const [degreeResult, programResult] = await Promise.allSettled([
-        getDegreeFilterOptions(token),
-        getProgramFilterOptions(
-          {
-            searchText: '',
-            pageNo: 0,
-            recordCount: 0,
-            programID: null,
-            instituteID: null,
-            academicYearID: null,
-          },
-          token,
-        ),
-      ])
-
-      if (!active) return
-
-      const degrees = degreeResult.status === 'fulfilled' && degreeResult.value.length
-        ? degreeResult.value
-        : fallbackDegrees
-      const programs = programResult.status === 'fulfilled' && programResult.value.length
-        ? programResult.value
-        : fallbackPrograms
-
-      setState({
-        degrees,
-        programs,
-        loading: false,
-        degreeError: degreeResult.status === 'rejected'
-          ? 'Degree filters are temporarily unavailable.'
-          : null,
-        programError: programResult.status === 'rejected'
-          ? 'Program filters are temporarily unavailable.'
-          : null,
-      })
-    }
-
-    void loadOptions()
-
-    return () => {
-      active = false
-    }
-  }, [token])
-
-  return state
+  }
 }

@@ -8,9 +8,13 @@ export type ActivePage =
   | 'Student List'
   | 'Seat List'
   | 'Registration Desk'
+  | 'Attendance'
+  | 'Assign Bundle ID'
   | 'Gown Receive and return'
   | 'Refreshments'
   | 'Certificate Bundle'
+  | 'Queries and Supports'
+  | 'Registration Link'
   | 'Students'
   | 'Student'
   | 'Verification'
@@ -54,11 +58,6 @@ export interface Student {
   guestCount?: number
   guestAadhar?: string
   guestAadharStatus?: 'Verified' | 'Pending' | 'Not Submitted' | string
-  guest2Name?: string
-  guest2Relationship?: string
-  guest2Mobile?: string
-  guest2Aadhar?: string
-  guest2AadharStatus?: 'Verified' | 'Pending' | 'Not Submitted' | string
   guests?: GuestInfo[]
   seatNumber?: string
   gownReceived?: 'Yes' | 'No' | 'Pending'
@@ -107,4 +106,48 @@ export interface Department {
   color: string
   level?: 'UG' | 'PG' | string
   duration?: string
+}
+
+export type TicketCategory =
+  | 'Seating'
+  | 'Payment'
+  | 'Convocation Pass'
+  | 'Gown'
+  | 'Certificate'
+  | 'General'
+  | string
+
+export type TicketStatus = 'Responded' | 'Resolved' | 'Pending' | 'Open'
+
+export interface TicketAttachment {
+  name: string
+  size: string
+  type?: string
+  url?: string
+}
+
+export interface TicketComment {
+  id: string
+  senderRole: 'Student' | 'Administrator' | 'Staff'
+  senderName: string
+  channel: 'Portal' | 'Email' | 'Phone'
+  timestamp: string
+  message: string
+  attachments?: TicketAttachment[]
+}
+
+export interface SupportTicket {
+  id: string // e.g., 'QRY-2026-0151'
+  subject: string
+  category: TicketCategory
+  raised: string
+  status: TicketStatus
+  replies: number
+  student: {
+    name: string
+    email: string
+    regNo?: string
+    phone?: string
+  }
+  comments: TicketComment[]
 }

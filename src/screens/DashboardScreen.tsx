@@ -28,7 +28,7 @@ const DashboardScreen = ({ side_nav_data }: { side_nav_data: T_SIDENAV[] }) => {
     "/faculty/dashboard/timetable",
     "/faculty/dashboard/data-structure",
     "/faculty/dashboard/weekly-attendance",
-  ].includes(location.pathname);
+  ].includes(location.pathname) || location.pathname.startsWith("/faculty/dashboard/convocation");
 
   useEffect(() => {
     if (userType === "student") {
@@ -74,7 +74,7 @@ const DashboardScreen = ({ side_nav_data }: { side_nav_data: T_SIDENAV[] }) => {
               transition-all
               duration-300
               ease-in-out
-              overflow-hidden
+              overflow-visible
               fixed
               inset-y-0
               lg:relative
@@ -99,14 +99,16 @@ const DashboardScreen = ({ side_nav_data }: { side_nav_data: T_SIDENAV[] }) => {
                 justifyContent: isSidebarOpen ? "flex-end" : "center",
               }}
             >
-              <button
-                type="button"
-                aria-label="Close navigation menu"
-                onClick={() => setIsSidebarOpen(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-md text-white/80 hover:bg-white/10 lg:hidden"
-              >
-                <X size={20} />
-              </button>
+              {isSidebarOpen && (
+                <button
+                  type="button"
+                  aria-label="Close navigation menu"
+                  onClick={() => setIsSidebarOpen(false)}
+                  className="flex h-8 w-8 items-center justify-center rounded-md text-white/80 hover:bg-white/10 lg:hidden"
+                >
+                  <X size={20} />
+                </button>
+              )}
               {/* Toggle Button */}
               <button
                 onClick={() => setIsSidebarOpen(!isSidebarOpen)}
@@ -118,11 +120,13 @@ const DashboardScreen = ({ side_nav_data }: { side_nav_data: T_SIDENAV[] }) => {
                   hidden
                   lg:flex
                   absolute
-                  -right-2.5
+                  -right-3.5
                   top-0
                   z-[9999]
-                  h-6
-                  w-6
+                  h-7
+                  w-7
+                  min-h-7
+                  min-w-7
                   items-center
                   justify-center
                   rounded-full
@@ -130,7 +134,7 @@ const DashboardScreen = ({ side_nav_data }: { side_nav_data: T_SIDENAV[] }) => {
                   hover:bg-gray-100
                   transition
                   bg-white
-                  border
+                  border-2
                   border-blue-900
                   shadow-md
                 "
@@ -168,6 +172,7 @@ const DashboardScreen = ({ side_nav_data }: { side_nav_data: T_SIDENAV[] }) => {
             className={`
               flex-1
               min-h-0
+              min-w-0
               transition-all
               duration-300
               overflow-y-auto
@@ -179,7 +184,7 @@ const DashboardScreen = ({ side_nav_data }: { side_nav_data: T_SIDENAV[] }) => {
           >
             {/* Dynamic Page Content */}
             <div
-              className={`relative z-[1] w-full ${
+              className={`relative z-[1] mx-auto w-full sm:w-[96%] ${
                 isStudentDetails ? "min-h-full" : "h-full min-h-0"
               }`}
             >

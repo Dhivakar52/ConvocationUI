@@ -17,6 +17,7 @@ import { students as initialStudents } from '../../data/mockData'
 import type { Student } from '../../types'
 import {
   ConvocationDetailDrawer,
+  RegistrationNumberButton,
   ConvocationTablePagination,
   QRScannerCamera,
   QRStudentApprovalCard,
@@ -415,7 +416,7 @@ export function GownReceiveReturnPage({
 
                     {/* 3. Registration Numer */}
                     <td>
-                      <span className="table-reg-num">{s.registrationNumber || s.id}</span>
+                      <RegistrationNumberButton value={s.registrationNumber || s.id} onClick={() => setSelectedStudent(s)} />
                     </td>
 
                     {/* 4. Name */}

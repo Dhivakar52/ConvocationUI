@@ -12,7 +12,7 @@ import StudentInfoView from "../components/view/StudentInfoView";
 import WalletView from "../components/view/WalletView";
 import type { T_SIDENAV } from "../constants/commonTypes";
 import { COLOR } from "../utils/colors";
-import { UnionIcon, UserIcon, WalletIcon } from "../assets/icons";
+import { UserIcon, WalletIcon } from "../assets/icons";
 import AdminDashboard from "../admin_screens/AdminDashboard";
 import AdminStudentInfo from "../admin_screens/AdminStudentInfo";
 import AdminFacultyInfo from "../admin_screens/AdminFacultyInfo";
@@ -33,7 +33,6 @@ import { TableOutlined } from "@ant-design/icons";
 import WeeklyAttendance from "../faculty_screens/WeeklyAttendance";
 import FacultyInfoScreen from "../faculty_screens/FacultyInfoScreen";
 import AdminEnrolmentIdvs from "../admin_screens/AdminEnrolmentIdvs";
-import { RxDashboard } from "react-icons/rx";
 import { SlCalender } from "react-icons/sl";
 import { CiWavePulse1 } from "react-icons/ci";
 import { ImTable2 } from "react-icons/im";
@@ -42,11 +41,15 @@ import AttendanceSummary from "../screens/AttendanceSummary";
 import { redirect_url } from "../utils/api";
 import AdminStudentReg from "../admin_screens/AdminStudentReg";
 import AdminConvocationPortal from "../admin_screens/AdminConvocationPortal";
+import FacultyConvocationPortal from "../faculty_screens/FacultyConvocationPortal";
 import {
   Armchair,
   Award,
   ClipboardCheck,
   Coffee,
+  Headphones,
+  CalendarCheck2,
+  PackageCheck,
   Shirt,
   Users,
 } from "lucide-react";
@@ -66,13 +69,13 @@ const realm_id = (type: "old" | "new") => {
   }
 };
 
-const IDV_AUTH_URL = `https://idv-authserver.dev-quantum.necdp.com/realms/${realm_id("old")}/protocol/openid-connect/auth`;
+const IDV_AUTH_URL = `https://idv-authserver.dev-quantum.necdp.com/realms/${realm_id("new")}/protocol/openid-connect/auth`;
 
 const IdvRedirect: React.FC<{ loginHint?: string }> = ({ loginHint }) => {
   useEffect(() => {
     if (!loginHint) return;
 
-    const baseRedirectUrl = redirect_url({ type: "old" });
+    const baseRedirectUrl = redirect_url({ type: "new" });
     const client_id = (type: "old" | "new") => {
       switch (type) {
         case "old":
@@ -83,7 +86,7 @@ const IdvRedirect: React.FC<{ loginHint?: string }> = ({ loginHint }) => {
           return "srmtnt";
       }
     };
-    const redirectUrl = `${IDV_AUTH_URL}?client_id=${client_id("old")}&redirect_uri=${baseRedirectUrl}&response_type=code&scope=openid%20profile%20id_verification&state=${uuidv4()}&nonce=${uuidv1()}&login_hint=${loginHint}`;
+    const redirectUrl = `${IDV_AUTH_URL}?client_id=${client_id("new")}&redirect_uri=${baseRedirectUrl}&response_type=code&scope=openid%20profile%20id_verification&state=${uuidv4()}&nonce=${uuidv1()}&login_hint=${loginHint}`;
 
     window.location.href = redirectUrl;
   }, [loginHint]);
@@ -223,64 +226,64 @@ const RootRouter: React.FC = () => {
   ];
 
   const side_nav_data_for_admin: T_SIDENAV[] = [
-    {
-      icon: (isActive) => (
-        <span>
-          <RxDashboard
-            color={COLOR.white}
-            opacity={isActive ? 1 : 0.4}
-            style={{ fontSize: 18 }}
-          />
-        </span>
-      ),
-      onClick: () => {},
-      title: "Admin",
-      path: "/admin/dashboard",
-    },
-    {
-      icon: (isActive) => (
-        <>
-          <UnionIcon
-            color={COLOR.white}
-            opacity={isActive ? 1 : 0.4}
-            height={20}
-          />
-        </>
-      ),
-      onClick: () => {},
-      title: "Student",
-      path: "/admin/dashboard/studentInfo",
-    },
-    {
-      icon: (isActive) => (
-        <>
-          <UserIcon
-            color={COLOR.white}
-            opacity={isActive ? 1 : 0.4}
-            height={20}
-          />
-        </>
-      ),
-      onClick: () => {},
-      title: "Faculty",
-      path: "/admin/dashboard/facultyInfo",
-    },
-    {
-      icon: (isActive) => (
-        <>
-          <TableOutlined
-            style={{
-              color: COLOR.white,
-              opacity: isActive ? 1 : 0.4,
-              fontSize: 18,
-            }}
-          />
-        </>
-      ),
-      onClick: () => {},
-      title: "Attendance Exceptions",
-      path: "/admin/dashboard/defaulter-report",
-    },
+    // {
+    //   icon: (isActive) => (
+    //     <span>
+    //       <RxDashboard
+    //         color={COLOR.white}
+    //         opacity={isActive ? 1 : 0.4}
+    //         style={{ fontSize: 18 }}
+    //       />
+    //     </span>
+    //   ),
+    //   onClick: () => {},
+    //   title: "Admin",
+    //   path: "/admin/dashboard",
+    // },
+    // {
+    //   icon: (isActive) => (
+    //     <>
+    //       <UnionIcon
+    //         color={COLOR.white}
+    //         opacity={isActive ? 1 : 0.4}
+    //         height={20}
+    //       />
+    //     </>
+    //   ),
+    //   onClick: () => {},
+    //   title: "Student",
+    //   path: "/admin/dashboard/studentInfo",
+    // },
+    // {
+    //   icon: (isActive) => (
+    //     <>
+    //       <UserIcon
+    //         color={COLOR.white}
+    //         opacity={isActive ? 1 : 0.4}
+    //         height={20}
+    //       />
+    //     </>
+    //   ),
+    //   onClick: () => {},
+    //   title: "Faculty",
+    //   path: "/admin/dashboard/facultyInfo",
+    // },
+    // {
+    //   icon: (isActive) => (
+    //     <>
+    //       <TableOutlined
+    //         style={{
+    //           color: COLOR.white,
+    //           opacity: isActive ? 1 : 0.4,
+    //           fontSize: 18,
+    //         }}
+    //       />
+    //     </>
+    //   ),
+    //   onClick: () => {},
+    //   title: "Attendance Exceptions",
+    //   path: "/admin/dashboard/defaulter-report",
+    // },
     // {
     //   icon: (isActive) => (
     //     <>
@@ -368,6 +371,12 @@ const RootRouter: React.FC = () => {
           onClick: () => {},
         },
         {
+          icon: () => <CalendarCheck2 size={15} color={COLOR.white} />,
+          title: "Attendance",
+          path: "/admin/dashboard/convocation/attendance",
+          onClick: () => {},
+        },
+        {
           icon: () => <Shirt size={15} color={COLOR.white} />,
           title: "Gown Issuance",
           path: "/admin/dashboard/convocation/gown",
@@ -383,6 +392,18 @@ const RootRouter: React.FC = () => {
           icon: () => <Award size={15} color={COLOR.white} />,
           title: "Certificate Bundle",
           path: "/admin/dashboard/convocation/certificates",
+          onClick: () => {},
+        },
+        {
+          icon: () => <PackageCheck size={15} color={COLOR.white} />,
+          title: "Assign Bundle ID",
+          path: "/admin/dashboard/convocation/assign-bundle",
+          onClick: () => {},
+        },
+        {
+          icon: () => <Headphones size={15} color={COLOR.white} />,
+          title: "Queries and Supports",
+          path: "/admin/dashboard/convocation/queries",
           onClick: () => {},
         },
       ],
@@ -447,6 +468,34 @@ const RootRouter: React.FC = () => {
       onClick: () => {},
       title: "Weekly Attendance",
       path: "/faculty/dashboard/weekly-attendance",
+    },
+    {
+      icon: (isActive) => (
+        <PiStudent color={COLOR.white} opacity={isActive ? 1 : 0.4} size={22} />
+      ),
+      onClick: () => {},
+      title: "Convocation",
+      path: "/faculty/dashboard/convocation",
+      children: [
+        {
+          icon: () => <Users size={15} color={COLOR.white} />,
+          title: "Student List",
+          path: "/faculty/dashboard/convocation/students",
+          onClick: () => {},
+        },
+        {
+          icon: () => <Armchair size={15} color={COLOR.white} />,
+          title: "Seating Layout",
+          path: "/faculty/dashboard/convocation/seating",
+          onClick: () => {},
+        },
+        {
+          icon: () => <ClipboardCheck size={15} color={COLOR.white} />,
+          title: "Instructions",
+          path: "/faculty/dashboard/convocation/instructions",
+          onClick: () => {},
+        },
+      ],
     },
   ];
 
@@ -571,6 +620,10 @@ const RootRouter: React.FC = () => {
                 }
               />
               <Route
+                path="convocation/attendance"
+                element={<AdminConvocationPortal defaultPage="Attendance" />}
+              />
+              <Route
                 path="convocation/gown"
                 element={
                   <AdminConvocationPortal defaultPage="Gown Receive and return" />
@@ -584,6 +637,28 @@ const RootRouter: React.FC = () => {
                 path="convocation/certificates"
                 element={
                   <AdminConvocationPortal defaultPage="Certificate Bundle" />
+                }
+              />
+              <Route
+                path="convocation/assign-bundle"
+                element={<AdminConvocationPortal defaultPage="Assign Bundle ID" />}
+              />
+              <Route
+                path="convocation/queries"
+                element={
+                  <AdminConvocationPortal defaultPage="Queries and Supports" />
+                }
+              />
+              <Route
+                path="convocation/support"
+                element={
+                  <AdminConvocationPortal defaultPage="Queries and Supports" />
+                }
+              />
+              <Route
+                path="convocation/registration-link"
+                element={
+                  <AdminConvocationPortal defaultPage="Registration Link" />
                 }
               />
               <Route
@@ -606,6 +681,19 @@ const RootRouter: React.FC = () => {
               <Route path="attendance" element={<AttendanceScreen />} />
               <Route path="data-structure" element={<DataStructureScreen />} />
               <Route path="weekly-attendance" element={<WeeklyAttendance />} />
+              <Route
+                path="convocation"
+                element={
+                  <Navigate
+                    to="/faculty/dashboard/convocation/students"
+                    replace
+                  />
+                }
+              />
+              <Route
+                path="convocation/:view"
+                element={<FacultyConvocationPortal />}
+              />
             </Route>
           </Route>
 

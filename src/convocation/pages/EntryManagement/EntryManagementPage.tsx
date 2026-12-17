@@ -50,7 +50,7 @@ type DuplicateAlert = {
 const initialEntries: EntryRecord[] = [
   {
     id: 'ent-1',
-    studentId: 'RA2211003010123',
+    studentId: 'EA2211003010802',
     studentName: 'Ananya Sharma',
     department: 'Computer Science',
     seat: 'UB-2 · H-201 · A12',
@@ -60,7 +60,7 @@ const initialEntries: EntryRecord[] = [
   },
   {
     id: 'ent-2',
-    studentId: 'RA2211003010526',
+    studentId: 'EA2211003010804',
     studentName: 'Rahul Verma',
     department: 'Information Technology',
     seat: 'UB-4 · H-401 · A02',
@@ -73,7 +73,7 @@ const initialEntries: EntryRecord[] = [
 const initialAlerts: DuplicateAlert[] = [
   {
     id: 'alt-1',
-    studentId: 'RA2211003010123',
+    studentId: 'EA2211003010802',
     studentName: 'Ananya Sharma',
     attemptedGate: 'Gate 3 · Tech Park East Entrance',
     attemptedAt: 'Today, 10:35 AM',
@@ -309,7 +309,7 @@ export function EntryManagementPage() {
             className="primary"
             onClick={() => {
               setTab('scanner')
-              handleProcessScan('RA2211003010198')
+              handleProcessScan('EA2211003010801')
             }}
           >
             <ScanLine size={16} /> Scan Test Candidate
@@ -432,7 +432,7 @@ export function EntryManagementPage() {
                       autoFocus
                       value={scanInput}
                       onChange={e => setScanInput(e.target.value)}
-                      placeholder="e.g. RA2211003010198 or CT26|...|"
+                      placeholder="e.g. EA2211003010801 or CT26|...|"
                     />
                     <button type="submit" className="primary scan-submit-btn">
                       Verify & Admit
@@ -447,21 +447,21 @@ export function EntryManagementPage() {
                     <button
                       type="button"
                       className="scenario-btn green-btn"
-                      onClick={() => handleProcessScan('RA2211003010198')}
+                      onClick={() => handleProcessScan('EA2211003010801')}
                     >
                       <Check size={14} /> Scan Karthik Raman (Valid Tag)
                     </button>
                     <button
                       type="button"
                       className="scenario-btn red-btn"
-                      onClick={() => handleProcessScan('RA2211003010123')}
+                      onClick={() => handleProcessScan('EA2211003010802')}
                     >
                       <ShieldAlert size={14} /> Test Duplicate Scan (Ananya Sharma)
                     </button>
                     <button
                       type="button"
                       className="scenario-btn orange-btn"
-                      onClick={() => handleProcessScan('RA2211003010271')}
+                      onClick={() => handleProcessScan('EA2211003010803')}
                     >
                       <AlertTriangle size={14} /> Test Untagged (Priya Nair)
                     </button>
@@ -771,7 +771,7 @@ export function EntryManagementPage() {
                   <tr>
                     <th className="sno-th">S.No.</th>
                     <th>Candidate</th>
-                    <th>Registration ID</th>
+                    <th>Registration Numer</th>
                     <th>Attempted Gate</th>
                     <th>Attempt Timestamp</th>
                     <th>Original Entry Gate</th>

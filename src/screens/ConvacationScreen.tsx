@@ -69,7 +69,7 @@ const students: ConvocationStudent[] = [
     guestName: "Rajendran",
     guestRelationship: "Father",
     guestMobile: "+91 98765 43212",
-    guestCount: 2,
+    guestCount: 1,
   },
   {
     id: "SRM004",
@@ -112,7 +112,7 @@ const students: ConvocationStudent[] = [
     guestName: "Selvi",
     guestRelationship: "Mother",
     guestMobile: "+91 98765 43215",
-    guestCount: 2,
+    guestCount: 1,
   },
   {
     id: "SRM007",
@@ -155,7 +155,7 @@ const students: ConvocationStudent[] = [
     guestName: "Murugan",
     guestRelationship: "Father",
     guestMobile: "+91 98765 43218",
-    guestCount: 2,
+    guestCount: 1,
   },
   {
     id: "SRM010",

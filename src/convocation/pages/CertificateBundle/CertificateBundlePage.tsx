@@ -10,13 +10,20 @@ import {
   QrCode,
   ScanFace,
   UserCheck,
+  UserRoundCheck,
   Users,
   X,
 } from 'lucide-react'
 import { students as initialStudents } from '../../data/mockData'
+import {
+  buildCertificateBundleGroups,
+  createCertificateBundleRoster,
+  readBundleAssignments,
+} from '../../data/bundleAssignments'
 import type { Student } from '../../types'
 import {
   ConvocationDetailDrawer,
+  RegistrationNumberButton,
   ConvocationTablePagination,
   QRScannerCamera,
   QRStudentApprovalCard,
@@ -35,26 +42,20 @@ interface CertificateBundlePageProps {
   onNavigateToVerification?: () => void
 }
 
-// Sample faculty coordinators by program
-const facultyMap: Record<string, string[]> = {
-  BCA: ['Dr. Ramesh Kumar (HOD BCA)', 'Prof. S. Meenakshi', 'Dr. P. Suresh'],
-  BBA: ['Dr. K. Balaji (Dean Mgmt)', 'Prof. Preethi Sundar', 'Dr. M. Mohan'],
-  MCA: ['Dr. Anitha Selvan (HOD MCA)', 'Prof. Rajesh V.', 'Dr. C. Kavitha'],
-  MBA: ['Dr. G. Venkataraman (Dean MBA)', 'Prof. Deepa Nair', 'Dr. S. Alok'],
-}
-
 const DEFAULT_PAGE_SIZE = 10
+const certificateBundleStudents = createCertificateBundleRoster(initialStudents, 10)
+const certificateBundleGroups = buildCertificateBundleGroups(certificateBundleStudents)
+const bundleIdByStudentId = new Map(
+  certificateBundleGroups.flatMap((bundle) =>
+    bundle.students.map((student) => [student.id, bundle.id] as const),
+  ),
+)
 
-const certificateFallbackStudents: Student[] = initialStudents.map((student, index) => {
-  const program = student.program || student.department || 'BCA'
-  const facultyList = facultyMap[program] || facultyMap.BCA
-  const faculty = facultyList[index % facultyList.length]
-  const bundleNumber = String(Math.floor(index / 5) + 1).padStart(3, '0')
-
+const certificateFallbackStudents: Student[] = certificateBundleStudents.map((student) => {
   return {
     ...student,
-    bundleId: student.bundleId || `BND-${program}-${bundleNumber}`,
-    facultyAssigned: student.facultyAssigned || faculty,
+    bundleId: bundleIdByStudentId.get(student.id),
+    facultyAssigned: undefined,
     degreeMode: student.degreeMode || 'In-Person',
     convocationRegistered: student.convocationRegistered || 'Yes',
   }
@@ -94,6 +95,47 @@ export function CertificateBundlePage({
   const [notification, setNotification] = useState<string | null>(null)
   const [scannerOpen, setScannerOpen] = useState(false)
   const [hasQrDetected, setHasQrDetected] = useState(false)
+
+  useEffect(() => {
+    const applyBundleAssignments = () => {
+      const savedAssignments = readBundleAssignments()
+      setStudents((currentStudents) => {
+        let changed = false
+        const restoredStudents = currentStudents.map((student) => {
+          const savedFaculty = student.bundleId ? savedAssignments[student.bundleId] : undefined
+          if (savedFaculty === student.facultyAssigned) return student
+          changed = true
+          return { ...student, facultyAssigned: savedFaculty }
+        })
+        return changed ? restoredStudents : currentStudents
+      })
+
+      setSelectedStudent((currentStudent) => {
+        if (!currentStudent) return currentStudent
+        const savedFaculty = currentStudent.bundleId
+          ? savedAssignments[currentStudent.bundleId]
+          : undefined
+        return savedFaculty === currentStudent.facultyAssigned
+          ? currentStudent
+          : { ...currentStudent, facultyAssigned: savedFaculty }
+      })
+    }
+
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === 'convocation-certificate-bundle-assignments-v2') {
+        applyBundleAssignments()
+      }
+    }
+
+    applyBundleAssignments()
+    window.addEventListener('convocation-bundle-assignments-updated', applyBundleAssignments)
+    window.addEventListener('storage', handleStorage)
+
+    return () => {
+      window.removeEventListener('convocation-bundle-assignments-updated', applyBundleAssignments)
+      window.removeEventListener('storage', handleStorage)
+    }
+  }, [setStudents])
 
   // Filter students based on header controls
   const filteredStudents = useMemo(() => {
@@ -197,9 +239,7 @@ export function CertificateBundlePage({
   const uniqueBundles = new Set(
     certificateFallbackStudents.map((s) => s.bundleId).filter(Boolean),
   ).size
-  const uniqueFaculties = new Set(
-    certificateFallbackStudents.map((s) => s.facultyAssigned).filter(Boolean),
-  ).size
+  const uniqueFaculties = new Set(students.map((s) => s.facultyAssigned).filter(Boolean)).size
 
   return (
     <div className="page reg-desk-page">
@@ -281,7 +321,7 @@ export function CertificateBundlePage({
           <p>
             <small>Faculty Coordinators</small>
             <strong>{uniqueFaculties}</strong>
-            <em>Assigned for Handover</em>
+            <em>{uniqueFaculties > 0 ? 'Assigned for Handover' : 'Not Assigned'}</em>
           </p>
         </article>
       </section>
@@ -330,7 +370,7 @@ export function CertificateBundlePage({
         </div>
 
         <div className="table-scroll">
-          <table className="convocation-sticky-table convocation-workflow-table">
+          <table className="convocation-sticky-table convocation-workflow-table certificate-bundle-table">
             <thead>
               <tr>
                 <th className="sno-th">S.No.</th>
@@ -367,7 +407,7 @@ export function CertificateBundlePage({
 
                     {/* 3. Registration Numer */}
                     <td>
-                      <span className="table-reg-num">{s.registrationNumber || s.id}</span>
+                      <RegistrationNumberButton value={s.registrationNumber || s.id} onClick={() => setSelectedStudent(s)} />
                     </td>
 
                     {/* 4. Name */}
@@ -388,7 +428,10 @@ export function CertificateBundlePage({
 
                     {/* 6. Faculty assigned */}
                     <td>
-                      <span className="table-faculty-cell">{s.facultyAssigned}</span>
+                      <div className={`bundle-faculty-display ${s.facultyAssigned ? 'assigned' : 'unassigned'}`}>
+                        <UserRoundCheck size={15} aria-hidden="true" />
+                        <span>{s.facultyAssigned || 'Not assigned'}</span>
+                      </div>
                     </td>
 
                     {/* 7. Action */}

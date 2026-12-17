@@ -1,6 +1,5 @@
 import { useCallback, useState, useMemo, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useSelector } from 'react-redux'
 import {
   Check,
   CheckCircle2,
@@ -18,14 +17,13 @@ import { students as initialStudents } from '../../data/mockData'
 import type { Student } from '../../types'
 import {
   ConvocationDetailDrawer,
+  RegistrationNumberButton,
   ConvocationTablePagination,
   QRScannerCamera,
   QRStudentApprovalCard,
   useConvocationPagination,
 } from '../../components/common'
 import { exportToCSV, formatSeatNumber, isSeatNotApplicable } from '../../utils'
-import { getConvocationStudents } from '../../api/convocationStudents'
-import type { RootState } from '../../../redux/store'
 
 interface RegistrationDeskPageProps {
   query: string
@@ -53,14 +51,12 @@ const registrationDeskFallbackStudents = initialStudents.map((student, index) =>
 export function RegistrationDeskPage({
   query,
   levelFilter,
-  degreeFilterId = null,
   courseFilter,
   durationFilter,
   statusFilter,
   onNavigateToVerification,
 }: RegistrationDeskPageProps) {
   const navigate = useNavigate()
-  const { token } = useSelector((state: RootState) => state.authSlice)
 
   const handleFaceVerification = () => {
     if (onNavigateToVerification) {
@@ -75,54 +71,11 @@ export function RegistrationDeskPage({
   }
 
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null)
-  const [students, setStudents] = useState<Student[]>(registrationDeskFallbackStudents)
-  const [isLoadingStudents, setIsLoadingStudents] = useState(false)
-  const [studentLoadError, setStudentLoadError] = useState('')
+  const [students, setStudents] = useState<Student[]>(() => [...registrationDeskFallbackStudents])
 
   const [notification, setNotification] = useState<string | null>(null)
   const [scannerOpen, setScannerOpen] = useState(false)
   const [hasQrDetected, setHasQrDetected] = useState(false)
-
-  useEffect(() => {
-    let isCurrent = true
-
-    const timer = window.setTimeout(async () => {
-      setIsLoadingStudents(true)
-      setStudentLoadError('')
-
-      try {
-        const result = await getConvocationStudents(
-          {
-            searchText: query,
-            pageNo: 0,
-            recordCount: 0,
-            convocID: null,
-            studentID: null,
-            gradTypeID: null,
-            degID: degreeFilterId,
-            statusID: null,
-          },
-          token,
-        )
-
-        if (isCurrent) setStudents(result)
-      } catch (error) {
-        if (isCurrent) {
-          setStudents(registrationDeskFallbackStudents)
-          setStudentLoadError(
-            error instanceof Error ? error.message : 'Unable to load registration desk students',
-          )
-        }
-      } finally {
-        if (isCurrent) setIsLoadingStudents(false)
-      }
-    }, 300)
-
-    return () => {
-      isCurrent = false
-      window.clearTimeout(timer)
-    }
-  }, [degreeFilterId, query, token])
 
   // Filter students based on header controls
   const filteredStudents = useMemo(() => {
@@ -235,7 +188,7 @@ export function RegistrationDeskPage({
       s.program || s.department,
       s.registrationNumber || s.id,
       s.name,
-      s.numberOfGuests || 0,
+      Math.min(Math.max(s.numberOfGuests || 0, 0), 1),
       formatSeatNumber(s.seatNumber || s.seat),
       s.tagIssued || 'No',
     ])
@@ -361,13 +314,8 @@ export function RegistrationDeskPage({
         <div className="table-header-bar">
           <div className="table-header-info">
             <span className="live-count-pill">
-              {isLoadingStudents ? 'Loading students…' : `${filteredStudents.length} Students Listed`}
+              {filteredStudents.length} Students Listed
             </span>
-            {studentLoadError && (
-              <span className="filter-active-indicator" title={studentLoadError}>
-                Live data unavailable · showing mock students
-              </span>
-            )}
             {(query ||
               (levelFilter && levelFilter !== 'All') ||
               (courseFilter && courseFilter !== 'All') ||
@@ -431,7 +379,7 @@ export function RegistrationDeskPage({
 
                     {/* 3. Registration Numer */}
                     <td>
-                      <span className="table-reg-num">{s.registrationNumber || s.id}</span>
+                      <RegistrationNumberButton value={s.registrationNumber || s.id} onClick={() => setSelectedStudent(s)} />
                     </td>
 
                     {/* 4. Name */}
@@ -441,7 +389,7 @@ export function RegistrationDeskPage({
 
                     {/* 5. No. Of gues */}
                     <td>
-                      <span className="table-guest-pill">{s.numberOfGuests || 0}</span>
+                      <span className="table-guest-pill">{Math.min(Math.max(s.numberOfGuests || 0, 0), 1)}</span>
                     </td>
 
                     {/* 6. Seat No. */}

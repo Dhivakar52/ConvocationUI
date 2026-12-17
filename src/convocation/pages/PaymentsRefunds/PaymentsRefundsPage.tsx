@@ -60,13 +60,13 @@ type RefundRecord = {
 }
 
 const initialPayments: PaymentRecord[] = [
-  { id: 'pay-1', txnId: 'TXN-2026-8841', studentId: 'RA2211003010198', studentName: 'Karthik Raman', department: 'Mechanical Engineering', amount: 2500, currency: 'INR', provider: 'SBI e-Pay', providerRef: 'SBI-9912048', status: 'Paid', paidAt: 'Today, 08:30 AM', avatar: 'KR', photoUrl: candidateScanImg },
-  { id: 'pay-2', txnId: 'TXN-2026-8842', studentId: 'RA2211003010123', studentName: 'Ananya Sharma', department: 'Computer Science', amount: 2500, currency: 'INR', provider: 'Razorpay', providerRef: 'pay_Nz82L10m', status: 'Paid', paidAt: 'Yesterday, 04:15 PM', avatar: 'AS' },
-  { id: 'pay-3', txnId: 'TXN-2026-8843', studentId: 'RA2211003010271', studentName: 'Priya Nair', department: 'Electronics & Communication', amount: 2500, currency: 'INR', provider: 'BillDesk', providerRef: 'BD-771920', status: 'Paid', paidAt: 'Oct 03, 11:45 AM', avatar: 'PN' },
-  { id: 'pay-4', txnId: 'TXN-2026-8844', studentId: 'RA2211003010345', studentName: 'Arjun Mehta', department: 'Civil Engineering', amount: 2500, currency: 'INR', provider: 'Razorpay', providerRef: 'pay_Kk4921Za', status: 'Pending', paidAt: 'Awaiting Bank Auth', avatar: 'AM' },
-  { id: 'pay-5', txnId: 'TXN-2026-8845', studentId: 'RA2211003010412', studentName: 'Diya Joseph', department: 'Biotechnology', amount: 2500, currency: 'INR', provider: 'HDFC PG', providerRef: 'HDFC-612984', status: 'Paid', paidAt: 'Oct 02, 02:10 PM', avatar: 'DJ' },
-  { id: 'pay-6', txnId: 'TXN-2026-8846', studentId: 'RA2211003010526', studentName: 'Rahul Verma', department: 'Information Technology', amount: 2500, currency: 'INR', provider: 'SBI e-Pay', providerRef: 'SBI-8819441', status: 'Paid', paidAt: 'Oct 01, 09:50 AM', avatar: 'RV', photoUrl: candidateScanImg },
-  { id: 'pay-7', txnId: 'TXN-2026-8847', studentId: 'RA2211003010619', studentName: 'Sanjay Krishnan', department: 'Computer Science', amount: 2500, currency: 'INR', provider: 'Razorpay', providerRef: 'pay_Mm8912Pq', status: 'Refunded', paidAt: 'Sep 29, 05:20 PM', avatar: 'SK' },
+  { id: 'pay-1', txnId: 'TXN-2026-8841', studentId: 'EA2211003010801', studentName: 'Karthik Raman', department: 'Mechanical Engineering', amount: 2500, currency: 'INR', provider: 'SBI e-Pay', providerRef: 'SBI-9912048', status: 'Paid', paidAt: 'Today, 08:30 AM', avatar: 'KR', photoUrl: candidateScanImg },
+  { id: 'pay-2', txnId: 'TXN-2026-8842', studentId: 'EA2211003010802', studentName: 'Ananya Sharma', department: 'Computer Science', amount: 2500, currency: 'INR', provider: 'Razorpay', providerRef: 'pay_Nz82L10m', status: 'Paid', paidAt: 'Yesterday, 04:15 PM', avatar: 'AS' },
+  { id: 'pay-3', txnId: 'TXN-2026-8843', studentId: 'EA2211003010803', studentName: 'Priya Nair', department: 'Electronics & Communication', amount: 2500, currency: 'INR', provider: 'BillDesk', providerRef: 'BD-771920', status: 'Paid', paidAt: 'Oct 03, 11:45 AM', avatar: 'PN' },
+  { id: 'pay-4', txnId: 'TXN-2026-8844', studentId: 'EA2211003010804', studentName: 'Arjun Mehta', department: 'Civil Engineering', amount: 2500, currency: 'INR', provider: 'Razorpay', providerRef: 'pay_Kk4921Za', status: 'Pending', paidAt: 'Awaiting Bank Auth', avatar: 'AM' },
+  { id: 'pay-5', txnId: 'TXN-2026-8845', studentId: 'EA2211003010805', studentName: 'Diya Joseph', department: 'Biotechnology', amount: 2500, currency: 'INR', provider: 'HDFC PG', providerRef: 'HDFC-612984', status: 'Paid', paidAt: 'Oct 02, 02:10 PM', avatar: 'DJ' },
+  { id: 'pay-6', txnId: 'TXN-2026-8846', studentId: 'EA2211003010806', studentName: 'Rahul Verma', department: 'Information Technology', amount: 2500, currency: 'INR', provider: 'SBI e-Pay', providerRef: 'SBI-8819441', status: 'Paid', paidAt: 'Oct 01, 09:50 AM', avatar: 'RV', photoUrl: candidateScanImg },
+  { id: 'pay-7', txnId: 'TXN-2026-8847', studentId: 'EA2211003010807', studentName: 'Sanjay Krishnan', department: 'Computer Science', amount: 2500, currency: 'INR', provider: 'Razorpay', providerRef: 'pay_Mm8912Pq', status: 'Refunded', paidAt: 'Sep 29, 05:20 PM', avatar: 'SK' },
 ]
 
 const initialPolicies: RefundPolicy[] = [
@@ -77,7 +77,7 @@ const initialPolicies: RefundPolicy[] = [
 ]
 
 const initialRefunds: RefundRecord[] = [
-  { id: 'rfd-1', refId: 'REF-2026-SK01', studentName: 'Sanjay Krishnan', studentId: 'RA2211003010619', amountPaid: 2500, refundAmount: 2000, policyName: 'Standard Convocation Cancellation (80%)', idempotencyKey: 'RFD-2026-SK-8812', reason: 'Graduand opted to receive degree in absentia', createdAt: 'Sep 30, 2026', status: 'COMPLETED' },
+  { id: 'rfd-1', refId: 'REF-2026-SK01', studentName: 'Sanjay Krishnan', studentId: 'EA2211003010807', amountPaid: 2500, refundAmount: 2000, policyName: 'Standard Convocation Cancellation (80%)', idempotencyKey: 'RFD-2026-SK-8812', reason: 'Graduand opted to receive degree in absentia', createdAt: 'Sep 30, 2026', status: 'COMPLETED' },
 ]
 
 export function PaymentsRefundsPage() {
@@ -192,7 +192,7 @@ export function PaymentsRefundsPage() {
         'S.No.',
         'Refund Ref',
         'Student Name',
-        'Registration Number',
+        'Registration Numer',
         'Original Fee',
         'Refund Disbursed',
         'Applied Policy',
@@ -238,7 +238,7 @@ export function PaymentsRefundsPage() {
         'S.No.',
         'Transaction ID',
         'Student Name',
-        'Registration Number',
+        'Registration Numer',
         'Department',
         'Amount',
         'Gateway Provider',

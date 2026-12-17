@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Search } from 'lucide-react'
-import { useSelector } from 'react-redux'
 import './App.css'
 import { Header, Sidebar } from './components/layout'
 import {
@@ -11,10 +10,13 @@ import {
   SeatListPage,
   StudentsPage,
   VerificationPage,
+  QueriesSupportPage,
+  RegistrationLinkPage,
+  AttendancePage,
+  BundleAssignmentPage,
 } from './pages'
 import type { Page } from './types'
 import { useConvocationFilterOptions } from './components/common'
-import type { RootState } from '../redux/store'
 
 export function App() {
   // Starting page defaults to 'Student List'
@@ -27,14 +29,13 @@ export function App() {
   const [courseFilter, setCourseFilter] = useState('All')
   const [durationFilter, setDurationFilter] = useState('All')
   const [statusFilter, setStatusFilter] = useState('All')
-  const { token } = useSelector((state: RootState) => state.authSlice)
   const {
     degrees,
     programs,
     loading: filterOptionsLoading,
     degreeError,
     programError,
-  } = useConvocationFilterOptions(token)
+  } = useConvocationFilterOptions()
   const selectedDegreeOption = degrees.find((degree) => degree.name === levelFilter)
   const selectedDegreeId =
     selectedDegreeOption && selectedDegreeOption.id > 0 ? selectedDegreeOption.id : null
@@ -174,6 +175,8 @@ export function App() {
             onNavigateToVerification={() => setPage('Verification')}
           />
         )}
+        {page === 'Attendance' && <AttendancePage />}
+        {page === 'Assign Bundle ID' && <BundleAssignmentPage />}
         {page === 'Gown Receive and return' && (
           <GownReceiveReturnPage
             query={query}
@@ -207,6 +210,8 @@ export function App() {
             onNavigateToVerification={() => setPage('Verification')}
           />
         )}
+        {page === 'Queries and Supports' && <QueriesSupportPage />}
+        {page === 'Registration Link' && <RegistrationLinkPage />}
         {page === 'Verification' && <VerificationPage />}
       </main>
     </div>

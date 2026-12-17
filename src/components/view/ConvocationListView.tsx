@@ -231,7 +231,10 @@ const ConvocationListView: React.FC<ConvocationListProps> = ({
         seat: conv?.seat_no ?? "-",
         campus: conv?.campus_name ?? "-",
         Attended: conv?.attendance_logs?.length > 0 ? "Yes" : "No",
-        guest_count: conv?.guest_count?.toString() ?? "-",
+        guest_count:
+          conv?.guest_count == null
+            ? "-"
+            : Math.min(Math.max(Number(conv.guest_count), 0), 1).toString(),
         bay_no: conv?.bay_no?.toString() ?? "-",
         program: conv?.program ?? "-",
         data: conv ?? "-",

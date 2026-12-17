@@ -17,6 +17,7 @@ import { students as initialStudents } from '../../data/mockData'
 import type { Student } from '../../types'
 import {
   ConvocationDetailDrawer,
+  RegistrationNumberButton,
   ConvocationTablePagination,
   QRScannerCamera,
   QRStudentApprovalCard,
@@ -37,12 +38,17 @@ interface RefreshmentsPageProps {
 
 const DEFAULT_PAGE_SIZE = 10
 
+const getGuestCount = (student: Student) =>
+  Math.min(Math.max(student.numberOfGuests ?? 0, 0), 1)
+
 const refreshmentFallbackStudents: Student[] = initialStudents.map((student, index) => ({
   ...student,
   refreshmentReceived:
     student.refreshmentToken === 'Yes' || index % 2 === 0 ? 'Yes' : 'No',
-  numberOfGuests:
-    student.numberOfGuests ?? (student.degreeMode === 'Online' ? 0 : (index % 3) + 1),
+  numberOfGuests: Math.min(
+    Math.max(student.numberOfGuests ?? (student.degreeMode === 'Online' ? 0 : 1), 0),
+    1,
+  ),
 }))
 
 export function RefreshmentsPage({
@@ -143,7 +149,7 @@ export function RefreshmentsPage({
       prev.map((s) => {
         if (s.id === id) {
           const next = s.refreshmentReceived === 'Yes' ? 'No' : 'Yes'
-          const tokenCount = (s.numberOfGuests || 0) + 1
+          const tokenCount = getGuestCount(s) + 1
           setNotification(
             next === 'Yes'
               ? `Issued ${tokenCount} refreshment tokens for ${s.name} (${s.registrationNumber || s.id})`
@@ -164,7 +170,7 @@ export function RefreshmentsPage({
     setStudents((prev) =>
       prev.map((s) => {
         if (s.id !== id) return s
-        const tokenCount = (s.numberOfGuests || 0) + 1
+        const tokenCount = getGuestCount(s) + 1
         setNotification(`${tokenCount} refreshment tokens issued successfully to ${s.name}.`)
         return { ...s, refreshmentReceived: 'Yes', refreshmentToken: 'Yes' }
       })
@@ -184,7 +190,7 @@ export function RefreshmentsPage({
     ]
 
     const rows = filteredStudents.map((s, idx) => {
-      const guestCount = s.numberOfGuests ?? 0
+      const guestCount = getGuestCount(s)
       const totalTokens = guestCount + 1
       return [
         idx + 1,
@@ -192,7 +198,7 @@ export function RefreshmentsPage({
         s.program || s.department,
         s.registrationNumber || s.id,
         s.name,
-        `${guestCount} Guests (${totalTokens} Tokens)`,
+        `${guestCount} ${guestCount === 1 ? 'Guest' : 'Guests'} (${totalTokens} Tokens)`,
         s.refreshmentReceived || 'No',
       ]
     })
@@ -209,14 +215,14 @@ export function RefreshmentsPage({
   // Key KPI Metrics
   const totalInPerson = refreshmentFallbackStudents.filter((s) => s.degreeMode === 'In-Person').length
   const totalTokensAllocated = refreshmentFallbackStudents.reduce(
-    (acc, s) => acc + (s.degreeMode === 'In-Person' ? (s.numberOfGuests || 0) + 1 : 0),
+    (acc, s) => acc + (s.degreeMode === 'In-Person' ? getGuestCount(s) + 1 : 0),
     0
   )
   const tokensDistributedCount = refreshmentFallbackStudents.filter(
     (s) => s.refreshmentReceived === 'Yes',
   ).length
   const totalTokensDistributed = refreshmentFallbackStudents.reduce(
-    (acc, s) => acc + (s.refreshmentReceived === 'Yes' ? (s.numberOfGuests || 0) + 1 : 0),
+    (acc, s) => acc + (s.refreshmentReceived === 'Yes' ? getGuestCount(s) + 1 : 0),
     0
   )
 
@@ -368,7 +374,7 @@ export function RefreshmentsPage({
             <tbody>
               {paginatedStudents.map((s, idx) => {
                 const isTokenDone = s.refreshmentReceived === 'Yes'
-                const guestCount = s.numberOfGuests ?? 0
+                const guestCount = getGuestCount(s)
                 const totalTokens = guestCount + 1
 
                 return (
@@ -392,7 +398,7 @@ export function RefreshmentsPage({
 
                     {/* 3. Registration Numer */}
                     <td>
-                      <span className="table-reg-num">{s.registrationNumber || s.id}</span>
+                      <RegistrationNumberButton value={s.registrationNumber || s.id} onClick={() => setSelectedStudent(s)} />
                     </td>
 
                     {/* 4. Name */}
@@ -403,7 +409,7 @@ export function RefreshmentsPage({
                     {/* 5. No. Of guest & Token */}
                     <td>
                       <span className="table-guest-pill">
-                        {guestCount} Guests ({totalTokens} Tokens)
+                        {guestCount} {guestCount === 1 ? 'Guest' : 'Guests'} ({totalTokens} Tokens)
                       </span>
                     </td>
 

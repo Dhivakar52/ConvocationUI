@@ -121,7 +121,7 @@ export function ConvocationTablePagination({
             onChange={(event) => onPageSizeChange(Number(event.target.value))}
             aria-label="Rows per page"
           >
-            {[5, 10, 20, 50].map((size) => (
+            {[10, 20, 50].map((size) => (
               <option value={size} key={size}>
                 {size} / page
               </option>

@@ -38,7 +38,7 @@ type TagLedgerEntry = {
 const initialTagLedger: TagLedgerEntry[] = [
   {
     id: 'tag-log-1',
-    studentId: 'RA2211003010198',
+    studentId: 'EA2211003010801',
     studentName: 'Karthik Raman',
     department: 'Mechanical Engineering',
     tagNumber: 'TAG-2026-0198',
@@ -50,7 +50,7 @@ const initialTagLedger: TagLedgerEntry[] = [
   },
   {
     id: 'tag-log-2',
-    studentId: 'RA2211003010123',
+    studentId: 'EA2211003010802',
     studentName: 'Ananya Sharma',
     department: 'Computer Science',
     tagNumber: 'TAG-2026-0123',
@@ -62,7 +62,7 @@ const initialTagLedger: TagLedgerEntry[] = [
   },
   {
     id: 'tag-log-3',
-    studentId: 'RA2211003010526',
+    studentId: 'EA2211003010803',
     studentName: 'Rahul Verma',
     department: 'Information Technology',
     tagNumber: 'TAG-2026-0526',
@@ -80,7 +80,7 @@ export function TagIssuancePage() {
   const [ledger, setLedger] = useState<TagLedgerEntry[]>(initialTagLedger)
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<'ALL' | 'READY' | 'ISSUED' | 'PENDING' | 'INELIGIBLE'>('ALL')
-  const [stationStudentId, setStationStudentId] = useState<string>('RA2211003010198')
+  const [stationStudentId, setStationStudentId] = useState<string>('EA2211003010801')
   const [badgeModalStudent, setBadgeModalStudent] = useState<Student | null>(null)
   const [prereqModalStudent, setPrereqModalStudent] = useState<Student | null>(null)
   const [notice, setNotice] = useState<{ message: string; type: 'success' | 'info' | 'warning' } | null>(null)
@@ -174,7 +174,7 @@ export function TagIssuancePage() {
         'S.No.',
         'Tag Serial',
         'Student Name',
-        'Registration Number',
+        'Registration Numer',
         'Department',
         'RFID UID',
         'Seat Allocation',
@@ -198,7 +198,7 @@ export function TagIssuancePage() {
     } else {
       const headers = [
         'S.No.',
-        'Registration Number',
+        'Registration Numer',
         'Student Name',
         'Department',
         'Biometric Verification',

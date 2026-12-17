@@ -4,8 +4,6 @@ import { Drawer, Modal } from "antd";
 import {
   Check,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Clock3,
   Mail,
   MoreHorizontal,
@@ -14,6 +12,11 @@ import {
   Users,
   X,
 } from "lucide-react";
+import {
+  ConvocationTablePagination,
+  useConvocationPagination,
+} from "../convocation/components/common";
+import "../convocation/App.css";
 
 type InvitationStatus = "Delivered" | "Pending" | "Rejected" | "Not Sent";
 type InviteTarget = "selected" | "filtered" | "entire";
@@ -35,16 +38,16 @@ type InvitationStudent = {
 };
 
 const initialStudents: InvitationStudent[] = [
-  { id: "CS2021001", name: "Aarav Sharma", department: "B.Pharm", programme: "B.Pharm. - Pharmacy (UG-FT-AC)", graduationYear: "2026", email: "aarav.sharma@srmist.edu.in", invitationStatus: "Not Sent", lastSent: "-", guestName: "Rajesh Sharma", guestRelationship: "Father", guestMobile: "+91 98765 43210", guestCount: 1 },
-  { id: "CS2021002", name: "Diya Patel", department: "M.Pharm", programme: "M.Pharm", graduationYear: "2026", email: "diya.patel@srmist.edu.in", invitationStatus: "Not Sent", lastSent: "-", guestName: "Meena Patel", guestRelationship: "Mother", guestMobile: "+91 98765 43211", guestCount: 2 },
-  { id: "EC2021003", name: "Rahul Menon", department: "B.Pharm", programme: "B.Pharm. - Pharmacy (UG-FT-AC)", graduationYear: "2026", email: "rahul.menon@srmist.edu.in", invitationStatus: "Not Sent", lastSent: "-", guestName: "Suresh Menon", guestRelationship: "Father", guestMobile: "+91 98765 43212", guestCount: 1 },
-  { id: "CS2021004", name: "Sneha Iyer", department: "M.Pharm", programme: "M.Pharm", graduationYear: "2026", email: "sneha.iyer@srmist.edu.in", invitationStatus: "Not Sent", lastSent: "-", guestName: "Lakshmi Iyer", guestRelationship: "Mother", guestMobile: "+91 98765 43213", guestCount: 1 },
-  { id: "ME2021005", name: "Vikram Reddy", department: "B.Pharm", programme: "B.Pharm. - Pharmacy (UG-FT-AC)", graduationYear: "2026", email: "vikram.reddy@srmist.edu.in", invitationStatus: "Not Sent", lastSent: "-", guestName: "Mohan Reddy", guestRelationship: "Father", guestMobile: "+91 98765 43214", guestCount: 2 },
-  { id: "CS2021006", name: "Priya Nair", department: "M.Pharm", programme: "M.Pharm", graduationYear: "2026", email: "priya.nair@srmist.edu.in", invitationStatus: "Not Sent", lastSent: "-", guestName: "Geetha Nair", guestRelationship: "Mother", guestMobile: "+91 98765 43215", guestCount: 1 },
-  { id: "EE2021007", name: "Aditya Singh", department: "B.Pharm", programme: "B.Pharm. - Pharmacy (UG-FT-AC)", graduationYear: "2026", email: "aditya.singh@srmist.edu.in", invitationStatus: "Not Sent", lastSent: "-", guestName: "Rakesh Singh", guestRelationship: "Father", guestMobile: "+91 98765 43216", guestCount: 1 },
-  { id: "CS2021008", name: "Neha Reddy", department: "M.Pharm", programme: "M.Pharm", graduationYear: "2026", email: "neha.reddy@srmist.edu.in", invitationStatus: "Not Sent", lastSent: "-", guestName: "Sunitha Reddy", guestRelationship: "Mother", guestMobile: "+91 98765 43217", guestCount: 2 },
-  { id: "IT2021009", name: "Karan Verma", department: "B.Pharm", programme: "B.Pharm. - Pharmacy (UG-FT-AC)", graduationYear: "2026", email: "karan.verma@srmist.edu.in", invitationStatus: "Not Sent", lastSent: "-", guestName: "Anil Verma", guestRelationship: "Father", guestMobile: "+91 98765 43218", guestCount: 1 },
-  { id: "CS2021010", name: "Ananya Gupta", department: "M.Pharm", programme: "M.Pharm", graduationYear: "2026", email: "ananya.gupta@srmist.edu.in", invitationStatus: "Not Sent", lastSent: "-", guestName: "Kavitha Gupta", guestRelationship: "Mother", guestMobile: "+91 98765 43219", guestCount: 1 },
+  { id: "EA2211003010801", name: "Aarav Menon", department: "MBA", programme: "Master of Business Administration", graduationYear: "2026", email: "aarav.menon@srmist.edu.in", invitationStatus: "Delivered", lastSent: "02 Jun 2026, 10:15 AM", guestName: "Menon K.", guestRelationship: "Father", guestMobile: "+91 90030 88921", guestCount: 1 },
+  { id: "EA2211003010802", name: "Priyanka Nair", department: "MCA", programme: "Master of Computer Applications", graduationYear: "2026", email: "priyanka.nair@srmist.edu.in", invitationStatus: "Delivered", lastSent: "02 Jun 2026, 11:05 AM", guestName: "Sunita Nair", guestRelationship: "Mother", guestMobile: "+91 90030 11234", guestCount: 1 },
+  { id: "EA2211003010803", name: "Rohan Krishnan", department: "M.Com", programme: "Master of Commerce", graduationYear: "2026", email: "rohan.krishnan@srmist.edu.in", invitationStatus: "Pending", lastSent: "-", guestName: "K. Unnikrishnan", guestRelationship: "Father", guestMobile: "+91 90030 44556", guestCount: 1 },
+  { id: "EA2211003010804", name: "Ananya Iyer", department: "BCA", programme: "Bachelor of Computer Applications", graduationYear: "2026", email: "ananya.iyer@srmist.edu.in", invitationStatus: "Not Sent", lastSent: "-", guestName: "Lakshmi Iyer", guestRelationship: "Mother", guestMobile: "+91 90030 10804", guestCount: 1 },
+  { id: "EA2211003010805", name: "Karthik Raman", department: "BBA", programme: "Bachelor of Business Administration", graduationYear: "2026", email: "karthik.raman@srmist.edu.in", invitationStatus: "Not Sent", lastSent: "-", guestName: "Raman K.", guestRelationship: "Father", guestMobile: "+91 90030 10805", guestCount: 1 },
+  { id: "EA2211003010806", name: "Meera Iyer", department: "MBA", programme: "Master of Business Administration", graduationYear: "2026", email: "meera.iyer@srmist.edu.in", invitationStatus: "Not Sent", lastSent: "-", guestName: "Geetha Iyer", guestRelationship: "Mother", guestMobile: "+91 90030 10806", guestCount: 1 },
+  { id: "EA2211003010807", name: "Sanjay Krishnan", department: "MCA", programme: "Master of Computer Applications", graduationYear: "2026", email: "sanjay.krishnan@srmist.edu.in", invitationStatus: "Rejected", lastSent: "01 Jun 2026, 04:20 PM", rejectReason: "Mailbox unavailable", guestName: "Krishnan S.", guestRelationship: "Father", guestMobile: "+91 90030 10807", guestCount: 1 },
+  { id: "EA2211003010808", name: "Diya Joseph", department: "M.Com", programme: "Master of Commerce", graduationYear: "2026", email: "diya.joseph@srmist.edu.in", invitationStatus: "Not Sent", lastSent: "-", guestName: "Mary Joseph", guestRelationship: "Mother", guestMobile: "+91 90030 10808", guestCount: 1 },
+  { id: "EA2211003010809", name: "Rahul Verma", department: "BCA", programme: "Bachelor of Computer Applications", graduationYear: "2026", email: "rahul.verma@srmist.edu.in", invitationStatus: "Not Sent", lastSent: "-", guestName: "Anil Verma", guestRelationship: "Father", guestMobile: "+91 90030 10809", guestCount: 1 },
+  { id: "EA2211003010810", name: "Nithya Rao", department: "BBA", programme: "Bachelor of Business Administration", graduationYear: "2026", email: "nithya.rao@srmist.edu.in", invitationStatus: "Not Sent", lastSent: "-", guestName: "Suma Rao", guestRelationship: "Mother", guestMobile: "+91 90030 10810", guestCount: 1 },
 ];
 
 const statusClass: Record<InvitationStatus, string> = {
@@ -63,9 +66,9 @@ const emptyFilters = {
 const getPersonalEmail = (email: string) =>
   email.replace("@srmist.edu.in", "@gmail.com");
 
-const TOTAL_STUDENTS = 5300;
-const INITIAL_INVITATIONS_SENT = 3689;
-const INITIAL_FAILED_INVITATIONS = 30;
+const TOTAL_STUDENTS = initialStudents.length;
+const INITIAL_INVITATIONS_SENT = 0;
+const INITIAL_FAILED_INVITATIONS = 0;
 
 const ConvocationInviteScreen = () => {
   const [searchParams] = useSearchParams();
@@ -126,6 +129,14 @@ const ConvocationInviteScreen = () => {
           getPersonalEmail(student.email).toLowerCase().includes(query)),
     );
   }, [appliedFilters, headerSearch, students]);
+  const paginationKey = JSON.stringify([headerSearch, appliedFilters]);
+  const {
+    currentPage,
+    pageSize,
+    paginatedItems: paginatedStudents,
+    setCurrentPage,
+    setPageSize,
+  } = useConvocationPagination(filteredStudents, 10, paginationKey);
   const invitationSummary = useMemo(() => {
     const newlySent = students.filter(
       (student) => student.invitationStatus === "Delivered",
@@ -144,18 +155,18 @@ const ConvocationInviteScreen = () => {
   }, [students]);
 
   const allVisibleSelected =
-    filteredStudents.length > 0 &&
-    filteredStudents.every((student) => selectedIds.includes(student.id));
+    paginatedStudents.length > 0 &&
+    paginatedStudents.every((student) => selectedIds.includes(student.id));
   const toggleAll = () =>
     setSelectedIds(
       allVisibleSelected
         ? selectedIds.filter(
-            (id) => !filteredStudents.some((student) => student.id === id),
+            (id) => !paginatedStudents.some((student) => student.id === id),
           )
         : [
             ...new Set([
               ...selectedIds,
-              ...filteredStudents.map((student) => student.id),
+              ...paginatedStudents.map((student) => student.id),
             ]),
           ],
     );
@@ -251,14 +262,14 @@ const ConvocationInviteScreen = () => {
     : [];
 
   return (
-    <div className="min-h-full bg-[#F5F7FB] p-2 sm:p-3">
-      <div className="space-y-3">
-        <section>
+    <div className="app-shell convocation-invite-page !block min-h-full bg-[#F5F7FB] px-0 py-6 lg:py-[38px]">
+      <div>
+        <section className="welcome">
           <div>
-            <h1 className="text-[16px] font-semibold text-[#111827]">
+            <h2>
               Convocation – Student Invitations
-            </h1>
-            <p className="mt-0.5 text-[11px] text-[#697386]">
+            </h2>
+            <p>
               Manage students and send convocation invitations
             </p>
           </div>
@@ -273,27 +284,33 @@ const ConvocationInviteScreen = () => {
           </div>
         )}
 
-        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <section className="student-metrics-single-row">
           {[
             {
               value: invitationSummary.total.toLocaleString(),
               label: "Total Students",
+              detail: "Total Cohort",
               icon: <Users size={22} />,
-              tone: "bg-[#E5F0FF] text-[#1465D8]",
+              iconTone: "available",
+              cardTone: "blue-card",
               badge: "",
             },
             {
               value: invitationSummary.sent.toLocaleString(),
               label: "Invitations Sent",
+              detail: "Successfully delivered",
               icon: <Mail size={22} />,
-              tone: "bg-[#DFF8ED] text-[#00956B]",
+              iconTone: "allocated",
+              cardTone: "blue-card",
               badge: invitationSummary.percentage(invitationSummary.sent),
             },
             {
               value: invitationSummary.notSending.toLocaleString(),
               label: "Invitations Not Sending",
+              detail: "Awaiting invitation",
               icon: <Clock3 size={22} />,
-              tone: "bg-[#FFF0D8] text-[#F07800]",
+              iconTone: "warning-box",
+              cardTone: "peach-card",
               badge: invitationSummary.percentage(
                 invitationSummary.notSending,
               ),
@@ -301,40 +318,35 @@ const ConvocationInviteScreen = () => {
             {
               value: invitationSummary.failed.toLocaleString(),
               label: "Failed Invitations",
+              detail: "Delivery failed",
               icon: <TriangleAlert size={22} />,
-              tone: "bg-[#FFE4E4] text-[#DA3030]",
+              iconTone: "invite-failed",
+              cardTone: "peach-card",
               badge: invitationSummary.percentage(invitationSummary.failed),
             },
           ].map((item) => (
-            <div
+            <article
               key={item.label}
-              className="flex min-h-[82px] items-center gap-3 rounded-[9px] border border-[#DEE4EE] bg-white px-4 shadow-sm"
+              className={`student-metric-card single-row ${item.cardTone}`}
             >
-              <span
-                className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${item.tone}`}
-              >
+              <span className={`metric-icon ${item.iconTone}`}>
                 {item.icon}
               </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-[16px] font-semibold leading-none text-[#111827]">
-                  {item.value}
-                </p>
-                <p className="mt-2 truncate text-[11px] font-medium text-[#4B5870]">
-                  {item.label}
-                </p>
-              </div>
+              <p>
+                <small title={item.label}>{item.label}</small>
+                <strong>{item.value}</strong>
+                <em>{item.detail}</em>
+              </p>
               {item.badge && (
-                <span
-                  className={`rounded-[5px] px-2 py-1 text-[10px] font-semibold ${item.tone}`}
-                >
+                <span className="invite-percentage-badge">
                   {item.badge}
                 </span>
               )}
-            </div>
+            </article>
           ))}
         </section>
 
-        <section className="relative flex flex-col gap-3 rounded-[9px] border border-[#DEE4EE] bg-white p-3 shadow-sm md:flex-row md:items-center md:justify-between">
+        <section className="panel invite-selection-bar relative flex flex-col gap-3 p-3 md:flex-row md:items-center md:justify-between">
           <div className="flex flex-wrap items-center gap-3 text-[11px]">
             <label className="flex items-center gap-2 font-semibold text-[#334155]"><input type="checkbox" checked={allVisibleSelected} onChange={toggleAll} className="h-4 w-4 accent-[#1465D8]" />Select all on this page ({filteredStudents.length})</label>
             <button onClick={() => setSelectedIds(filteredStudents.map((student) => student.id))} className="font-medium text-[#1465D8] underline">Select all {filteredStudents.length} filtered students</button>
@@ -393,21 +405,21 @@ const ConvocationInviteScreen = () => {
           </div>
         </section>
 
-        <section className="overflow-hidden rounded-[9px] border border-[#DEE4EE] bg-white shadow-sm">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[1080px] border-collapse text-left text-[9px]">
-              <thead className="bg-[#F6F8FB] text-[8px] font-semibold text-[#4B5870]">
+        <section className="panel table-panel invite-table-panel overflow-hidden">
+          <div className="table-scroll overflow-x-auto">
+            <table className="convocation-invite-table w-full min-w-[1080px] border-collapse text-left">
+              <thead>
                 <tr>
                   <th className="w-10 px-3 py-3"><input type="checkbox" checked={allVisibleSelected} onChange={toggleAll} className="h-4 w-4 accent-[#1465D8]" /></th>
                   {["Register No.", "Student Name", "Programme", "Email Address", "Personal Email ID", "Invitation Status", "Last Sent", "Actions"].map((heading) => <th key={heading} className="whitespace-nowrap px-3 py-3">{heading}</th>)}
                 </tr>
               </thead>
               <tbody>
-                {filteredStudents.map((student) => (
+                {paginatedStudents.map((student) => (
                   <tr key={student.id} className="border-t border-[#E5EAF1] text-[#334155] hover:bg-[#FAFBFD]">
                     <td className="px-3 py-2"><input type="checkbox" checked={selectedIds.includes(student.id)} onChange={() => toggleStudent(student.id)} className="h-4 w-4 accent-[#1465D8]" /></td>
-                    <td className="whitespace-nowrap px-3 py-2 font-medium">{student.id}</td><td className="whitespace-nowrap px-3 py-2">{student.name}</td><td className="px-3 py-2">{student.programme}</td><td className="px-3 py-2">{student.email}</td><td className="px-3 py-2">{getPersonalEmail(student.email)}</td>
-                    <td className="px-3 py-2"><span className={`rounded-[5px] px-2 py-1 font-medium ${statusClass[student.invitationStatus]}`}>{student.invitationStatus}</span></td>
+                    <td className="whitespace-nowrap px-3 py-2 font-medium"><button type="button" onClick={() => setSelectedStudent(student)} className="border-0 border-b border-transparent bg-transparent p-0 font-mono font-semibold text-[#1769E8] hover:border-[#1769E8]">{student.id}</button></td><td className="whitespace-nowrap px-3 py-2">{student.name}</td><td className="px-3 py-2">{student.programme}</td><td className="px-3 py-2">{student.email}</td><td className="px-3 py-2">{getPersonalEmail(student.email)}</td>
+                    <td className="px-3 py-2"><span className={`invite-status-badge rounded-[5px] px-2 py-1 font-medium ${statusClass[student.invitationStatus]}`}>{student.invitationStatus}</span></td>
                     <td className="whitespace-nowrap px-3 py-2">{student.lastSent}</td>
                     <td className="px-3 py-2"><button onClick={() => setSelectedStudent(student)} className="grid h-7 w-8 place-items-center rounded-[5px] border border-[#CCD3E1]"><MoreHorizontal size={17} /></button></td>
                   </tr>
@@ -415,10 +427,13 @@ const ConvocationInviteScreen = () => {
               </tbody>
             </table>
           </div>
-          <div className="flex flex-col gap-2 border-t border-[#E5EAF1] px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[10px] text-[#697386]">Showing 1 - {filteredStudents.length} of 1,250 students</p>
-            <div className="flex items-center gap-1"><button className="grid h-8 w-8 place-items-center rounded-[5px] border border-[#CCD3E1]"><ChevronLeft size={14} /></button>{[1, 2, 3, 4, 5].map((page) => <button key={page} className={`h-8 min-w-8 rounded-[5px] border text-[11px] ${page === 1 ? "border-[#1465D8] bg-[#1465D8] text-white" : "border-[#CCD3E1] bg-white"}`}>{page}</button>)}<span className="px-1">...</span><button className="h-8 min-w-9 rounded-[5px] border border-[#CCD3E1]">125</button><button className="grid h-8 w-8 place-items-center rounded-[5px] border border-[#CCD3E1]"><ChevronRight size={14} /></button></div>
-          </div>
+          <ConvocationTablePagination
+            currentPage={currentPage}
+            totalItems={filteredStudents.length}
+            pageSize={pageSize}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={setPageSize}
+          />
         </section>
       </div>
 

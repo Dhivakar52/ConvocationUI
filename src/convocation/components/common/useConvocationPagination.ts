@@ -11,9 +11,10 @@ export function useConvocationPagination<T>(
   initialPageSize: number,
   resetKey: string,
 ) {
+  const safeInitialPageSize = Math.max(10, initialPageSize)
   const [state, setState] = useState<PaginationState>({
     page: 1,
-    pageSize: initialPageSize,
+    pageSize: safeInitialPageSize,
     resetKey,
   })
   const pageSize = state.pageSize
@@ -33,7 +34,7 @@ export function useConvocationPagination<T>(
 
   const setPageSize = useCallback(
     (nextPageSize: number) =>
-      setState({ page: 1, pageSize: nextPageSize, resetKey }),
+      setState({ page: 1, pageSize: Math.max(10, nextPageSize), resetKey }),
     [resetKey],
   )
 

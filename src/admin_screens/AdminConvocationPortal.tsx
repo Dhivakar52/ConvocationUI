@@ -9,6 +9,10 @@ import {
   SeatListPage,
   StudentsPage,
   VerificationPage,
+  QueriesSupportPage,
+  RegistrationLinkPage,
+  AttendancePage,
+  BundleAssignmentPage,
 } from "../convocation/pages";
 import type { Page } from "../convocation/types";
 import ConvacationScreen from "../screens/ConvacationScreen";
@@ -37,9 +41,13 @@ export function AdminConvocationPortal({ defaultPage }: { defaultPage?: Convocat
     const path = location.pathname.toLowerCase();
     if (path.includes("/convocation/seats")) return "Seat List";
     if (path.includes("/convocation/registration-desk")) return "Registration Desk";
+    if (path.includes("/convocation/attendance")) return "Attendance";
+    if (path.includes("/convocation/assign-bundle")) return "Assign Bundle ID";
     if (path.includes("/convocation/gown")) return "Gown Receive and return";
     if (path.includes("/convocation/refreshments")) return "Refreshments";
     if (path.includes("/convocation/certificates")) return "Certificate Bundle";
+    if (path.includes("/convocation/queries") || path.includes("/convocation/support")) return "Queries and Supports";
+    if (path.includes("/convocation/registration-link")) return "Registration Link";
     if (path.includes("/convocation/verification")) return "Verification";
     if (path.includes("/convocation/legacy")) return "Legacy";
     return "Student List";
@@ -82,6 +90,8 @@ export function AdminConvocationPortal({ defaultPage }: { defaultPage?: Convocat
                 onNavigateToVerification={() => navigate("/admin/dashboard/convocation/verification")}
               />
             )}
+            {activeTab === "Attendance" && <AttendancePage />}
+            {activeTab === "Assign Bundle ID" && <BundleAssignmentPage />}
             {activeTab === "Gown Receive and return" && (
               <GownReceiveReturnPage
                 query={query}
@@ -115,6 +125,8 @@ export function AdminConvocationPortal({ defaultPage }: { defaultPage?: Convocat
                 onNavigateToVerification={() => navigate("/admin/dashboard/convocation/verification")}
               />
             )}
+            {activeTab === "Queries and Supports" && <QueriesSupportPage />}
+            {activeTab === "Registration Link" && <RegistrationLinkPage />}
             {activeTab === "Verification" && <VerificationPage />}
             {activeTab === "Legacy" && (
               <div className="p-3">

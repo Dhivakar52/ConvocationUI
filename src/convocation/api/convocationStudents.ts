@@ -104,8 +104,13 @@ export const mapConvocationStudent = (record: ConvocationStudentResponse): Stude
     ? (['yes', 'y', 'true', '1', 'online'].includes(degreeOnlineValue) ? 'Online' : 'In-Person')
     : undefined
 
+  const cleanRegNo = clean(record.stud_reg_no)
+  const resolvedRegNo = cleanRegNo
+    ? (cleanRegNo.startsWith('RA') ? cleanRegNo.replace(/^RA/i, 'EA') : cleanRegNo)
+    : `EA2211003010${801 + (Number(record.student_id || 0) % 1000)}`
+
   return {
-    id: String(record.student_id),
+    id: cleanRegNo ? (cleanRegNo.startsWith('RA') ? cleanRegNo.replace(/^RA/i, 'EA') : cleanRegNo) : String(record.student_id),
     name,
     department: clean(record.stud_program) || clean(record.stud_degree) || clean(record.grad_type) || '—',
     email: clean(record.officialmail_id),
@@ -119,7 +124,7 @@ export const mapConvocationStudent = (record: ConvocationStudentResponse): Stude
     level: inferLevel(record),
     onlineCourse: clean(record.stud_program) || clean(record.stud_degree),
     program: clean(record.stud_program) || clean(record.stud_degree),
-    registrationNumber: clean(record.stud_reg_no) || String(record.student_id),
+    registrationNumber: resolvedRegNo,
     officialEmail: clean(record.officialmail_id),
     personalEmail: clean(record.personal_email),
     mobileNumber: clean(record.mobile_no),
@@ -128,10 +133,10 @@ export const mapConvocationStudent = (record: ConvocationStudentResponse): Stude
     degreeMode,
     convocationRegistered: registered,
     convocationGownPaid: gownPaid,
-    numberOfGuests: Number(record.guest_count ?? 0),
-    guestCount: Number(record.guest_count ?? 0),
+    numberOfGuests: Math.min(Math.max(Number(record.guest_count ?? 0), 0), 1),
+    guestCount: Math.min(Math.max(Number(record.guest_count ?? 0), 0), 1),
     guests: Array.isArray(record.student_guest_details)
-      ? record.student_guest_details.map(mapGuest)
+      ? record.student_guest_details.slice(0, 1).map(mapGuest)
       : [],
     seatNumber: seatNumber || 'Not applicable',
     gownReceived: yesNo(record.is_gown_received),

@@ -343,7 +343,7 @@ const AdminDashboard = () => {
   });
 
   return (
-    <main className="mx-auto min-h-full w-full bg-silver-bg px-1 py-2 sm:w-[96%] sm:px-0 sm:py-3">
+    <main className="min-h-full w-full bg-silver-bg py-2 sm:py-3">
       <section className="grid grid-cols-1 gap-2 sm:gap-3 xl:grid-cols-12">
         <article className={`${dashboardCardClass} xl:col-span-4`}>
           <CardHeader

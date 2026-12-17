@@ -198,7 +198,7 @@ export function VenuesPage() {
     if (!selectedSeatId) return null
     const studentName = allocatedSeatsMap[selectedSeatId]
     if (!studentName) return null
-    return students.find(s => s.name === studentName) || { name: studentName, id: 'RA2211003010198', department: 'Assigned Student', avatar: 'ST' }
+    return students.find(s => s.name === studentName) || { name: studentName, id: 'EA2211003010801', department: 'Assigned Student', avatar: 'ST' }
   }, [selectedSeatId, allocatedSeatsMap])
 
   const handleExportCSV = () => {

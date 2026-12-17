@@ -13,7 +13,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react'
-import { Badge, ConvocationDetailDrawer } from '../../components/common'
+import { Badge, ConvocationDetailDrawer, RegistrationNumberButton } from '../../components/common'
 import { students } from '../../data/mockData'
 import type { Student } from '../../types'
 import { exportToCSV } from '../../utils'
@@ -21,7 +21,7 @@ import candidateScanImg from '../../assets/candidate-scan.png'
 
 export function VerificationPage() {
   const [candidates, setCandidates] = useState<Student[]>(students)
-  const [selectedId, setSelectedId] = useState<string>('RA2211003010198')
+  const [selectedId, setSelectedId] = useState<string>('EA2211003010801')
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null)
   const [cameraActive, setCameraActive] = useState<boolean>(false)
   const [isScanning, setIsScanning] = useState<boolean>(false)
@@ -168,7 +168,7 @@ export function VerificationPage() {
   const handleExportCSV = () => {
     const headers = [
       'S.No.',
-      'Registration Number',
+      'Registration Numer',
       'Candidate Name',
       'Department',
       'Fee Payment',
@@ -373,7 +373,7 @@ export function VerificationPage() {
                 </div>
                 <div className="student-caption">
                   <strong>{activeStudent.name}</strong>
-                  <small>{activeStudent.id}</small>
+                  <RegistrationNumberButton value={activeStudent.registrationNumber || activeStudent.id} onClick={() => setSelectedStudent(activeStudent)} />
                   <button
                     type="button"
                     onClick={() => setSelectedStudent(activeStudent)}
