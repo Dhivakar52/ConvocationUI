@@ -35,6 +35,12 @@ const authSlice = createSlice({
   initialState,
   reducers: {
     resetUser: () => initialState,
+    // Prototype accounts never receive a token for CampusTrust's protected routes.
+    startStaffDemo: (_, { payload }: PayloadAction<string>) => ({
+      ...initialState,
+      userType: "faculty" as const,
+      staffDemoId: payload,
+    }),
     setUser: (state, action: PayloadAction<INITIAL_STATE>) => {
       return { ...state, ...action.payload };
     },
@@ -67,6 +73,7 @@ const authSlice = createSlice({
 
 export const {
   resetUser,
+  startStaffDemo,
   setUser,
   setUserDetails,
   setEnrolmentStatus,

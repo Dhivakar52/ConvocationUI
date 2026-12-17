@@ -7,7 +7,7 @@ import type { RootState } from "../../redux/store";
 // import { v1 as uuidv1 } from "uuid";
 import { ApiClient, redirect_url } from "../../utils/api";
 import { useEffect, useState } from "react";
-import { resetUser, setImage } from "../../redux/userSlice";
+import { resetUser, setEnrolmentStatus, setImage } from "../../redux/userSlice";
 import no_pic from "../../assets/images/no_pic.png";
 
 type ExchangeCodeResponse = {
@@ -349,8 +349,8 @@ const SuccessView = () => {
   };
 
   const createQr = () => {
-    if (authSlice.usertype?.toLowerCase() === "faculty") {
-      navigate("/faculty/dashboard");
+    if (authSlice.userType === "faculty") {
+      navigate("/staff/instructions", { replace: true });
       return;
     }
 
@@ -418,6 +418,7 @@ const SuccessView = () => {
           authSlice.token,
         );
         console.log(acs_res, "<--acs  student-->");
+        if (responseCode === 201) dispatch(setEnrolmentStatus(2));
       } else if (photoSavedStatus !== undefined) {
         setErrorMessage("Photo received, but it was not saved successfully.");
         setHasError(true);
@@ -447,7 +448,7 @@ const SuccessView = () => {
 
   useEffect(() => {
     if (code) {
-      if (authSlice?.usertype?.toLowerCase() === "faculty") {
+      if (authSlice.userType === "faculty") {
         onPageInit_faculty();
       } else {
         onPageInit();
@@ -541,8 +542,8 @@ const SuccessView = () => {
             className={`${Styles.btn} w-full sm:w-auto`}
             disabled={loading}
             title={
-              authSlice.usertype?.toLowerCase() === "faculty"
-                ? "Go to Dashboard"
+              authSlice.userType === "faculty"
+                ? "Go to Staff Desk"
                 : "Issue Credential"
             }
             onClick={createQr}

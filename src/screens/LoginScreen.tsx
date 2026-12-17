@@ -8,7 +8,8 @@ import ButtonField from "../components/field/ButtonField";
 import { useState } from "react";
 import { ApiClient } from "../utils/api";
 import { useDispatch } from "react-redux";
-import { setUser } from "../redux/userSlice";
+import { setUser, startStaffDemo } from "../redux/userSlice";
+import { FACULTY_LOGIN_CREDENTIALS } from "../staffDesk/config/faculty";
 import { COLOR } from "../utils/colors";
 import { ArrowRight, Fingerprint } from "lucide-react";
 import { Divider } from "antd";
@@ -46,6 +47,7 @@ const LoginScreen = () => {
     "h-10 sm:h-[46px] text-[14px] sm:text-[16px] w-full rounded-[9px] text-white focus:outline-none px-10 font-dm-sans font-bold cursor-not-allowed bg-[#0a3c83] opacity-70";
 
   const handleTypeSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setError("");
     if (e.target.checked && e.target.value === "admin") {
       setLoginType({
         admin: true,
@@ -155,64 +157,50 @@ const LoginScreen = () => {
         };
         dispatch(setUser(response));
       } else if (logintype?.faculty) {
+        const userName = userDetails.userName.trim();
+        const demo = FACULTY_LOGIN_CREDENTIALS.find(
+          (account) => account.netId === userName.toUpperCase(),
+        );
+        if (demo) {
+          setLoader(false);
+          if (demo.password !== userDetails.password) {
+            setError("Invalid password for this Faculty NetID.");
+            return;
+          }
+          dispatch(startStaffDemo(demo.netId));
+          return;
+        }
         try {
-          let response = await client.login(
+          const response = await client.login(
             {
-              userName: userDetails?.userName?.trim(),
+              userName,
               password: userDetails?.password?.trim(),
               isEncrypted: false,
               loginType: 3,
             },
             "KCLogin",
           );
-          if (Number(response?.role_id) != 3) {
-            setError("This is Not a Faculty Credential !");
-            setLoader(false);
-            return;
-          }
-          if (response?.status == 401) {
+          if (response?.status == 401 || !response?.access_token) {
             setError("Invalid username and password");
-            setLoader(false);
             return;
           }
-          if (
-            Number(response?.enrol_status_id) < 2 ||
-            response?.enrol_status_id == null
-          ) {
-            const cleanBase64 = response?.photo?.replace(/\s/g, "");
-            response = {
-              ...response,
-              role: 3,
-              userType: "faculty",
-              photo: cleanBase64 ?? "",
-              token: response?.access_token,
-              enrol_status_id: response?.enrol_status_id ?? 0,
-            };
-            dispatch(setUser(response));
-          } else if (Number(response?.enrol_status_id) >= 2) {
-            const cleanBase64 = response?.photo?.replace(/\s/g, "");
-            response = {
-              ...response,
-              role: 3,
-              userType: "faculty",
-              photo: cleanBase64 ?? "",
-              token: response?.access_token,
-              enrol_status_id: response?.enrol_status_id ?? 0,
-            };
-            dispatch(setUser(response));
+          if (Number(response.role_id) !== 3) {
+            setError("Please use a faculty account.");
+            return;
           }
-
-          // if (
-          //   Number(authSlice?.enrol_status_id) === 1 &&
-          //   response?.photo_saved
-          // ) {
-          //   navigate("/stepper/qr");
-          // } else {
-          //   navigate("/stepper");
-          // }
-        } catch (error: any) {
+          dispatch(setUser({
+            ...response,
+            role: 3,
+            userType: "faculty",
+            username: response.username || userName,
+            photo: response.photo?.replace(/\s/g, "") ?? "",
+            token: response.access_token,
+            enrol_status_id: response.enrol_status_id ?? 0,
+          }));
+        } catch {
+          setError("Faculty login failed. Please try again.");
+        } finally {
           setLoader(false);
-          console.log(error || "Login failed. Please try again.");
         }
       }
     } else {

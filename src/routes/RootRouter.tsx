@@ -55,6 +55,7 @@ import {
 } from "lucide-react";
 // Lazy load screens
 const LoginScreen = lazy(() => import("../screens/LoginScreen"));
+const StaffDesk = lazy(() => import("../staffDesk/StaffDesk"));
 const DashboardScreen = lazy(() => import("../screens/DashboardScreen"));
 
 const realm_id = (type: "old" | "new") => {
@@ -105,7 +106,11 @@ const LoginRoute: React.FC<{
   enrol_status_id?: number;
   student_id?: string;
   emp_id?: string;
-}> = ({ token, userType, enrol_status_id, student_id, emp_id }) => {
+  staffDemoId?: string;
+}> = ({ token, userType, enrol_status_id, student_id, emp_id, staffDemoId }) => {
+  if (userType === "faculty" && staffDemoId) {
+    return <Navigate to="/staff/instructions" replace />;
+  }
   if (!token) return <LoginScreen />;
 
   if (userType === "student") {
@@ -128,7 +133,7 @@ const LoginRoute: React.FC<{
     }
 
     if (Number(enrol_status_id) >= 2) {
-      return <Navigate to="/faculty/dashboard" replace />;
+      return <Navigate to="/staff/instructions" replace />;
     }
   }
 
@@ -140,7 +145,7 @@ const LoginRoute: React.FC<{
 };
 
 const RootRouter: React.FC = () => {
-  const { token, userType, enrol_status_id, student_id, emp_id } = useSelector(
+  const { token, userType, enrol_status_id, student_id, emp_id, staffDemoId } = useSelector(
     (state: RootState) => state.authSlice,
   );
   const side_nav_data_for_student: T_SIDENAV[] = [
@@ -520,9 +525,13 @@ const RootRouter: React.FC = () => {
                 enrol_status_id={enrol_status_id}
                 student_id={student_id}
                 emp_id={emp_id}
+                staffDemoId={staffDemoId}
               />
             }
           />
+
+          <Route path="/staff" element={<Navigate to="/staff/instructions" replace />} />
+          <Route path="/staff/:view" element={<StaffDesk />} />
 
           {/* All protected routes */}
           <Route element={<ProtectedRoute token={token} userType={userType} />}>

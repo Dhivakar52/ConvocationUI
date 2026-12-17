@@ -33,6 +33,7 @@ export type StudentDetailWithCredentialResponse = {
 };
 
 type INITIAL_STATE = {
+  staffDemoId?: string;
   _id?: string;
   email?: string;
   token?: string;
