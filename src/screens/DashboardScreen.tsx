@@ -3,7 +3,7 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import DashboardNavbarView from "../components/view/DashboardNavbarView";
 import DashboardSideNavView from "../components/view/DashboardSideNavView";
 import type { T_SIDENAV } from "../constants/commonTypes";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import type { RootState } from "../redux/store";
 import { COLOR } from "../utils/colors";
@@ -24,11 +24,17 @@ const DashboardScreen = ({ side_nav_data }: { side_nav_data: T_SIDENAV[] }) => {
       : window.matchMedia("(min-width: 1024px)").matches,
   );
   const isStudentDetails = location.pathname === "/student/dashboard";
-  const isCompactFacultyRoute = [
+  const isStaffDesk = location.pathname.startsWith("/staff/");
+  const isCompactFacultyRoute = isStaffDesk || [
     "/faculty/dashboard/timetable",
     "/faculty/dashboard/data-structure",
     "/faculty/dashboard/weekly-attendance",
   ].includes(location.pathname) || location.pathname.startsWith("/faculty/dashboard/convocation");
+
+  const contentRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (userType === "faculty") contentRef.current?.scrollTo(0, 0);
+  }, [location.pathname, userType]);
 
   useEffect(() => {
     if (userType === "student") {
@@ -163,12 +169,18 @@ const DashboardScreen = ({ side_nav_data }: { side_nav_data: T_SIDENAV[] }) => {
               <DashboardSideNavView
                 nav_data={side_nav_data}
                 isSideBarOpen={isSidebarOpen}
+                onNavigate={() => {
+                  if (userType === "faculty" && window.matchMedia("(max-width: 1023px)").matches) {
+                    setIsSidebarOpen(false);
+                  }
+                }}
               />
             </div>
           </aside>
 
           {/* Main Content */}
           <main
+            ref={contentRef}
             className={`
               flex-1
               min-h-0
@@ -178,13 +190,13 @@ const DashboardScreen = ({ side_nav_data }: { side_nav_data: T_SIDENAV[] }) => {
               overflow-y-auto
               ${isCompactFacultyRoute ? "p-1 sm:p-1.5 md:p-2" : "p-2 sm:p-3 md:p-4"}
               relative
-              z-[1]
+              ${isStaffDesk ? "" : "z-[1]"}
               scroll-none
             `}
           >
             {/* Dynamic Page Content */}
             <div
-              className={`relative z-[1] mx-auto w-full sm:w-[96%] ${
+              className={`relative ${isStaffDesk ? "" : "z-[1]"} mx-auto w-full sm:w-[96%] ${
                 isStudentDetails ? "min-h-full" : "h-full min-h-0"
               }`}
             >

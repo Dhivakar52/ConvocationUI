@@ -1,11 +1,5 @@
 import type { FacultyMember } from '../types/faculty'
 
-export interface FacultyLoginCredential {
-  netId: string
-  password: string
-  facultyId: string
-}
-
 export const DEFAULT_FACULTY: FacultyMember = {
   id: 'fac-mca',
   employeeId: 'FACMCA01',
@@ -48,12 +42,4 @@ export const INITIAL_FACULTY_LIST: FacultyMember[] = [
     status: 'Approved',
     registeredAt: '27 September 2026',
   },
-]
-
-// Fixed prototype credentials requested for the three faculty desks.
-export const FACULTY_LOGIN_CREDENTIALS: FacultyLoginCredential[] = [
-  { netId: 'EMP9041', password: '123456', facultyId: DEFAULT_FACULTY.id },
-  { netId: 'FACMCA01', password: 'Mca@2026', facultyId: 'fac-mca' },
-  { netId: 'FACMCOM01', password: 'Mcom@2026', facultyId: 'fac-mcom' },
-  { netId: 'FACBCA01', password: 'Bca@2026', facultyId: 'fac-bca' },
 ]

@@ -350,7 +350,7 @@ const SuccessView = () => {
 
   const createQr = () => {
     if (authSlice.userType === "faculty") {
-      navigate("/staff/instructions", { replace: true });
+      navigate("/faculty/dashboard", { replace: true });
       return;
     }
 
@@ -543,7 +543,7 @@ const SuccessView = () => {
             disabled={loading}
             title={
               authSlice.userType === "faculty"
-                ? "Go to Staff Desk"
+                ? "Go to Dashboard"
                 : "Issue Credential"
             }
             onClick={createQr}

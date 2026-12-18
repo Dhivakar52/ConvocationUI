@@ -1,4 +1,5 @@
 import type { StudentData } from "./commonTypes";
+import type { CertificateStatusMap } from "../staffDesk/types/certificate";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type StudentDetailWithCredentialRecord = Partial<I_STUDENT> & {
@@ -33,7 +34,7 @@ export type StudentDetailWithCredentialResponse = {
 };
 
 type INITIAL_STATE = {
-  staffDemoId?: string;
+  staffCertificates?: CertificateStatusMap;
   _id?: string;
   email?: string;
   token?: string;

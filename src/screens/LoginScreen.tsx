@@ -8,8 +8,7 @@ import ButtonField from "../components/field/ButtonField";
 import { useState } from "react";
 import { ApiClient } from "../utils/api";
 import { useDispatch } from "react-redux";
-import { setUser, startStaffDemo } from "../redux/userSlice";
-import { FACULTY_LOGIN_CREDENTIALS } from "../staffDesk/config/faculty";
+import { setUser } from "../redux/userSlice";
 import { COLOR } from "../utils/colors";
 import { ArrowRight, Fingerprint } from "lucide-react";
 import { Divider } from "antd";
@@ -158,23 +157,11 @@ const LoginScreen = () => {
         dispatch(setUser(response));
       } else if (logintype?.faculty) {
         const userName = userDetails.userName.trim();
-        const demo = FACULTY_LOGIN_CREDENTIALS.find(
-          (account) => account.netId === userName.toUpperCase(),
-        );
-        if (demo) {
-          setLoader(false);
-          if (demo.password !== userDetails.password) {
-            setError("Invalid password for this Faculty NetID.");
-            return;
-          }
-          dispatch(startStaffDemo(demo.netId));
-          return;
-        }
         try {
           const response = await client.login(
             {
               userName,
-              password: userDetails?.password?.trim(),
+              password: userDetails.password.trim(),
               isEncrypted: false,
               loginType: 3,
             },
@@ -289,7 +276,7 @@ const LoginScreen = () => {
               className={loginInputClass}
               name="userName"
               value={userDetails.userName}
-              placeholder="Enter Email / Student ID"
+              placeholder={logintype.faculty ? "Enter Email / Employee ID" : "Enter Email / Student ID"}
               onChange={(e) => handleChange(e)}
               showPassword={false}
             />

@@ -5,6 +5,7 @@ import type {
   StudentDetailWithCredentialResponse,
 } from "../constants/reduxTypes";
 import type { StudentData } from "../constants/commonTypes";
+import type { CertificateStatus } from "../staffDesk/types/certificate";
 
 const initialState: INITIAL_STATE = {
   _id: "",
@@ -35,12 +36,11 @@ const authSlice = createSlice({
   initialState,
   reducers: {
     resetUser: () => initialState,
-    // Prototype accounts never receive a token for CampusTrust's protected routes.
-    startStaffDemo: (_, { payload }: PayloadAction<string>) => ({
-      ...initialState,
-      userType: "faculty" as const,
-      staffDemoId: payload,
-    }),
+    // Persist handovers with the faculty session so all dashboard logout paths clear them.
+    setStaffCertificate: (state, { payload }: PayloadAction<{ number: string; status: CertificateStatus }>) => {
+      state.staffCertificates ??= {};
+      state.staffCertificates[payload.number] = payload.status;
+    },
     setUser: (state, action: PayloadAction<INITIAL_STATE>) => {
       return { ...state, ...action.payload };
     },
@@ -73,7 +73,7 @@ const authSlice = createSlice({
 
 export const {
   resetUser,
-  startStaffDemo,
+  setStaffCertificate,
   setUser,
   setUserDetails,
   setEnrolmentStatus,

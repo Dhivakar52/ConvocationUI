@@ -1,21 +1,3 @@
-export interface StaffMember {
-  name: string
-  employeeId: string
-  role: string
-  department: string
-  counter: string
-  gate: string
-}
-
-export const DEFAULT_STAFF: StaffMember = {
-  name: 'Dr. Rajesh Kumar',
-  employeeId: 'EMP9041',
-  role: 'Graduation Kit Distribution Lead',
-  department: 'DODE Technical Staff',
-  counter: 'Graduation Kit Distribution Counter',
-  gate: 'Gate 02',
-}
-
 export interface StudentRosterRecord {
   id: string
   registrationId: string

@@ -42,6 +42,7 @@ import { redirect_url } from "../utils/api";
 import AdminStudentReg from "../admin_screens/AdminStudentReg";
 import AdminConvocationPortal from "../admin_screens/AdminConvocationPortal";
 import FacultyConvocationPortal from "../faculty_screens/FacultyConvocationPortal";
+import { staffPages } from "../staffDesk/navigation";
 import {
   Armchair,
   Award,
@@ -106,11 +107,7 @@ const LoginRoute: React.FC<{
   enrol_status_id?: number;
   student_id?: string;
   emp_id?: string;
-  staffDemoId?: string;
-}> = ({ token, userType, enrol_status_id, student_id, emp_id, staffDemoId }) => {
-  if (userType === "faculty" && staffDemoId) {
-    return <Navigate to="/staff/instructions" replace />;
-  }
+}> = ({ token, userType, enrol_status_id, student_id, emp_id }) => {
   if (!token) return <LoginScreen />;
 
   if (userType === "student") {
@@ -133,7 +130,7 @@ const LoginRoute: React.FC<{
     }
 
     if (Number(enrol_status_id) >= 2) {
-      return <Navigate to="/staff/instructions" replace />;
+      return <Navigate to="/faculty/dashboard" replace />;
     }
   }
 
@@ -145,7 +142,7 @@ const LoginRoute: React.FC<{
 };
 
 const RootRouter: React.FC = () => {
-  const { token, userType, enrol_status_id, student_id, emp_id, staffDemoId } = useSelector(
+  const { token, userType, enrol_status_id, student_id, emp_id } = useSelector(
     (state: RootState) => state.authSlice,
   );
   const side_nav_data_for_student: T_SIDENAV[] = [
@@ -474,35 +471,20 @@ const RootRouter: React.FC = () => {
       title: "Weekly Attendance",
       path: "/faculty/dashboard/weekly-attendance",
     },
-    {
-      icon: (isActive) => (
-        <PiStudent color={COLOR.white} opacity={isActive ? 1 : 0.4} size={22} />
-      ),
-      onClick: () => {},
-      title: "Convocation",
-      path: "/faculty/dashboard/convocation",
-      children: [
-        {
-          icon: () => <Users size={15} color={COLOR.white} />,
-          title: "Student List",
-          path: "/faculty/dashboard/convocation/students",
-          onClick: () => {},
-        },
-        {
-          icon: () => <Armchair size={15} color={COLOR.white} />,
-          title: "Seating Layout",
-          path: "/faculty/dashboard/convocation/seating",
-          onClick: () => {},
-        },
-        {
-          icon: () => <ClipboardCheck size={15} color={COLOR.white} />,
-          title: "Instructions",
-          path: "/faculty/dashboard/convocation/instructions",
-          onClick: () => {},
-        },
-      ],
-    },
   ];
+
+  const staffDeskMenu: T_SIDENAV = {
+    title: "Convocation Staff Desk",
+    path: "/staff",
+    icon: (active) => <PackageCheck size={20} color={COLOR.white} opacity={active ? 1 : 0.4} />,
+    onClick: () => {},
+    children: staffPages.map(({ id, label, icon: PageIcon }) => ({
+      title: label,
+      path: `/staff/${id}`,
+      icon: () => <PageIcon size={15} color={COLOR.white} />,
+      onClick: () => {},
+    })),
+  };
 
   return (
     <BrowserRouter>
@@ -525,13 +507,9 @@ const RootRouter: React.FC = () => {
                 enrol_status_id={enrol_status_id}
                 student_id={student_id}
                 emp_id={emp_id}
-                staffDemoId={staffDemoId}
               />
             }
           />
-
-          <Route path="/staff" element={<Navigate to="/staff/instructions" replace />} />
-          <Route path="/staff/:view" element={<StaffDesk />} />
 
           {/* All protected routes */}
           <Route element={<ProtectedRoute token={token} userType={userType} />}>
@@ -679,30 +657,42 @@ const RootRouter: React.FC = () => {
 
             {/* faculty dashboard */}
             <Route
-              path="/faculty/dashboard"
               element={
-                <DashboardScreen side_nav_data={side_nav_data_for_faculty} />
+                userType === "faculty" && Number(enrol_status_id) >= 2
+                  ? <DashboardScreen side_nav_data={[...side_nav_data_for_faculty, staffDeskMenu]} />
+                  : <Navigate to="/" replace />
               }
             >
-              <Route index element={<FacultyInfoScreen />} />
-              <Route path="faculty-info" element={<FacultyInfoScreen />} />
-              <Route path="timetable" element={<FacultyAttendanceScreen />} />
-              <Route path="attendance" element={<AttendanceScreen />} />
-              <Route path="data-structure" element={<DataStructureScreen />} />
-              <Route path="weekly-attendance" element={<WeeklyAttendance />} />
+              <Route path="/staff" element={<Navigate to="/staff/instructions" replace />} />
               <Route
-                path="convocation"
+                path="/staff/:view"
                 element={
-                  <Navigate
-                    to="/faculty/dashboard/convocation/students"
-                    replace
-                  />
+                  <Suspense fallback={<div className="p-5 text-[13px]">Loading…</div>}>
+                    <StaffDesk />
+                  </Suspense>
                 }
               />
-              <Route
-                path="convocation/:view"
-                element={<FacultyConvocationPortal />}
-              />
+              <Route path="/faculty/dashboard">
+                <Route index element={<FacultyInfoScreen />} />
+                <Route path="faculty-info" element={<FacultyInfoScreen />} />
+                <Route path="timetable" element={<FacultyAttendanceScreen />} />
+                <Route path="attendance" element={<AttendanceScreen />} />
+                <Route path="data-structure" element={<DataStructureScreen />} />
+                <Route path="weekly-attendance" element={<WeeklyAttendance />} />
+                <Route
+                  path="convocation"
+                  element={
+                    <Navigate
+                      to="/faculty/dashboard/convocation/students"
+                      replace
+                    />
+                  }
+                />
+                <Route
+                  path="convocation/:view"
+                  element={<FacultyConvocationPortal />}
+                />
+              </Route>
             </Route>
           </Route>
 

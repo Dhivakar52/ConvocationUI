@@ -29,6 +29,7 @@ import type { RootState } from "../../redux/store";
 import { DISPLAY_DATE_FORMAT, formatDisplayDate } from "../../utils/helpers";
 import { getStudentDetailRecord } from "../../utils/studentDetail";
 import { useConvocationFilterOptions } from "../../convocation/components/common";
+import { staffPages } from "../../staffDesk/navigation";
 
 const DashboardNavbarView = ({
   isSidebarOpen,
@@ -47,6 +48,7 @@ const DashboardNavbarView = ({
     last_name,
     username,
     emp_id,
+    department_name,
     studentDetailWithCredentialResponse,
   } = useSelector((state: RootState) => state.authSlice);
   const endpointStudent = getStudentDetailRecord(
@@ -55,7 +57,8 @@ const DashboardNavbarView = ({
   const facultyDisplayName =
     [first_name, last_name].filter(Boolean).join(" ") ||
     username ||
-    "Rahul Sharma";
+    emp_id ||
+    "Faculty";
   const [searchParams, setSearchParams] = useSearchParams();
   const studentRouteTitles: Record<string, string> = {
     "/student/dashboard": "Student Details",
@@ -98,6 +101,7 @@ const DashboardNavbarView = ({
     isConvocationPortal;
   const isFacultyDashboard =
     location.pathname === "/faculty/dashboard/timetable";
+  const staffPage = staffPages.find(page => location.pathname === `/staff/${page.id}`);
   const isFacultyInfo =
     location.pathname === "/faculty/dashboard" ||
     location.pathname === "/faculty/dashboard/faculty-info";
@@ -118,6 +122,7 @@ const DashboardNavbarView = ({
   const isFacultyConvocationStudents =
     location.pathname === "/faculty/dashboard/convocation/students";
   const isCompactFacultyRoute =
+    Boolean(staffPage) ||
     isFacultyDashboard ||
     location.pathname === "/faculty/dashboard/data-structure" ||
     isFacultyWeeklyAttendance;
@@ -581,12 +586,16 @@ const DashboardNavbarView = ({
         >
           <div className="min-w-0">
             <h1 className="truncate text-[15px] font-bold tracking-tight leading-tight text-[#151C2E] sm:text-[18px]">
-              Good Morning, Dr. {facultyDisplayName}
+              Welcome, {facultyDisplayName}
             </h1>
             <p className="mt-0.5 truncate text-[9px] leading-tight text-[#66758F] sm:text-[10px]">
-              Department of {"Pharmacy"}
-              <span className="mx-2 text-[#B6BECC]">|</span>
-              Faculty ID: {emp_id || "FAC2025018"}
+              {department_name && (
+                <>
+                  {department_name}
+                  <span className="mx-2 text-[#B6BECC]">|</span>
+                </>
+              )}
+              Faculty ID: {emp_id || username || "—"}
             </p>
           </div>
         </section>
@@ -621,14 +630,14 @@ const DashboardNavbarView = ({
         </section>
       )}
 
-      {(isFacultyDashboard || isAdminFacultyTimetable) && (
+      {(isFacultyDashboard || isAdminFacultyTimetable || staffPage) && (
         <section
           className={`flex w-full min-w-0 flex-wrap items-center justify-between gap-2 transition-[padding] duration-200 ${headerOffsetClass}`}
         >
           <div className="flex min-w-0 items-center gap-3">
             <div className="min-w-0">
               <h1 className="text-[16px] font-semibold leading-tight text-[#080B12]">
-                Faculty Timetable
+                {staffPage?.title ?? "Faculty Timetable"}
               </h1>
               {/* <p className="mt-0.5 text-[14px] text-[#62666F]">
                 Week of 04 May - 08 May 2026 · SRM Lab 102, Building C
@@ -648,6 +657,7 @@ const DashboardNavbarView = ({
           ) : (
             <button
               onClick={handleLogout}
+              aria-label="Sign out"
               type="button"
               className="flex h-[30px] items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[11px] font-semibold text-[#111827]"
             >

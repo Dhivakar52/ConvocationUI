@@ -24,6 +24,7 @@ const ProfileHeaderView: React.FC<T_PROFILE> = ({
 }) => {
   const {
     student_id,
+    emp_id,
     department_name,
     first_name,
     prof_photo_path,
@@ -60,6 +61,7 @@ const ProfileHeaderView: React.FC<T_PROFILE> = ({
     const student = {
       name: userName ?? first_name,
       rollNo:
+        (userType === "faculty" && emp_id) ||
         endpointStudent?.student_ref_id ||
         endpointStudent?.enrollment_no ||
         endpointStudent?.student_digital_id ||
@@ -111,15 +113,17 @@ const ProfileHeaderView: React.FC<T_PROFILE> = ({
               {student.name}
             </h2>
             <p className="truncate text-gray-500">{student.department}</p>
-            <p className="text-gray-500">
-              {student.year} • Sec {student.section}
-            </p>
+            {userType !== "faculty" && (
+              <p className="text-gray-500">
+                {student.year} • Sec {student.section}
+              </p>
+            )}
           </div>
         </div>
 
         <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2">
           <div>
-            <p className="text-gray-400">Roll No</p>
+            <p className="text-gray-400">{userType === "faculty" ? "Faculty ID" : "Roll No"}</p>
             <p className="font-medium text-gray-800">{student.rollNo}</p>
           </div>
 

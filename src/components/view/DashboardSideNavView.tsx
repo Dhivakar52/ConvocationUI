@@ -14,7 +14,8 @@ import {
 const DashboardSideNavView: React.FC<{
   nav_data: T_SIDENAV[];
   isSideBarOpen: boolean;
-}> = ({ nav_data, isSideBarOpen }) => {
+  onNavigate?: () => void;
+}> = ({ nav_data, isSideBarOpen, onNavigate }) => {
   const {
     email,
     first_name,
@@ -70,6 +71,8 @@ const DashboardSideNavView: React.FC<{
               <div key={i}>
                 <button
                   type="button"
+                  aria-label={nav.title}
+                  aria-expanded={isSideBarOpen && isOpen}
                   onClick={() => {
                     if (!isSideBarOpen) {
                       navigate(nav.children?.[0]?.path ?? nav.path);
@@ -96,7 +99,7 @@ const DashboardSideNavView: React.FC<{
                           color: COLOR.white,
                           opacity: isParentActive ? 1 : 0.4,
                         }}
-                        className="font-dm-sans text-[13px]"
+                        className="text-left font-dm-sans text-[13px]"
                       >
                         {nav.title}
                       </h3>
@@ -117,6 +120,7 @@ const DashboardSideNavView: React.FC<{
                     {nav.children?.map((child, childIndex) => (
                       <NavLink
                         to={child.path}
+                        onClick={onNavigate}
                         key={`${child.path}-${childIndex}`}
                         end
                         className={({ isActive }) =>
@@ -155,6 +159,8 @@ const DashboardSideNavView: React.FC<{
           return (
             <NavLink
               to={nav.path}
+              aria-label={nav.title}
+              onClick={onNavigate}
               key={i}
               end
               className={({ isActive }) => {
