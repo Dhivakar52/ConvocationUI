@@ -1,5 +1,9 @@
 import type { StudentData } from "./commonTypes";
 import type { CertificateStatusMap } from "../staffDesk/types/certificate";
+import type {
+  ConvocationUserAccess,
+  ConvocationUserDetails,
+} from "../services/servicesApi";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type StudentDetailWithCredentialRecord = Partial<I_STUDENT> & {
@@ -60,6 +64,13 @@ type INITIAL_STATE = {
   last_name?: string;
   dob?: string;
   dataset_name?: string;
+  userDetails?: ConvocationUserDetails | null;
+  profileDetails?: Record<string, unknown> | null;
+  userAccess?: ConvocationUserAccess[];
+  studentStatusList?: unknown[];
+  LocationDetails?: Record<string, unknown> | null;
+  activeRoleId?: number | null;
+  activeRoleName?: string;
 };
 
 interface Skillset {

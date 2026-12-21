@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 // import logo from "../assets/images/SRM_LOGO.png";
 import nce from "../assets/images/nce.png";
 import nce_logo from "../assets/images/whiteLogo.png";
@@ -6,12 +5,20 @@ import { LockIcon, UserIcon } from "../assets/icons";
 import InputField from "../components/field/InputField";
 import ButtonField from "../components/field/ButtonField";
 import { useState } from "react";
-import { ApiClient } from "../utils/api";
 import { useDispatch } from "react-redux";
+import { useNavigate } from "react-router-dom";
 import { setUser } from "../redux/userSlice";
 import { COLOR } from "../utils/colors";
 import { ArrowRight, Fingerprint } from "lucide-react";
-import { Divider } from "antd";
+import { Divider, message } from "antd";
+import { convocationLogin } from "../services/servicesApi";
+import {
+  CONVOCATION_LOGIN_TYPE,
+  ROLE_KEY_BY_ID,
+  USER_TYPES,
+  type UserTypeId,
+} from "../constants/loginConstants";
+import { getDefaultLandingPath } from "../utils/dynamicMenu";
 // import type { RootState } from "../redux/store";
 
 // type T_PAYLOAD = {
@@ -23,6 +30,7 @@ import { Divider } from "antd";
 
 const LoginScreen = () => {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   // const { authSlice } = useSelector((state: RootState) => state);
   const [userDetails, setUserDetails] = useState<{
     userName: string;
@@ -81,118 +89,128 @@ const LoginScreen = () => {
     });
   };
   const handleValidate = async () => {
-    const client = new ApiClient();
+    const trimmedUserName = userDetails.userName.trim();
+    const trimmedPassword = userDetails.password.trim();
+
+    if (!trimmedUserName || !trimmedPassword) {
+      const msg = "Please enter username and password.";
+      setError(msg);
+      message.warning(msg);
+      return;
+    }
+
+    const selectedUserType: UserTypeId = logintype.student
+      ? USER_TYPES.STUDENT
+      : logintype.faculty
+        ? USER_TYPES.FACULTY
+        : USER_TYPES.ADMIN;
+
     setLoader(true);
+    setError("");
 
-    if (userDetails?.userName?.trim() && userDetails?.password?.trim()) {
-      setError("");
-      if (logintype?.student) {
-        try {
-          let response = await client.login(
-            {
-              userName: userDetails?.userName?.trim(),
-              password: userDetails?.password?.trim(),
-              isEncrypted: false,
-              loginType: 3,
-            },
-            "KCLogin",
-          );
+    try {
+      const response = await convocationLogin({
+        userName: trimmedUserName,
+        password: trimmedPassword,
+        isEncrypted: true,
+        loginType: CONVOCATION_LOGIN_TYPE,
+        userType: selectedUserType,
+      });
 
-          if (Number(response?.role_id) != 4) {
-            setError("This is Not a Student Credential !");
-            setLoader(false);
-            return;
-          }
-          if (response?.status == 401) {
-            setError("Invalid username and password");
-            setLoader(false);
-            return;
-          }
-          const cleanBase64 = response?.photo?.replace(/\s/g, "");
-          response = {
-            ...response,
-            role: 1,
-            userType: "student",
-            photo: cleanBase64 ?? "",
-            token: response?.access_token,
-            enrol_status_id: response?.enrol_status_id ?? 0,
-          };
-          dispatch(setUser(response));
-
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        } catch (error: any) {
-          setLoader(false);
-          console.log(error || "Login failed. Please try again.");
-        }
-      } else if (logintype?.admin) {
-        // eslint-disable-next-line prefer-const
-        let response = await client.login(
-          {
-            userName: userDetails?.userName?.trim(),
-            password: userDetails?.password?.trim(),
-            isEncrypted: false,
-            loginType: 2,
-          },
-          "login",
-        );
-        if (Number(response?.role_id) != 1) {
-          setError("This is Not a Admin Credential !");
-          setLoader(false);
-          return;
-        }
-        if (response?.status == 401) {
-          setError("Invalid username and password");
-          setLoader(false);
-          return;
-        }
-        const cleanBase64 = response?.photo?.replace(/\s/g, "");
-        response = {
-          ...response,
-          role: 3,
-          userType: "admin",
-          photo: `${cleanBase64}`,
-          token: response?.token,
-          enrol_status_id: response?.enrol_status_id ?? 0,
-        };
-        dispatch(setUser(response));
-      } else if (logintype?.faculty) {
-        const userName = userDetails.userName.trim();
-        try {
-          const response = await client.login(
-            {
-              userName,
-              password: userDetails.password.trim(),
-              isEncrypted: false,
-              loginType: 3,
-            },
-            "KCLogin",
-          );
-          if (response?.status == 401 || !response?.access_token) {
-            setError("Invalid username and password");
-            return;
-          }
-          if (Number(response.role_id) !== 3) {
-            setError("Please use a faculty account.");
-            return;
-          }
-          dispatch(setUser({
-            ...response,
-            role: 3,
-            userType: "faculty",
-            username: response.username || userName,
-            photo: response.photo?.replace(/\s/g, "") ?? "",
-            token: response.access_token,
-            enrol_status_id: response.enrol_status_id ?? 0,
-          }));
-        } catch {
-          setError("Faculty login failed. Please try again.");
-        } finally {
-          setLoader(false);
-        }
+      if (response?.status === 401) {
+        const msg = response.message || "Invalid username or password.";
+        setError(msg);
+        message.error(msg);
+        return;
       }
-    } else {
+
+      const studentInfo = response?.studentInfo;
+      if (!response?.token || !studentInfo || studentInfo.success === false) {
+        const msg =
+          studentInfo?.message ||
+          response?.message ||
+          "Invalid username or password.";
+        setError(msg);
+        message.error(msg);
+        return;
+      }
+
+      const userAccess = Array.isArray(studentInfo.userAccess)
+        ? studentInfo.userAccess
+        : [];
+      const primaryAccess = userAccess[0];
+
+      if (!primaryAccess || !primaryAccess.roleId) {
+        const msg = "No role access assigned to this account.";
+        setError(msg);
+        message.error(msg);
+        return;
+      }
+
+      const resolvedRoleKey = ROLE_KEY_BY_ID[Number(primaryAccess.roleId)];
+      if (!resolvedRoleKey) {
+        const msg = `Unexpected role assigned (${primaryAccess.roleId}).`;
+        setError(msg);
+        message.error(msg);
+        return;
+      }
+
+      const landingPath = getDefaultLandingPath(userAccess);
+      if (!landingPath) {
+        const msg = "No authorized screens are assigned to this role.";
+        setError(msg);
+        message.error(msg);
+        return;
+      }
+
+      const apiUserDetails = studentInfo.userDetails;
+      const profileDetails = studentInfo.profileDetails ?? null;
+      const profilePhoto =
+        typeof profileDetails?.photo === "string"
+          ? profileDetails.photo.replace(/\s/g, "")
+          : "";
+
+      dispatch(
+        setUser({
+          token: response.token,
+          refreshtoken: response.refreshToken ?? "",
+          role: primaryAccess.roleId,
+          activeRoleId: primaryAccess.roleId,
+          activeRoleName: primaryAccess.roleName ?? "",
+          userType: resolvedRoleKey,
+          userid: apiUserDetails?.userId ?? 0,
+          username: apiUserDetails?.userName ?? trimmedUserName,
+          email: apiUserDetails?.email ?? "",
+          ref_id: apiUserDetails?.userRefId
+            ? String(apiUserDetails.userRefId)
+            : "",
+          student_id:
+            resolvedRoleKey === "student" && apiUserDetails?.userRefId
+              ? String(apiUserDetails.userRefId)
+              : "",
+          emp_id:
+            resolvedRoleKey === "faculty" && apiUserDetails?.userRefId
+              ? String(apiUserDetails.userRefId)
+              : "",
+          photo: profilePhoto,
+          userDetails: apiUserDetails ?? null,
+          profileDetails,
+          userAccess,
+          studentStatusList: Array.isArray(studentInfo.studentStatusList)
+            ? studentInfo.studentStatusList
+            : [],
+          LocationDetails: studentInfo.LocationDetails ?? null,
+          enrol_status_id: resolvedRoleKey === "faculty" ? 2 : 4,
+        }),
+      );
+
+      navigate(landingPath, { replace: true });
+    } catch {
+      const msg = "Login failed. Please try again.";
+      setError(msg);
+      message.error(msg);
+    } finally {
       setLoader(false);
-      setError("Invalid credential");
     }
   };
 

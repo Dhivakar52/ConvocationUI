@@ -29,6 +29,13 @@ const initialState: INITIAL_STATE = {
   last_name: "",
   dob: "",
   dataset_name: "",
+  userDetails: null,
+  profileDetails: null,
+  userAccess: [],
+  studentStatusList: [],
+  LocationDetails: null,
+  activeRoleId: null,
+  activeRoleName: "",
 };
 
 const authSlice = createSlice({

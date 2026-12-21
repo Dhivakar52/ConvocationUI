@@ -115,7 +115,7 @@ const DashboardSideNavView: React.FC<{
                 </button>
 
                 {isSideBarOpen && isOpen && (
-                  <div className="ml-8 border-l border-white/15 pl-3">
+                  <div className="ml-3 border-l border-white/15 pl-3">
                     {nav.children?.map((child, childIndex) => (
                       <NavLink
                         to={child.path}

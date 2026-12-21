@@ -1,0 +1,40 @@
+export const USER_ROLES = {
+  STUDENT: 1,
+  FACULTY: 2,
+  ADMIN: 3,
+} as const;
+
+export const USER_TYPES = {
+  STUDENT: 1,
+  FACULTY: 2,
+  ADMIN: 3,
+} as const;
+
+export const CONVOCATION_LOGIN_TYPE = 2 as const;
+
+export type UserRoleId = (typeof USER_ROLES)[keyof typeof USER_ROLES];
+export type UserTypeId = (typeof USER_TYPES)[keyof typeof USER_TYPES];
+export type LoginRoleKey = "student" | "faculty" | "admin";
+
+export const ROLE_KEY_BY_ID: Record<number, LoginRoleKey> = {
+  [USER_ROLES.STUDENT]: "student",
+  [USER_ROLES.FACULTY]: "faculty",
+  [USER_ROLES.ADMIN]: "admin",
+};
+
+export const ADMIN_SCREEN_ROUTE_MAP: Record<string, string> = {
+  AD001: "/admin/dashboard/convocation",
+  AD002: "/admin/dashboard/convocation/students",
+  AD003: "/admin/dashboard/convocation/seats",
+  AD004: "/admin/dashboard/convocation/certificates",
+  AD005: "/admin/dashboard/convocation/registration-desk",
+  AD006: "/admin/dashboard/convocation/refreshments",
+  AD008: "/admin/dashboard/convocation/queries",
+};
+
+export const KNOWN_SCREEN_ROUTE_OVERRIDES: Record<string, string> = {
+  "convocation/staff/instructions": "/staff/instructions",
+  "convocation/staff/roster": "/staff/roster",
+  "convocation/staff/counter": "/staff/counter",
+  "convocation/staff/seating": "/staff/seating",
+};

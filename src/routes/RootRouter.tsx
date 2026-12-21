@@ -33,9 +33,7 @@ import { TableOutlined } from "@ant-design/icons";
 import WeeklyAttendance from "../faculty_screens/WeeklyAttendance";
 import FacultyInfoScreen from "../faculty_screens/FacultyInfoScreen";
 import AdminEnrolmentIdvs from "../admin_screens/AdminEnrolmentIdvs";
-import { SlCalender } from "react-icons/sl";
 import { CiWavePulse1 } from "react-icons/ci";
-import { ImTable2 } from "react-icons/im";
 import { PiStudent } from "react-icons/pi";
 import AttendanceSummary from "../screens/AttendanceSummary";
 import { redirect_url } from "../utils/api";
@@ -44,6 +42,11 @@ import AdminConvocationPortal from "../admin_screens/AdminConvocationPortal";
 import FacultyConvocationPortal from "../faculty_screens/FacultyConvocationPortal";
 import { staffPages } from "../staffDesk/navigation";
 import ConvocationLoader from "../components/Loader/ConvocationLoader";
+import {
+  buildDynamicSidebarMenu,
+  getDefaultLandingPath,
+} from "../utils/dynamicMenu";
+import type { ConvocationUserAccess } from "../services/servicesApi";
 import {
   Armchair,
   Award,
@@ -109,8 +112,14 @@ const LoginRoute: React.FC<{
   enrol_status_id?: number;
   student_id?: string;
   emp_id?: string;
-}> = ({ token, userType, enrol_status_id, student_id, emp_id }) => {
+  userAccess?: ConvocationUserAccess[];
+}> = ({ token, userType, enrol_status_id, student_id, emp_id, userAccess }) => {
   if (!token) return <LoginScreen />;
+
+  const dynamicLanding = getDefaultLandingPath(userAccess);
+  if (dynamicLanding) {
+    return <Navigate to={dynamicLanding} replace />;
+  }
 
   if (userType === "student") {
     if (enrol_status_id == null || Number(enrol_status_id) < 2) {
@@ -144,9 +153,10 @@ const LoginRoute: React.FC<{
 };
 
 const RootRouter: React.FC = () => {
-  const { token, userType, enrol_status_id, student_id, emp_id } = useSelector(
-    (state: RootState) => state.authSlice,
-  );
+  const { token, userType, enrol_status_id, student_id, emp_id, userAccess } =
+    useSelector((state: RootState) => state.authSlice);
+  const dynamicNav = buildDynamicSidebarMenu(userAccess);
+  const hasDynamicNav = dynamicNav.length > 0;
   const side_nav_data_for_student: T_SIDENAV[] = [
     {
       icon: (isActive) => (
@@ -502,6 +512,7 @@ const RootRouter: React.FC = () => {
                 enrol_status_id={enrol_status_id}
                 student_id={student_id}
                 emp_id={emp_id}
+                userAccess={userAccess}
               />
             }
           />
@@ -521,7 +532,11 @@ const RootRouter: React.FC = () => {
             <Route
               path="/student/dashboard"
               element={
-                <DashboardScreen side_nav_data={side_nav_data_for_student} />
+                <DashboardScreen
+                  side_nav_data={
+                    hasDynamicNav ? dynamicNav : side_nav_data_for_student
+                  }
+                />
               }
             >
               <Route index element={<StudentInfoView />} />
@@ -542,7 +557,11 @@ const RootRouter: React.FC = () => {
             <Route
               path="/admin/dashboard"
               element={
-                <DashboardScreen side_nav_data={side_nav_data_for_admin} />
+                <DashboardScreen
+                  side_nav_data={
+                    hasDynamicNav ? dynamicNav : side_nav_data_for_admin
+                  }
+                />
               }
             >
               <Route index element={<AdminDashboard />} />
@@ -650,11 +669,42 @@ const RootRouter: React.FC = () => {
               <Route path="convocation/legacy" element={<ConvacationScreen />} />
             </Route>
 
+            {/* Convocation dynamic routes */}
+            <Route
+              path="/convocation"
+              element={
+                <DashboardScreen
+                  side_nav_data={
+                    hasDynamicNav ? dynamicNav : side_nav_data_for_student
+                  }
+                />
+              }
+            >
+              <Route path="instructions" element={<InstructionView />} />
+              <Route path="notifications" element={<ConvacationScreen />} />
+              <Route path="student-information" element={<StudentInfoView />} />
+              <Route path="graduation-kit-status" element={<ConvacationScreen />} />
+              <Route path="payment" element={<ConvacationScreen />} />
+              <Route path="guest-addition" element={<ConvocationInviteScreen />} />
+              <Route path="convocation-pass" element={<QRView />} />
+              <Route path="photo-gallery" element={<ConvacationScreen />} />
+              <Route path="seating" element={<ConvacationScreen />} />
+              <Route path="queries" element={<ConvacationScreen />} />
+            </Route>
+
             {/* faculty dashboard */}
             <Route
               element={
-                userType === "faculty" && Number(enrol_status_id) >= 2
-                  ? <DashboardScreen side_nav_data={[...side_nav_data_for_faculty, staffDeskMenu]} />
+                userType === "faculty" && (hasDynamicNav || Number(enrol_status_id) >= 2)
+                  ? (
+                    <DashboardScreen
+                      side_nav_data={
+                        hasDynamicNav
+                          ? dynamicNav
+                          : [...side_nav_data_for_faculty, staffDeskMenu]
+                      }
+                    />
+                  )
                   : <Navigate to="/" replace />
               }
             >

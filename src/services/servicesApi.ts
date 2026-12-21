@@ -19,6 +19,61 @@ export interface LoginPayload {
   loginType: number;
 }
 
+export interface ConvocationLoginPayload {
+  userName: string;
+  password: string;
+  isEncrypted: boolean;
+  loginType: number;
+  userType: number;
+}
+
+export interface ConvocationScreen {
+  screenId: number;
+  screenCode: string;
+  screenName: string;
+  screenShortName: string;
+  displayOrder: number;
+  screenPath: string;
+  screenIcon: string | null;
+  parentScreenId: number | null;
+}
+
+export interface ConvocationUserAccess {
+  roleId: number;
+  roleName: string;
+  roleShortName: string;
+  screens: ConvocationScreen[];
+}
+
+export interface ConvocationUserDetails {
+  userId: number;
+  userTypeId: number;
+  userName: string;
+  email: string;
+  userRefId: number;
+  loginType: number;
+}
+
+export interface ConvocationStudentInfo {
+  success: boolean;
+  statusCode: number;
+  message: string;
+  userDetails: ConvocationUserDetails;
+  profileDetails: Record<string, unknown> | null;
+  userAccess: ConvocationUserAccess[];
+  studentStatusList: unknown[];
+  LocationDetails: Record<string, unknown> | null;
+}
+
+export interface ConvocationLoginResponse {
+  token?: string;
+  refreshToken?: string;
+  studentInfo?: ConvocationStudentInfo;
+  status?: number;
+  message?: string;
+  [key: string]: unknown;
+}
+
 export type QueryParamValue = string | number | boolean | null | undefined;
 export type QueryParams = Record<string, QueryParamValue>;
 
@@ -80,6 +135,30 @@ export async function login<T = ApiResponse>(
         ...responseData,
         status: error.response.status,
       } as T;
+    }
+    throw error;
+  }
+}
+
+export async function convocationLogin(
+  payload: ConvocationLoginPayload,
+): Promise<ConvocationLoginResponse> {
+  try {
+    const response = await axiosInstance.post<ConvocationLoginResponse>(
+      "convocationlogin",
+      payload,
+    );
+    return response.data;
+  } catch (error) {
+    if (axios.isAxiosError(error) && error.response) {
+      const responseData =
+        error.response.data && typeof error.response.data === "object"
+          ? error.response.data
+          : {};
+      return {
+        ...responseData,
+        status: error.response.status,
+      } as ConvocationLoginResponse;
     }
     throw error;
   }
@@ -351,6 +430,7 @@ export async function enrollAcsPerson<T = ApiResponse>(
 
 const servicesApi = {
   login,
+  convocationLogin,
   getStudentDetailWithCredential,
   getStudentDetailById,
   getPersonEnrollmentDetails,
