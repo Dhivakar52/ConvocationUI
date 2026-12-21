@@ -1,6 +1,8 @@
-import { useState, useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import JSZip from 'jszip'
+import { Select, Tag } from 'antd'
+import { Users } from 'lucide-react'
 import { Icon } from '../components/ui/Icon'
 import { INITIAL_ROSTER, type StudentRosterRecord } from '../config/staff'
 import { staffPages } from '../navigation'
@@ -9,6 +11,12 @@ import studentPortraitGrid from '../assets/indian-student-portraits-grid.jpg'
 import { SeatingLayout, type SeatAllocation } from '../components/seating/SeatingLayout'
 import { StaffInstructionsPage } from './StaffInstructionsPage'
 import type { CertificateStatus, CertificateStatusMap } from '../types/certificate'
+import { DataTable, type ColumnDef, type VisibilityState } from '../../common/Datatable'
+import { Pagination } from '../../common/Pagination'
+import { TableToolbarActions } from '../../common/TableToolbarActions'
+import { ActionMenu } from '../../common/ActionMenu'
+import { FilterGrid } from '../../common/FilterGrid'
+import { COLOR } from '../../utils/colors'
 
 interface StaffPortalPageProps {
   faculty: FacultyMember
@@ -178,6 +186,20 @@ export function StaffPortalPage({
   const [searchQuery, setSearchQuery] = useState('')
   const [rosterPage, setRosterPage] = useState(1)
   const [rosterPageSize, setRosterPageSize] = useState(10)
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
+  const [isFilterOpen, setIsFilterOpen] = useState(false)
+  const [draftFilters, setDraftFilters] = useState({
+    degree: '',
+    program: '',
+    graduationType: '',
+    academicYear: '',
+  })
+  const [appliedFilters, setAppliedFilters] = useState({
+    degree: '',
+    program: '',
+    graduationType: '',
+    academicYear: '',
+  })
 
   const [facultySuccessToast, setFacultySuccessToast] = useState('')
   const updateCertificateIssuance = (studentId: string, issued: boolean) => {
@@ -339,20 +361,31 @@ export function StaffPortalPage({
     onCertificateStatusChange?.(sample.registerNumber, { issued: false, received: false })
   }
 
-  const filteredRoster = roster.filter((s) => {
+  const filteredRoster = useMemo(() => {
     const q = searchQuery.toLowerCase().trim()
-    if (!q) return true
-    return (
-      s.name.toLowerCase().includes(q) ||
-      s.registerNumber.toLowerCase().includes(q) ||
-      s.registrationId.toLowerCase().includes(q) ||
-      s.mobileNumber.toLowerCase().includes(q) ||
-      s.personalEmail.toLowerCase().includes(q) ||
-      s.officialEmail.toLowerCase().includes(q) ||
-      s.program.toLowerCase().includes(q) ||
-      s.department.toLowerCase().includes(q)
-    )
-  })
+    return roster.filter((s) => {
+      if (q) {
+        const matchesSearch =
+          s.name.toLowerCase().includes(q) ||
+          s.registerNumber.toLowerCase().includes(q) ||
+          s.registrationId.toLowerCase().includes(q) ||
+          s.mobileNumber.toLowerCase().includes(q) ||
+          s.personalEmail.toLowerCase().includes(q) ||
+          s.officialEmail.toLowerCase().includes(q) ||
+          s.degree.toLowerCase().includes(q) ||
+          s.program.toLowerCase().includes(q) ||
+          s.graduationType.toLowerCase().includes(q) ||
+          s.academicYear.toLowerCase().includes(q) ||
+          s.department.toLowerCase().includes(q)
+        if (!matchesSearch) return false
+      }
+      if (appliedFilters.degree && s.degree !== appliedFilters.degree) return false
+      if (appliedFilters.program && s.program !== appliedFilters.program) return false
+      if (appliedFilters.graduationType && s.graduationType !== appliedFilters.graduationType) return false
+      if (appliedFilters.academicYear && s.academicYear !== appliedFilters.academicYear) return false
+      return true
+    })
+  }, [roster, searchQuery, appliedFilters])
 
   // Keep every incomplete student at the top; fully issued students move to the bottom.
   const counterQueueRoster = useMemo(() => {
@@ -369,7 +402,135 @@ export function StaffPortalPage({
   const activeRosterPage = Math.min(rosterPage, rosterPageCount)
   const rosterPageStart = (activeRosterPage - 1) * rosterPageSize
   const paginatedRoster = filteredRoster.slice(rosterPageStart, rosterPageStart + rosterPageSize)
-  const rosterPageEnd = Math.min(rosterPageStart + rosterPageSize, filteredRoster.length)
+
+  const handleOpenStudentDrawer = useCallback((student: StudentRosterRecord) => {
+    setSelectedStudentId(student.id)
+    setDrawerStudentId(student.id)
+  }, [])
+
+  const activeFilterCount = useMemo(
+    () => Object.values(appliedFilters).filter((v) => v.trim() !== '').length,
+    [appliedFilters],
+  )
+
+  const filterOptions = useMemo(() => ({
+    degrees: Array.from(new Set(roster.map((s) => s.degree).filter(Boolean))),
+    programs: Array.from(new Set(roster.map((s) => s.program).filter(Boolean))),
+    graduationTypes: Array.from(new Set(roster.map((s) => s.graduationType).filter(Boolean))),
+    academicYears: Array.from(new Set(roster.map((s) => s.academicYear).filter(Boolean))),
+  }), [roster])
+
+  const handleApplyFilters = () => {
+    setAppliedFilters({ ...draftFilters })
+    setRosterPage(1)
+    setIsFilterOpen(false)
+  }
+
+  const handleClearFilters = () => {
+    const empty = { degree: '', program: '', graduationType: '', academicYear: '' }
+    setDraftFilters(empty)
+    setAppliedFilters(empty)
+    setRosterPage(1)
+  }
+
+  const handleClearSingleFilter = (key: keyof typeof appliedFilters) => {
+    setAppliedFilters((prev) => ({ ...prev, [key]: '' }))
+    setDraftFilters((prev) => ({ ...prev, [key]: '' }))
+    setRosterPage(1)
+  }
+
+  const rosterColumns = useMemo<ColumnDef<StudentRosterRecord>[]>(() => [
+    {
+      id: 'sno',
+      header: 'S.No.',
+      enableSorting: false,
+      enableHiding: false,
+      width: 68,
+      render: (_val, _student, index) => (
+        <span className="roster-serial">{index + 1}</span>
+      ),
+    },
+    {
+      id: 'name',
+      accessorKey: 'name',
+      header: 'Student Name',
+      enableHiding: false,
+      render: (_val, student) => (
+        <div className="student-cell">
+          <strong>{student.name}</strong>
+        </div>
+      ),
+    },
+    {
+      id: 'registerNumber',
+      accessorKey: 'registerNumber',
+      header: 'Register No.',
+      render: (_val, student) => (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation()
+            handleOpenStudentDrawer(student)
+          }}
+          className="cursor-pointer font-semibold text-[#00458f] hover:underline bg-transparent border-0 p-0 text-[12.5px]"
+        >
+          {student.registerNumber}
+        </button>
+      ),
+    },
+    {
+      id: 'academicYear',
+      accessorKey: 'academicYear',
+      header: 'Academic Year',
+    },
+    {
+      id: 'mobileNumber',
+      accessorKey: 'mobileNumber',
+      header: 'Mobile No.',
+    },
+    {
+      id: 'personalEmail',
+      accessorKey: 'personalEmail',
+      header: 'Personal Email',
+    },
+    {
+      id: 'officialEmail',
+      accessorKey: 'officialEmail',
+      header: 'Official Email',
+    },
+    {
+      id: 'degree',
+      accessorKey: 'degree',
+      header: 'Degree',
+    },
+    {
+      id: 'program',
+      accessorKey: 'program',
+      header: 'Program',
+    },
+    {
+      id: 'graduationType',
+      accessorKey: 'graduationType',
+      header: 'Graduation Type',
+      render: (_val, student) => (
+        <span className="roster-pill success">{student.graduationType}</span>
+      ),
+    },
+    {
+      id: 'action',
+      header: 'Action',
+      enableSorting: false,
+      enableHiding: false,
+      meta: { type: 'actions', sticky: 'right' },
+      width: 76,
+      render: (_val, student) => (
+        <ActionMenu<StudentRosterRecord>
+          item={student}
+          onView={handleOpenStudentDrawer}
+        />
+      ),
+    },
+  ], [handleOpenStudentDrawer])
 
   const completedStepsCount =
     (selectedStudent.attendanceRecorded ? 1 : 0) +
@@ -632,137 +793,164 @@ export function StaffPortalPage({
       {/* TAB 3: STUDENT LIST */}
       {activeTab === 'roster' && (
         <div className="staff-roster-view">
-          <div className="panel roster-table-panel">
-            <div className="roster-table-header">
-              <div>
-                <p className="eyebrow">EVENT OPERATIONS</p>
-                <h3>Student List</h3>
-              </div>
-              <div className="roster-header-actions">
-                <button type="button" className="faculty-export-button" onClick={handleDegreeDistributionExport}>
-                  <Icon name="download" size={16} />
-                  Export Distribution
-                </button>
-                <div className="roster-search">
-                  <Icon name="search" size={16} />
-                  <input
-                    placeholder="Filter students by name, reg id, department…"
-                    value={searchQuery}
-                    onChange={(e) => {
-                      setSearchQuery(e.target.value)
-                      setRosterPage(1)
-                    }}
-                  />
+          <section className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+            <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+              <div className="flex items-center gap-3 min-w-0">
+                <div
+                  className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 border border-[#bfdbfe]"
+                  style={{ backgroundColor: '#eff6ff', color: COLOR.darkBlue }}
+                >
+                  <Users className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <p
+                    className="m-0 text-[10.5px] font-semibold uppercase tracking-[0.08em] leading-tight truncate"
+                    style={{ color: COLOR.darkBlue }}
+                  >
+                    EVENT OPERATIONS
+                  </p>
+                  <h3 className="m-0 text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">
+                    Student List
+                  </h3>
                 </div>
               </div>
+
+              <TableToolbarActions
+                columns={rosterColumns}
+                columnVisibility={columnVisibility}
+                onColumnVisibilityChange={setColumnVisibility}
+                searchValue={searchQuery}
+                onSearchChange={(val) => {
+                  setSearchQuery(val)
+                  setRosterPage(1)
+                }}
+                searchPlaceholder="Filter students by name, reg id..."
+                isFilterOpen={isFilterOpen}
+                onOpenFilter={() => {
+                  setDraftFilters({ ...appliedFilters })
+                  setIsFilterOpen(true)
+                }}
+                onCloseFilter={() => setIsFilterOpen(false)}
+                hasActiveFilters={activeFilterCount > 0}
+                activeFilterCount={activeFilterCount}
+                onClearFilters={handleClearFilters}
+                onApplyFilters={handleApplyFilters}
+                filterPanelTitle="Filter Students"
+                filterPanelWidth={560}
+                filterPanelContent={
+                  <FilterGrid>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-xs font-semibold text-slate-700">Degree</label>
+                      <Select
+                        allowClear
+                        placeholder="Select Degree..."
+                        value={draftFilters.degree || undefined}
+                        onChange={(val) => setDraftFilters((prev) => ({ ...prev, degree: val ?? '' }))}
+                        options={filterOptions.degrees.map((d) => ({ label: d, value: d }))}
+                        className="w-full"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-xs font-semibold text-slate-700">Program</label>
+                      <Select
+                        allowClear
+                        placeholder="Select Program..."
+                        value={draftFilters.program || undefined}
+                        onChange={(val) => setDraftFilters((prev) => ({ ...prev, program: val ?? '' }))}
+                        options={filterOptions.programs.map((p) => ({ label: p, value: p }))}
+                        className="w-full"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-xs font-semibold text-slate-700">Graduation Type</label>
+                      <Select
+                        allowClear
+                        placeholder="Select Graduation Type..."
+                        value={draftFilters.graduationType || undefined}
+                        onChange={(val) => setDraftFilters((prev) => ({ ...prev, graduationType: val ?? '' }))}
+                        options={filterOptions.graduationTypes.map((t) => ({ label: t, value: t }))}
+                        className="w-full"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-xs font-semibold text-slate-700">Academic Year</label>
+                      <Select
+                        allowClear
+                        placeholder="Select Academic Year..."
+                        value={draftFilters.academicYear || undefined}
+                        onChange={(val) => setDraftFilters((prev) => ({ ...prev, academicYear: val ?? '' }))}
+                        options={filterOptions.academicYears.map((y) => ({ label: y, value: y }))}
+                        className="w-full"
+                      />
+                    </div>
+                  </FilterGrid>
+                }
+                onExport={handleDegreeDistributionExport}
+                exportTitle="Export Distribution"
+                showPrintAction={false}
+              />
             </div>
 
-            <div className="roster-table-wrapper">
-              <table className="roster-table">
-                <thead>
-                  <tr>
-                    <th>S No.</th>
-                    <th>Student Name</th>
-                    <th>Register No.</th>
-                    <th>Academic Year</th>
-                    <th>Mobile No.</th>
-                    <th>Personal Email</th>
-                    <th>Official Email</th>
-                    <th>Degree</th>
-                    <th>Program</th>
-                    <th>Graduation Type</th>
-                    <th>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {paginatedRoster.map((student, index) => (
-                      <tr key={student.id} className={student.id === selectedStudent.id ? 'highlighted' : ''}>
-                        <td className="roster-serial">{rosterPageStart + index + 1}</td>
-                        <td>
-                          <div className="student-cell">
-                            <strong>{student.name}</strong>
-                          </div>
-                        </td>
-                        <td data-label="Register No." style={{ cursor: 'pointer' }} onClick={() => {
-                              setSelectedStudentId(student.id)
-                              setDrawerStudentId(student.id)
-                            }}><code>{student.registerNumber}</code></td>
-                        <td data-label="Academic Year">{student.academicYear}</td>
-                        <td data-label="Mobile No.">{student.mobileNumber}</td>
-                        <td data-label="Personal Email">{student.personalEmail}</td>
-                        <td data-label="Official Email">{student.officialEmail}</td>
-                        <td data-label="Degree">{student.degree}</td>
-                        <td data-label="Program">{student.program}</td>
-                        <td data-label="Type"><span className="roster-pill success">{student.graduationType}</span></td>
-                        <td>
-                          <button
-                            type="button"
-                            className="roster-more-button"
-                            aria-label={`View details for ${student.name}`}
-                            title="View student details"
-                            onClick={() => {
-                              setSelectedStudentId(student.id)
-                              setDrawerStudentId(student.id)
-                            }}
-                          ><span /><span /><span /></button>
-                        </td>
-                      </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            {activeFilterCount > 0 && (
+              <div className="px-4 py-2.5 bg-slate-50/70 border-b border-slate-100 flex flex-wrap items-center gap-1.5">
+                <span className="text-xs text-slate-500 mr-1 font-medium">Applied:</span>
+                {(
+                  [
+                    ['degree', 'Degree'],
+                    ['program', 'Program'],
+                    ['graduationType', 'Graduation Type'],
+                    ['academicYear', 'Academic Year'],
+                  ] as const
+                ).map(([key, label]) => {
+                  const value = appliedFilters[key]
+                  if (!value) return null
+                  return (
+                    <Tag
+                      key={key}
+                      closable
+                      onClose={(e) => {
+                        e.preventDefault()
+                        handleClearSingleFilter(key)
+                      }}
+                      className="!m-0 rounded-full border-[#bfdbfe] bg-[#eff6ff] text-[#00458f] text-xs font-medium"
+                    >
+                      <span>{label}: </span>
+                      <strong className="font-semibold">{value}</strong>
+                    </Tag>
+                  )
+                })}
+              </div>
+            )}
 
-            <div className="roster-pagination" aria-label="Student list pagination">
-              <div className="roster-page-summary">
-                <span>
-                  Showing {filteredRoster.length === 0 ? 0 : rosterPageStart + 1}–{rosterPageEnd} of {filteredRoster.length} students
-                </span>
-                <label>
-                  Rows per page
-                  <select
-                    value={rosterPageSize}
-                    onChange={(event) => {
-                      setRosterPageSize(Number(event.target.value))
-                      setRosterPage(1)
-                    }}
-                  >
-                    <option value={10}>10</option>
-                    <option value={20}>20</option>
-                  </select>
-                </label>
+            <DataTable<StudentRosterRecord>
+              columns={rosterColumns}
+              data={paginatedRoster}
+              rowKey="id"
+              columnVisibility={columnVisibility}
+              rowIndexOffset={rosterPageStart}
+              rowClassName={(student) =>
+                student.id === selectedStudent?.id ? 'highlighted' : ''
+              }
+              emptyMessage="No students found."
+            />
+
+            {filteredRoster.length > 0 && (
+              <div className="px-4 py-3.5 border-t border-slate-100 bg-white">
+                <Pagination
+                  currentPage={activeRosterPage}
+                  pageSize={rosterPageSize}
+                  totalRecords={filteredRoster.length}
+                  onPageChange={setRosterPage}
+                  onPageSizeChange={(nextSize) => {
+                    setRosterPageSize(nextSize)
+                    setRosterPage(1)
+                  }}
+                  pageSizeOptions={[10, 20, 50]}
+                  itemLabel="students"
+                />
               </div>
-              <div className="roster-page-controls">
-                <button
-                  type="button"
-                  aria-label="Previous page"
-                  disabled={activeRosterPage === 1}
-                  onClick={() => setRosterPage((page) => Math.max(1, page - 1))}
-                >
-                  ‹
-                </button>
-                {Array.from({ length: rosterPageCount }, (_, index) => index + 1).map((page) => (
-                  <button
-                    type="button"
-                    key={page}
-                    className={page === activeRosterPage ? 'active' : ''}
-                    aria-label={`Page ${page}`}
-                    aria-current={page === activeRosterPage ? 'page' : undefined}
-                    onClick={() => setRosterPage(page)}
-                  >
-                    {page}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  aria-label="Next page"
-                  disabled={activeRosterPage === rosterPageCount}
-                  onClick={() => setRosterPage((page) => Math.min(rosterPageCount, page + 1))}
-                >
-                  ›
-                </button>
-              </div>
-            </div>
-          </div>
+            )}
+          </section>
 
           {drawerStudent && (
             <div className="roster-drawer-layer">

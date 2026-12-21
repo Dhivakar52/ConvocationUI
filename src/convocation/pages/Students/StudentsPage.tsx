@@ -6,7 +6,6 @@ import {
   Clock,
   Download,
   FileUp,
-  MoreHorizontal,
   Package,
   ScanFace,
   Users,
@@ -15,9 +14,10 @@ import type { Student } from '../../types'
 import {
   ConvocationDetailDrawer,
   RegistrationNumberButton,
-  ConvocationTablePagination,
-  useConvocationPagination,
 } from '../../components/common'
+import { StandardModuleTable, type ModuleFilterField } from '../../../common/StandardModuleTable'
+import type { ColumnDef } from '../../../common/Datatable'
+import { ActionMenu } from '../../../common/ActionMenu'
 import { ImportModal } from './ImportModal'
 import { exportToCSV, formatSeatNumber, isSeatNotApplicable } from '../../utils'
 import { students as mockStudents } from '../../data/mockData'
@@ -31,8 +31,6 @@ export interface StudentsPageProps {
   statusFilter?: string
   onNavigateToVerification?: () => void
 }
-
-const DEFAULT_PAGE_SIZE = 10
 
 export function StudentsPage({
   query: propQuery,
@@ -104,18 +102,6 @@ export function StudentsPage({
       return searchMatch && levelMatch && courseMatch && durationMatch && statusMatch
     })
   }, [students, query, levelFilter, courseFilter, durationFilter, statusFilter])
-
-  const {
-    currentPage,
-    pageSize,
-    paginatedItems: paginatedStudents,
-    setCurrentPage,
-    setPageSize,
-  } = useConvocationPagination(
-      visible,
-      DEFAULT_PAGE_SIZE,
-      [query, levelFilter, courseFilter, durationFilter, statusFilter].join('|'),
-    )
 
   const totalCount = students.length
   const registeredCount = students.filter(
@@ -211,6 +197,330 @@ export function StudentsPage({
     return () => window.removeEventListener("admin-convocation-export", handleExport);
   }, [handleExportCSV]);
 
+  const filterFields = useMemo<ModuleFilterField[]>(() => {
+    const degrees = Array.from(new Set(students.map((s) => s.degree).filter(Boolean) as string[]))
+    const programs = Array.from(new Set(students.map((s) => s.program).filter(Boolean) as string[]))
+    const gradTypes = Array.from(new Set(students.map((s) => s.graduationType).filter(Boolean) as string[]))
+
+    return [
+      { label: 'Degree', key: 'degree', type: 'select', options: degrees },
+      { label: 'Program', key: 'program', type: 'select', options: programs },
+      { label: 'Graduation Type', key: 'graduationType', type: 'select', options: gradTypes },
+      { label: 'Degree Mode', key: 'degreeMode', type: 'select', options: ['Online', 'In-Person'] },
+      { label: 'Registered', key: 'convocationRegistered', type: 'select', options: ['Yes', 'No'] },
+      { label: 'Gown Paid', key: 'convocationGownPaid', type: 'select', options: ['Yes', 'No'] },
+    ]
+  }, [students])
+
+  const columns = useMemo<ColumnDef<Student>[]>(
+    () => [
+      {
+        id: 'sno',
+        header: 'S.No.',
+        enableSorting: false,
+        enableHiding: false,
+        width: 68,
+        render: (_val, _record, index) => (
+          <span className="table-sno">{index + 1}</span>
+        ),
+      },
+      {
+        id: 'name',
+        accessorKey: 'name',
+        header: 'Student Name',
+        enableHiding: false,
+        render: (_val, s) => <strong>{s.name}</strong>,
+      },
+      {
+        id: 'registrationNumber',
+        accessorKey: 'registrationNumber',
+        header: 'Register No.',
+        render: (_val, s) => (
+          <RegistrationNumberButton
+            value={s.registrationNumber}
+            onClick={() => setSelectedStudent(s)}
+          />
+        ),
+      },
+      {
+        id: 'academicYear',
+        accessorKey: 'academicYear',
+        header: 'Academic Year',
+        render: (_val, s) => s.academicYear || '—',
+      },
+      {
+        id: 'mobileNumber',
+        accessorKey: 'mobileNumber',
+        header: 'Mobile No.',
+        render: (_val, s) => (
+          <span className="table-mobile">{s.mobileNumber || '—'}</span>
+        ),
+      },
+      {
+        id: 'personalEmail',
+        accessorKey: 'personalEmail',
+        header: 'Personal Email',
+        render: (_val, s) => (
+          <span className="table-email">{s.personalEmail || '—'}</span>
+        ),
+      },
+      {
+        id: 'officialEmail',
+        accessorKey: 'officialEmail',
+        header: 'Official Email',
+        render: (_val, s) => (
+          <span className="table-email">{s.officialEmail || s.email || '—'}</span>
+        ),
+      },
+      {
+        id: 'degree',
+        accessorKey: 'degree',
+        header: 'Degree',
+        render: (_val, s) => s.degree || '—',
+      },
+      {
+        id: 'program',
+        accessorKey: 'program',
+        header: 'Program',
+        render: (_val, s) => (
+          <span className="table-course-badge">{s.program || '—'}</span>
+        ),
+      },
+      {
+        id: 'graduationType',
+        accessorKey: 'graduationType',
+        header: 'Graduation Type',
+        render: (_val, s) => (
+          <span className={s.graduationType ? (s.level === 'PG' ? 'table-badge-pg' : 'table-badge-ug') : 'muted'}>
+            {s.graduationType || '—'}
+          </span>
+        ),
+      },
+      {
+        id: 'id',
+        accessorKey: 'id',
+        header: 'Student ID',
+        render: (_val, s) => <span className="table-reg-num">{s.id}</span>,
+      },
+      {
+        id: 'aadharNumber',
+        accessorKey: 'aadharNumber',
+        header: 'Aadhaar No.',
+        render: (_val, s) => (
+          <span className="table-mobile">{s.aadharNumber || '—'}</span>
+        ),
+      },
+      {
+        id: 'degreeMode',
+        accessorKey: 'degreeMode',
+        header: 'Degree Mode',
+        render: (_val, s) => (
+          <span className={s.degreeMode ? (s.degreeMode === 'In-Person' ? 'table-badge-inperson' : 'table-badge-online') : 'muted'}>
+            {s.degreeMode || '—'}
+          </span>
+        ),
+      },
+      {
+        id: 'convocationName',
+        accessorKey: 'convocationName',
+        header: 'Convocation Name',
+        render: (_val, s) => s.convocationName || '—',
+      },
+      {
+        id: 'convocationDate',
+        accessorKey: 'convocationDate',
+        header: 'Convocation Date',
+        render: (_val, s) => s.convocationDate || '—',
+      },
+      {
+        id: 'venueName',
+        accessorKey: 'venueName',
+        header: 'Venue Name',
+        render: (_val, s) => s.venueName || '—',
+      },
+      {
+        id: 'venueAddress',
+        accessorKey: 'venueAddress',
+        header: 'Venue Address',
+        render: (_val, s) => s.venueAddress || '—',
+      },
+      {
+        id: 'convocationRegistrationNumber',
+        accessorKey: 'convocationRegistrationNumber',
+        header: 'Convocation Reg. No.',
+        render: (_val, s) => (
+          <span className="table-reg-num">{s.convocationRegistrationNumber || '—'}</span>
+        ),
+      },
+      {
+        id: 'numberOfGuests',
+        accessorKey: 'numberOfGuests',
+        header: 'Guest Count',
+        render: (_val, s) => (
+          <span className="table-guest-pill">{Math.min(Math.max(s.numberOfGuests ?? 0, 0), 1)}</span>
+        ),
+      },
+      {
+        id: 'seatNumber',
+        accessorKey: 'seatNumber',
+        header: 'Seat No.',
+        render: (_val, s) => (
+          <span
+            className={`table-seat-pill ${
+              isSeatNotApplicable(s.seatNumber || s.seat) ? 'unallocated' : ''
+            }`}
+          >
+            {formatSeatNumber(s.seatNumber || s.seat)}
+          </span>
+        ),
+      },
+      {
+        id: 'convocationRegistered',
+        accessorKey: 'convocationRegistered',
+        header: 'Registered',
+        render: (_val, s) => (
+          <span className={s.convocationRegistered === 'Yes' ? 'table-badge-yes' : 'table-badge-no'}>
+            {s.convocationRegistered || 'No'}
+          </span>
+        ),
+      },
+      {
+        id: 'registeredAt',
+        accessorKey: 'registeredAt',
+        header: 'Registered At',
+        render: (_val, s) => s.registeredAt || '—',
+      },
+      {
+        id: 'convocationGownPaid',
+        accessorKey: 'convocationGownPaid',
+        header: 'Gown Paid',
+        render: (_val, s) => (
+          <span className={s.convocationGownPaid === 'Yes' ? 'table-badge-yes' : 'table-badge-no'}>
+            {s.convocationGownPaid || 'No'}
+          </span>
+        ),
+      },
+      {
+        id: 'gownPaidAt',
+        accessorKey: 'gownPaidAt',
+        header: 'Gown Paid At',
+        render: (_val, s) => s.gownPaidAt || '—',
+      },
+      {
+        id: 'tagIssued',
+        accessorKey: 'tagIssued',
+        header: 'Tag Issued',
+        render: (_val, s) => (
+          <span className={s.tagIssued === 'Yes' ? 'table-badge-yes' : 'table-badge-no'}>
+            {s.tagIssued || 'No'}
+          </span>
+        ),
+      },
+      {
+        id: 'tagIssuedAt',
+        accessorKey: 'tagIssuedAt',
+        header: 'Tag Issued At',
+        render: (_val, s) => s.tagIssuedAt || '—',
+      },
+      {
+        id: 'gownReceived',
+        accessorKey: 'gownReceived',
+        header: 'Gown Received',
+        render: (_val, s) => (
+          <span className={s.gownReceived === 'Yes' ? 'table-badge-yes' : 'table-badge-no'}>
+            {s.gownReceived || 'No'}
+          </span>
+        ),
+      },
+      {
+        id: 'gownReceivedAt',
+        accessorKey: 'gownReceivedAt',
+        header: 'Gown Received At',
+        render: (_val, s) => s.gownReceivedAt || '—',
+      },
+      {
+        id: 'gownReturn',
+        accessorKey: 'gownReturn',
+        header: 'Gown Returned',
+        render: (_val, s) => (
+          <span
+            className={
+              s.gownReturn === 'Yes'
+                ? 'table-badge-yes'
+                : s.gownReturn === 'Pending'
+                ? 'table-badge-pending'
+                : 'table-badge-no'
+            }
+          >
+            {s.gownReturn || 'No'}
+          </span>
+        ),
+      },
+      {
+        id: 'gownReturnedAt',
+        accessorKey: 'gownReturnedAt',
+        header: 'Gown Returned At',
+        render: (_val, s) => s.gownReturnedAt || '—',
+      },
+      {
+        id: 'refreshmentReceived',
+        accessorKey: 'refreshmentReceived',
+        header: 'Refreshment Received',
+        render: (_val, s) => (
+          <span className={s.refreshmentReceived === 'Yes' ? 'table-badge-yes' : 'table-badge-no'}>
+            {s.refreshmentReceived || 'No'}
+          </span>
+        ),
+      },
+      {
+        id: 'refreshmentReceivedAt',
+        accessorKey: 'refreshmentReceivedAt',
+        header: 'Refreshment Received At',
+        render: (_val, s) => s.refreshmentReceivedAt || '—',
+      },
+      {
+        id: 'tokens',
+        accessorKey: 'tokens',
+        header: 'Tokens',
+        render: (_val, s) => s.tokens || '—',
+      },
+      {
+        id: 'bundleId',
+        accessorKey: 'bundleId',
+        header: 'Bundle ID',
+        render: (_val, s) =>
+          s.bundleId ? (
+            <span className="table-bundle-pill">
+              <Package size={12} /> {s.bundleId}
+            </span>
+          ) : (
+            <span className="muted">—</span>
+          ),
+      },
+      {
+        id: 'facultyAssigned',
+        accessorKey: 'facultyAssigned',
+        header: 'Faculty Name',
+        render: (_val, s) => s.facultyAssigned || '—',
+      },
+      {
+        id: 'action',
+        header: 'Action',
+        enableSorting: false,
+        enableHiding: false,
+        meta: { type: 'actions', sticky: 'right' },
+        width: 76,
+        render: (_val, s) => (
+          <ActionMenu<Student>
+            item={s}
+            onView={(student) => setSelectedStudent(student)}
+          />
+        ),
+      },
+    ],
+    [],
+  )
+
   return (
     <div className="page">
       <section className="welcome">
@@ -286,236 +596,22 @@ export function StudentsPage({
 
       </section>
 
-      <section className="panel table-panel">
-        <div className="table-header-bar">
-          <div className="table-header-info">
-            <span className="live-count-pill">
-              {visible.length} Students Listed
-            </span>
-            {(query || (levelFilter && levelFilter !== 'All') || (courseFilter && courseFilter !== 'All') || (durationFilter && durationFilter !== 'All') || (statusFilter && statusFilter !== 'All')) && (
-              <span className="filter-active-indicator">
-                Filters active in header: {[
-                  query ? `Search: "${query}"` : null,
-                  levelFilter && levelFilter !== 'All' ? `Degree: ${levelFilter}` : null,
-                  courseFilter && courseFilter !== 'All' ? `Program: ${courseFilter}` : null,
-                  durationFilter && durationFilter !== 'All' ? `Duration: ${durationFilter}` : null,
-                  statusFilter && statusFilter !== 'All' ? `Status: ${statusFilter}` : null,
-                ].filter(Boolean).join(' · ')}
-              </span>
-            )}
-          </div>
-        </div>
-
-        <div className="table-scroll">
-          <table className="convocation-sticky-table students-data-table">
-            <thead>
-              <tr>
-                <th className="sno-th">S.No.</th>
-                <th>Student ID</th>
-                <th>Student Name</th>
-                <th>Registration Numer</th>
-                <th>Academic Year</th>
-                <th>Aadhaar No.</th>
-                <th>Mobile No.</th>
-                <th>Official Email</th>
-                <th>Personal Email</th>
-                <th>Degree</th>
-                <th>Program</th>
-                <th>Graduation Type</th>
-                <th>Degree Mode</th>
-                <th>Convocation Name</th>
-                <th>Convocation Date</th>
-                <th>Venue Name</th>
-                <th>Venue Address</th>
-                <th>Convocation Reg. No.</th>
-                <th>Guest Count</th>
-                <th>Seat No.</th>
-                <th>Registered</th>
-                <th>Registered At</th>
-                <th>Gown Paid</th>
-                <th>Gown Paid At</th>
-                <th>Tag Issued</th>
-                <th>Tag Issued At</th>
-                <th>Gown Received</th>
-                <th>Gown Received At</th>
-                <th>Gown Returned</th>
-                <th>Gown Returned At</th>
-                <th>Refreshment Received</th>
-                <th>Refreshment Received At</th>
-                <th>Tokens</th>
-                <th>Bundle ID</th>
-                <th>Faculty Name</th>
-                <th className="action-th">Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visible.length === 0 ? (
-                <tr>
-                  <td colSpan={36} className="muted" style={{ textAlign: 'center', padding: '28px' }}>
-                    No convocation students found.
-                  </td>
-                </tr>
-              ) : paginatedStudents.map((s, idx) => (
-                <tr key={s.id}>
-                  <td className="sno-td">
-                    <span className="table-sno">{(currentPage - 1) * pageSize + idx + 1}</span>
-                  </td>
-                  <td>
-                    <span className="table-reg-num">{s.id}</span>
-                  </td>
-                  <td>
-                    <strong>{s.name}</strong>
-                  </td>
-                  <td>
-                    <RegistrationNumberButton value={s.registrationNumber} onClick={() => setSelectedStudent(s)} />
-                  </td>
-                  <td>
-                    {s.academicYear || '—'}
-                  </td>
-                  <td>
-                    <span className="table-mobile">{s.aadharNumber || '—'}</span>
-                  </td>
-                  <td>
-                    <span className="table-mobile">{s.mobileNumber || '—'}</span>
-                  </td>
-                  <td>
-                    <span className="table-email">{s.officialEmail || s.email || '—'}</span>
-                  </td>
-                  <td>
-                    <span className="table-email">
-                      {s.personalEmail || '—'}
-                    </span>
-                  </td>
-                  <td>
-                    {s.degree || '—'}
-                  </td>
-                  <td>
-                    <span className="table-course-badge">{s.program || '—'}</span>
-                  </td>
-                  <td>
-                    <span className={s.graduationType ? (s.level === 'PG' ? 'table-badge-pg' : 'table-badge-ug') : 'muted'}>
-                      {s.graduationType || '—'}
-                    </span>
-                  </td>
-                  <td>
-                    <span className={s.degreeMode ? (s.degreeMode === 'In-Person' ? 'table-badge-inperson' : 'table-badge-online') : 'muted'}>
-                      {s.degreeMode || '—'}
-                    </span>
-                  </td>
-                  <td>
-                    {s.convocationName || '—'}
-                  </td>
-                  <td>
-                    {s.convocationDate || '—'}
-                  </td>
-                  <td>
-                    {s.venueName || '—'}
-                  </td>
-                  <td>
-                    {s.venueAddress || '—'}
-                  </td>
-                  <td>
-                    <span className="table-reg-num">{s.convocationRegistrationNumber || '—'}</span>
-                  </td>
-                  <td>
-                    <span className="table-guest-pill">{Math.min(Math.max(s.numberOfGuests ?? 0, 0), 1)}</span>
-                  </td>
-                  <td>
-                    <span
-                      className={`table-seat-pill ${
-                        isSeatNotApplicable(s.seatNumber || s.seat) ? 'unallocated' : ''
-                      }`}
-                    >
-                      {formatSeatNumber(s.seatNumber || s.seat)}
-                    </span>
-                  </td>
-                  <td>
-                    <span className={s.convocationRegistered === 'Yes' ? 'table-badge-yes' : 'table-badge-no'}>
-                      {s.convocationRegistered || 'No'}
-                    </span>
-                  </td>
-                  <td>
-                    {s.registeredAt || '—'}
-                  </td>
-                  <td>
-                    <span className={s.convocationGownPaid === 'Yes' ? 'table-badge-yes' : 'table-badge-no'}>
-                      {s.convocationGownPaid || 'No'}
-                    </span>
-                  </td>
-                  <td>
-                    {s.gownPaidAt || '—'}
-                  </td>
-                  <td>
-                    <span className={s.tagIssued === 'Yes' ? 'table-badge-yes' : 'table-badge-no'}>
-                      {s.tagIssued || 'No'}
-                    </span>
-                  </td>
-                  <td>
-                    {s.tagIssuedAt || '—'}
-                  </td>
-                  <td>
-                    <span className={s.gownReceived === 'Yes' ? 'table-badge-yes' : 'table-badge-no'}>
-                      {s.gownReceived || 'No'}
-                    </span>
-                  </td>
-                  <td>
-                    {s.gownReceivedAt || '—'}
-                  </td>
-                  <td>
-                    <span
-                      className={
-                        s.gownReturn === 'Yes'
-                          ? 'table-badge-yes'
-                          : s.gownReturn === 'Pending'
-                          ? 'table-badge-pending'
-                          : 'table-badge-no'
-                      }
-                    >
-                      {s.gownReturn || 'No'}
-                    </span>
-                  </td>
-                  <td>{s.gownReturnedAt || '—'}</td>
-                  <td>
-                    <span className={s.refreshmentReceived === 'Yes' ? 'table-badge-yes' : 'table-badge-no'}>
-                      {s.refreshmentReceived || 'No'}
-                    </span>
-                  </td>
-                  <td>{s.refreshmentReceivedAt || '—'}</td>
-                  <td>{s.tokens || '—'}</td>
-                  <td>
-                    {s.bundleId ? (
-                      <span className="table-bundle-pill">
-                        <Package size={12} /> {s.bundleId}
-                      </span>
-                    ) : (
-                      <span className="muted">—</span>
-                    )}
-                  </td>
-                  <td>{s.facultyAssigned || '—'}</td>
-                  <td className="action-td">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedStudent(s)}
-                      className="row-action-btn"
-                      title="View Details"
-                    >
-                      <MoreHorizontal size={16} />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <ConvocationTablePagination
-          currentPage={currentPage}
-          totalItems={visible.length}
-          pageSize={pageSize}
-          onPageChange={setCurrentPage}
-          onPageSizeChange={setPageSize}
-        />
-      </section>
+      <StandardModuleTable<Student>
+        eyebrow="Event Operations"
+        title="Student List"
+        icon={Users}
+        columns={columns}
+        data={visible}
+        rowKey="id"
+        searchPlaceholder="Filter students by name, reg id..."
+        searchField={(s) =>
+          `${s.name} ${s.id} ${s.registrationNumber || ''} ${s.department} ${s.level || ''} ${s.onlineCourse || ''} ${s.duration || ''} ${s.personalEmail || ''} ${s.officialEmail || ''} ${s.mobileNumber || ''} ${s.bundleId || ''}`
+        }
+        filterFields={filterFields}
+        itemLabel="students"
+        emptyMessage="No convocation students found."
+        pageSizeOptions={[10, 20, 50, 100]}
+      />
 
       {showImport && <ImportModal close={() => setShowImport(false)} />}
 

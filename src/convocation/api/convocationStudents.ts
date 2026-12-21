@@ -1,5 +1,5 @@
 import type { GuestInfo, Student } from '../types'
-import { ApiClient } from '../../utils/api'
+import { getConvocationStudents as fetchConvocationStudents } from '../../services/servicesApi'
 
 export interface ConvocationStudentRequest {
   searchText?: string
@@ -199,10 +199,7 @@ export async function getConvocationStudents(
     params.set(key, value === null ? '' : String(value))
   })
 
-  const response = await new ApiClient().getMethod(
-    `convocationstudent?${params.toString()}`,
-    token,
-  )
+  const response = await fetchConvocationStudents(params, token)
 
   return extractRows(response).map(mapConvocationStudent)
 }

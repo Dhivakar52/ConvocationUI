@@ -1,10 +1,7 @@
+import ConvocationLoader from "./ConvocationLoader";
+
 const Loader = () => {
-  return (
-    <div className="p-5 flex justify-left items-center">
-      Loading
-      <div className="loader"></div>
-    </div>
-  );
+  return <ConvocationLoader mode="inline" message="Loading" />;
 };
 
 export default Loader;

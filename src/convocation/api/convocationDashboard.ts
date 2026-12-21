@@ -1,4 +1,4 @@
-import { ApiClient } from '../../utils/api'
+import { getConvocationDashboard as fetchConvocationDashboard } from '../../services/servicesApi'
 
 export interface ConvocationDashboardRequest {
   convocID?: number | null
@@ -67,10 +67,7 @@ export async function getConvocationDashboard(
     params.set(key, value === null ? '' : String(value))
   })
 
-  const response: unknown = await new ApiClient().getMethod(
-    `convocationdashboard?${params.toString()}`,
-    token,
-  )
+  const response: unknown = await fetchConvocationDashboard(params, token)
 
   if (response === null || typeof response !== 'object' || Array.isArray(response)) {
     throw new TypeError('Invalid convocation dashboard response.')

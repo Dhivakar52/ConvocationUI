@@ -50,9 +50,9 @@ const DashboardSideNavView: React.FC<{
   const displayPhoto =
     getStudentImageSource(
       endpointStudent?.photo_base64 ||
-        endpointStudent?.photo ||
-        student_Detail?.portrait ||
-        photo,
+      endpointStudent?.photo ||
+      student_Detail?.portrait ||
+      photo,
     ) || photo;
 
   return (
@@ -108,9 +108,8 @@ const DashboardSideNavView: React.FC<{
                   {isSideBarOpen && (
                     <ChevronDown
                       size={16}
-                      className={`text-white/70 transition-transform ${
-                        isOpen ? "rotate-180" : ""
-                      }`}
+                      className={`text-white/70 transition-transform ${isOpen ? "rotate-180" : ""
+                        }`}
                     />
                   )}
                 </button>
@@ -124,8 +123,7 @@ const DashboardSideNavView: React.FC<{
                         key={`${child.path}-${childIndex}`}
                         end
                         className={({ isActive }) =>
-                          `flex items-center gap-2.5 rounded-md py-1.5 pl-2 my-1 ${
-                            isActive ? "" : ""
+                          `flex items-center gap-2.5 rounded-md py-1.5 pl-2 my-1 ${isActive ? "" : ""
                           }`
                         }
                         style={({ isActive }) => ({

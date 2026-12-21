@@ -5,16 +5,14 @@ import {
   CheckCircle2,
   Clock3,
   Download,
-  Search,
   UserCheck,
   UserX,
   Users,
 } from 'lucide-react'
 import { students } from '../../data/mockData'
-import {
-  ConvocationTablePagination,
-  useConvocationPagination,
-} from '../../components/common'
+import { StandardModuleTable, type ModuleFilterField } from '../../../common/StandardModuleTable'
+import type { ColumnDef } from '../../../common/Datatable'
+import { Status } from '../../../common/Status'
 import { exportToExcel, formatSeatNumber } from '../../utils'
 
 type AttendanceStatus = 'Present' | 'Late' | 'Absent'
@@ -92,9 +90,6 @@ const staffRows: StaffAttendanceRow[] = STAFF_ROSTER.map((staff, index) => {
   return { ...staff, studentsAssigned: matchedStudents || (index + 1) * 3 }
 })
 
-const statusClassName = (status: AttendanceStatus) =>
-  `attendance-status attendance-status-${status.toLowerCase()}`
-
 export function AttendancePage() {
   const [searchParams] = useSearchParams()
   const [activeTab, setActiveTab] = useState<AttendanceTab>('students')
@@ -127,9 +122,6 @@ export function AttendancePage() {
 
   const activeRows: Array<StudentAttendanceRow | StaffAttendanceRow> =
     activeTab === 'students' ? filteredStudents : filteredStaff
-  const resetKey = `${activeTab}|${query}|${departmentFilter}|${genderFilter}|${statusFilter}`
-  const { currentPage, pageSize, paginatedItems, setCurrentPage, setPageSize } =
-    useConvocationPagination(activeRows, 10, resetKey)
 
   const summary = useMemo(() => ({
     total: activeRows.length,
@@ -137,6 +129,40 @@ export function AttendancePage() {
     late: activeRows.filter((row) => row.status === 'Late').length,
     absent: activeRows.filter((row) => row.status === 'Absent').length,
   }), [activeRows])
+
+  const studentColumns = useMemo<ColumnDef<StudentAttendanceRow>[]>(() => [
+    { id: 'sno', header: 'S.No.', enableSorting: false, enableHiding: false, width: 68, render: (_val, _row, index) => <span className="table-sno">{index + 1}</span> },
+    { id: 'registrationNumber', accessorKey: 'registrationNumber', header: 'Registration No.', render: (_val, row) => <span className="attendance-id">{row.registrationNumber}</span> },
+    { id: 'name', accessorKey: 'name', header: 'Student Name', enableHiding: false, render: (_val, row) => <strong className="attendance-name">{row.name}</strong> },
+    { id: 'status', accessorKey: 'status', header: 'Attendance', render: (_val, row) => <Status status={row.status} /> },
+    { id: 'checkInTime', accessorKey: 'checkInTime', header: 'Check-in Time' },
+    { id: 'degree', accessorKey: 'degree', header: 'Degree' },
+    { id: 'program', accessorKey: 'program', header: 'Program', render: (_val, row) => <span className="attendance-program">{row.program}</span> },
+    { id: 'seat', accessorKey: 'seat', header: 'Seat No.' },
+    { id: 'coordinator', accessorKey: 'coordinator', header: 'Faculty / Coordinator' },
+  ], [])
+
+  const staffColumns = useMemo<ColumnDef<StaffAttendanceRow>[]>(() => [
+    { id: 'sno', header: 'S.No.', enableSorting: false, enableHiding: false, width: 68, render: (_val, _row, index) => <span className="table-sno">{index + 1}</span> },
+    { id: 'id', accessorKey: 'id', header: 'Staff ID', render: (_val, row) => <span className="attendance-id">{row.id}</span> },
+    { id: 'name', accessorKey: 'name', header: 'Staff Name', enableHiding: false, render: (_val, row) => <strong className="attendance-name">{row.name}</strong> },
+    { id: 'status', accessorKey: 'status', header: 'Attendance', render: (_val, row) => <Status status={row.status} /> },
+    { id: 'checkInTime', accessorKey: 'checkInTime', header: 'Check-in Time' },
+    { id: 'role', accessorKey: 'role', header: 'Role' },
+    { id: 'department', accessorKey: 'department', header: 'Department' },
+    { id: 'assignedArea', accessorKey: 'assignedArea', header: 'Assigned Area' },
+    { id: 'studentsAssigned', accessorKey: 'studentsAssigned', header: 'Students Assigned' },
+  ], [])
+
+  const filterFields = useMemo<ModuleFilterField[]>(() => {
+    const sourceRows = activeTab === 'students' ? studentRows : staffRows
+    const departments = Array.from(new Set(sourceRows.map((row) => row.department).filter(Boolean)))
+    return [
+      { label: 'Attendance', key: 'status', type: 'select', options: ['Present', 'Late', 'Absent'] },
+      { label: 'Department', key: 'department', type: 'select', options: departments },
+      { label: 'Gender', key: 'gender', type: 'select', options: ['Male', 'Female'] },
+    ]
+  }, [activeTab])
 
   const switchTab = (tab: AttendanceTab) => {
     setActiveTab(tab)
@@ -195,45 +221,37 @@ export function AttendancePage() {
         <article><span className="attendance-summary-icon absent"><UserX /></span><div><small>Absent</small><strong>{summary.absent}</strong></div></article>
       </section>
 
-      <section className="panel table-panel attendance-table-panel">
-        <div className="attendance-report-head">
-          <div>
-            <h3>{activeTab === 'students' ? 'Student Attendance Report' : 'Staff Attendance Report'}</h3>
-            <p>Annual Convocation 2026 · Dr. T. P. Ganesan Auditorium</p>
-          </div>
-          <div className="attendance-toolbar">
-            <label className="attendance-search">
-              <Search size={17} />
-              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={activeTab === 'students' ? 'Search name, registration or seat...' : 'Search staff, department or area...'} />
-            </label>
-          </div>
-        </div>
-
-        <div className="table-scroll attendance-table-scroll">
-          {activeTab === 'students' ? (
-            <table>
-              <thead><tr><th>S.No.</th><th>Registration No.</th><th>Student Name</th><th>Attendance</th><th>Check-in Time</th><th>Degree</th><th>Program</th><th>Seat No.</th><th>Faculty / Coordinator</th></tr></thead>
-              <tbody>
-                {(paginatedItems as StudentAttendanceRow[]).map((row, index) => (
-                  <tr key={row.id}><td>{(currentPage - 1) * pageSize + index + 1}</td><td><span className="attendance-id">{row.registrationNumber}</span></td><td><strong className="attendance-name">{row.name}</strong></td><td><span className={statusClassName(row.status)}>{row.status}</span></td><td>{row.checkInTime}</td><td>{row.degree}</td><td className="attendance-program">{row.program}</td><td>{row.seat}</td><td>{row.coordinator}</td></tr>
-                ))}
-              </tbody>
-            </table>
-          ) : (
-            <table>
-              <thead><tr><th>S.No.</th><th>Staff ID</th><th>Staff Name</th><th>Attendance</th><th>Check-in Time</th><th>Role</th><th>Department</th><th>Assigned Area</th><th>Students Assigned</th></tr></thead>
-              <tbody>
-                {(paginatedItems as StaffAttendanceRow[]).map((row, index) => (
-                  <tr key={row.id}><td>{(currentPage - 1) * pageSize + index + 1}</td><td><span className="attendance-id">{row.id}</span></td><td><strong className="attendance-name">{row.name}</strong></td><td><span className={statusClassName(row.status)}>{row.status}</span></td><td>{row.checkInTime}</td><td>{row.role}</td><td>{row.department}</td><td>{row.assignedArea}</td><td>{row.studentsAssigned}</td></tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-          {activeRows.length === 0 && <div className="attendance-empty">No attendance records match the selected filters.</div>}
-        </div>
-
-        <ConvocationTablePagination currentPage={currentPage} totalItems={activeRows.length} pageSize={pageSize} onPageChange={setCurrentPage} onPageSizeChange={setPageSize} itemLabel={activeTab === 'students' ? 'students' : 'staff'} />
-      </section>
+      {activeTab === 'students' ? (
+        <StandardModuleTable<StudentAttendanceRow>
+          eyebrow="Convocation Operations"
+          title="Student Attendance Report"
+          subtitle="Annual Convocation 2026 · Dr. T. P. Ganesan Auditorium"
+          icon={Users}
+          columns={studentColumns}
+          data={filteredStudents}
+          rowKey="id"
+          searchPlaceholder="Search name, registration or seat..."
+          filterFields={filterFields}
+          itemLabel="students"
+          emptyMessage="No attendance records match the selected filters."
+          onExport={handleExport}
+        />
+      ) : (
+        <StandardModuleTable<StaffAttendanceRow>
+          eyebrow="Convocation Operations"
+          title="Staff Attendance Report"
+          subtitle="Annual Convocation 2026 · Dr. T. P. Ganesan Auditorium"
+          icon={UserCheck}
+          columns={staffColumns}
+          data={filteredStaff}
+          rowKey="id"
+          searchPlaceholder="Search staff, department or area..."
+          filterFields={filterFields}
+          itemLabel="staff"
+          emptyMessage="No attendance records match the selected filters."
+          onExport={handleExport}
+        />
+      )}
     </div>
   )
 }

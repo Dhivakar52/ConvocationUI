@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   Coffee,
   Download,
-  MoreHorizontal,
   QrCode,
   ScanFace,
   Ticket,
@@ -18,12 +17,13 @@ import type { Student } from '../../types'
 import {
   ConvocationDetailDrawer,
   RegistrationNumberButton,
-  ConvocationTablePagination,
   QRScannerCamera,
   QRStudentApprovalCard,
-  useConvocationPagination,
   useConvocationStudentTable,
 } from '../../components/common'
+import { StandardModuleTable, type ModuleFilterField } from '../../../common/StandardModuleTable'
+import type { ColumnDef } from '../../../common/Datatable'
+import { ActionMenu } from '../../../common/ActionMenu'
 import { exportToCSV } from '../../utils'
 
 interface RefreshmentsPageProps {
@@ -35,8 +35,6 @@ interface RefreshmentsPageProps {
   statusFilter: string
   onNavigateToVerification?: () => void
 }
-
-const DEFAULT_PAGE_SIZE = 10
 
 const getGuestCount = (student: Student) =>
   Math.min(Math.max(student.numberOfGuests ?? 0, 0), 1)
@@ -131,20 +129,8 @@ export function RefreshmentsPage({
     })
   }, [students, query, levelFilter, courseFilter, durationFilter, statusFilter])
 
-  const {
-    currentPage,
-    pageSize,
-    paginatedItems: paginatedStudents,
-    setCurrentPage,
-    setPageSize,
-  } = useConvocationPagination(
-      filteredStudents,
-      DEFAULT_PAGE_SIZE,
-      [query, levelFilter, courseFilter, durationFilter, statusFilter].join('|'),
-    )
-
   // Toggle Refreshment Received
-  const toggleRefreshment = (id: string) => {
+  const toggleRefreshment = useCallback((id: string) => {
     setStudents((prev) =>
       prev.map((s) => {
         if (s.id === id) {
@@ -164,7 +150,7 @@ export function RefreshmentsPage({
         return s
       })
     )
-  }
+  }, [setStudents])
 
   const approveRefreshment = (id: string) => {
     setStudents((prev) =>
@@ -225,6 +211,48 @@ export function RefreshmentsPage({
     (acc, s) => acc + (s.refreshmentReceived === 'Yes' ? getGuestCount(s) + 1 : 0),
     0
   )
+
+  const refreshmentFilterFields = useMemo<ModuleFilterField[]>(() => [
+    { label: 'Degree', key: 'degree', type: 'select', options: Array.from(new Set(students.map((s) => s.degree || s.level).filter(Boolean) as string[])) },
+    { label: 'Program', key: 'program', type: 'select', options: Array.from(new Set(students.map((s) => s.program || s.department).filter(Boolean) as string[])) },
+    { label: 'Refreshment Received', key: 'refreshmentReceived', type: 'select', options: ['Yes', 'No'] },
+  ], [students])
+
+  const refreshmentColumns = useMemo<ColumnDef<Student>[]>(() => [
+    { id: 'sno', header: 'S.No.', enableSorting: false, enableHiding: false, width: 68, render: (_val, _s, index) => <span className="table-sno">{index + 1}</span> },
+    { id: 'degree', accessorKey: 'degree', header: 'Degree', render: (_val, s) => <span className={s.level === 'PG' ? 'table-badge-pg' : 'table-badge-ug'}>{s.degree || s.level || '—'}</span> },
+    { id: 'program', accessorKey: 'program', header: 'Program', render: (_val, s) => <span className="table-course-badge">{s.program || s.department}</span> },
+    { id: 'registrationNumber', accessorKey: 'registrationNumber', header: 'Registration No.', render: (_val, s) => <RegistrationNumberButton value={s.registrationNumber || s.id} onClick={() => setSelectedStudent(s)} /> },
+    { id: 'name', accessorKey: 'name', header: 'Name', enableHiding: false, render: (_val, s) => <strong className="table-student-name">{s.name}</strong> },
+    {
+      id: 'guestAndTokens',
+      header: 'No. of Guest & Token',
+      accessorFn: (s) => getGuestCount(s) + 1,
+      render: (_val, s) => {
+        const guestCount = getGuestCount(s)
+        const totalTokens = guestCount + 1
+        return (
+          <span className="table-guest-pill">
+            {guestCount} {guestCount === 1 ? 'Guest' : 'Guests'} ({totalTokens} Tokens)
+          </span>
+        )
+      },
+    },
+    {
+      id: 'refreshmentReceived',
+      accessorKey: 'refreshmentReceived',
+      header: 'Refreshment Received',
+      render: (_val, s) => {
+        const isTokenDone = s.refreshmentReceived === 'Yes'
+        return (
+          <button className={`reg-desk-toggle-btn ${isTokenDone ? 'is-issued' : 'is-pending'}`} onClick={() => toggleRefreshment(s.id)} title="Click to toggle Refreshment Received" type="button">
+            {isTokenDone ? <><Check size={12} /> Yes</> : 'No'}
+          </button>
+        )
+      },
+    },
+    { id: 'action', header: 'Action', enableSorting: false, enableHiding: false, meta: { type: 'actions', sticky: 'right' }, width: 76, render: (_val, s) => <ActionMenu<Student> item={s} onView={(student) => setSelectedStudent(student)} /> },
+  ], [toggleRefreshment])
 
   return (
     <div className="page reg-desk-page">
@@ -324,138 +352,21 @@ export function RefreshmentsPage({
         </div>
       )}
 
-      {/* Refreshments Table matching uploaded image */}
-      <section className="panel table-panel">
-        <div className="table-header-bar">
-          <div className="table-header-info">
-            <span className="live-count-pill">
-              {isLoadingStudents ? 'Loading students…' : `${filteredStudents.length} Students Listed`}
-            </span>
-            {studentLoadError && (
-              <span className="filter-active-indicator" title={studentLoadError}>
-                Live data unavailable · showing mock students
-              </span>
-            )}
-            {(query ||
-              (levelFilter && levelFilter !== 'All') ||
-              (courseFilter && courseFilter !== 'All') ||
-              (durationFilter && durationFilter !== 'All') ||
-              (statusFilter && statusFilter !== 'All')) && (
-              <span className="filter-active-indicator">
-                Filters active: {[
-                  query ? `Search: "${query}"` : null,
-                  levelFilter && levelFilter !== 'All' ? `Degree: ${levelFilter}` : null,
-                  courseFilter && courseFilter !== 'All' ? `Program: ${courseFilter}` : null,
-                  durationFilter && durationFilter !== 'All' ? `Duration: ${durationFilter}` : null,
-                  statusFilter && statusFilter !== 'All' ? `Status: ${statusFilter}` : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </span>
-            )}
-          </div>
-        </div>
-
-        <div className="table-scroll">
-          <table className="convocation-sticky-table convocation-workflow-table">
-            <thead>
-              <tr>
-                <th className="sno-th">S.No.</th>
-                {/* Columns exactly matching user uploaded screenshot */}
-                <th className="degree-th">Degree</th>
-                <th>Program</th>
-                <th>Registration Numer</th>
-                <th>Name</th>
-                <th>No. Of guest & Token</th>
-                <th>Refreshment Received</th>
-                <th className="action-th">Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {paginatedStudents.map((s, idx) => {
-                const isTokenDone = s.refreshmentReceived === 'Yes'
-                const guestCount = getGuestCount(s)
-                const totalTokens = guestCount + 1
-
-                return (
-                  <tr key={s.id}>
-                    {/* S.No */}
-                    <td className="sno-td">
-                      <span className="table-sno">{(currentPage - 1) * pageSize + idx + 1}</span>
-                    </td>
-
-                    {/* 1. Degree */}
-                    <td>
-                      <span className={s.level === 'PG' ? 'table-badge-pg' : 'table-badge-ug'}>
-                        {s.degree || s.level || '—'}
-                      </span>
-                    </td>
-
-                    {/* 2. Program */}
-                    <td>
-                      <span className="table-course-badge">{s.program || s.department}</span>
-                    </td>
-
-                    {/* 3. Registration Numer */}
-                    <td>
-                      <RegistrationNumberButton value={s.registrationNumber || s.id} onClick={() => setSelectedStudent(s)} />
-                    </td>
-
-                    {/* 4. Name */}
-                    <td>
-                      <strong className="table-student-name">{s.name}</strong>
-                    </td>
-
-                    {/* 5. No. Of guest & Token */}
-                    <td>
-                      <span className="table-guest-pill">
-                        {guestCount} {guestCount === 1 ? 'Guest' : 'Guests'} ({totalTokens} Tokens)
-                      </span>
-                    </td>
-
-                    {/* 6. Refreshment Received */}
-                    <td>
-                      <button
-                        className={`reg-desk-toggle-btn ${isTokenDone ? 'is-issued' : 'is-pending'}`}
-                        onClick={() => toggleRefreshment(s.id)}
-                        title="Click to toggle Refreshment Received"
-                        type="button"
-                      >
-                        {isTokenDone ? (
-                          <>
-                            <Check size={12} /> Yes
-                          </>
-                        ) : (
-                          'No'
-                        )}
-                      </button>
-                    </td>
-
-                    {/* 7. Action */}
-                    <td className="action-td">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedStudent(s)}
-                        className="row-action-btn"
-                        title="View Details"
-                      >
-                        <MoreHorizontal size={16} />
-                      </button>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-        <ConvocationTablePagination
-          currentPage={currentPage}
-          totalItems={filteredStudents.length}
-          pageSize={pageSize}
-          onPageChange={setCurrentPage}
-          onPageSizeChange={setPageSize}
-        />
-      </section>
+      <StandardModuleTable<Student>
+        eyebrow="Convocation Operations"
+        title="Refreshments"
+        subtitle={studentLoadError ? 'Live data unavailable · showing mock students' : undefined}
+        icon={Utensils}
+        columns={refreshmentColumns}
+        data={filteredStudents}
+        rowKey="id"
+        isLoading={isLoadingStudents}
+        searchPlaceholder="Search name, reg no, degree or program..."
+        filterFields={refreshmentFilterFields}
+        itemLabel="students"
+        emptyMessage="No refreshment records found."
+        onExport={handleExportCSV}
+      />
 
       {/* Quick QR / Barcode Scanner Modal */}
       {scannerOpen && (

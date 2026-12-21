@@ -1,0 +1,380 @@
+import { useMemo, useState, type ComponentType, type ReactNode } from "react";
+import { DatePicker, Input, Select, Tag } from "antd";
+import dayjs from "dayjs";
+import { DataTable, type ColumnDef, type VisibilityState } from "./Datatable";
+import Pagination from "./Pagination";
+import CustomPanel from "./CustomPanel";
+import { FilterGrid } from "./FilterGrid";
+import TableToolbarActions from "./TableToolbarActions";
+import { COLOR } from "../utils/colors";
+
+export interface ModuleFilterField {
+  label: string;
+  key: string;
+  type?: "text" | "select" | "date";
+  options?: { label: string; value: string }[] | string[];
+  placeholder?: string;
+}
+
+export interface StandardModuleTableProps<TData extends object> {
+  eyebrow?: string;
+  title?: string;
+  subtitle?: string;
+  icon?: ComponentType<{ className?: string }>;
+  searchPlaceholder?: string;
+  columns: ColumnDef<TData, unknown>[];
+  data: TData[];
+  rowKey?: string | ((record: TData) => React.Key);
+  searchField?: (item: TData) => string;
+  searchKeys?: (keyof TData)[];
+  isLoading?: boolean;
+  filterFields?: ModuleFilterField[];
+  onAdd?: () => void;
+  addLabel?: string;
+  onExport?: () => void;
+  headerExtra?: ReactNode;
+  emptyMessage?: ReactNode;
+  onRowClick?: (row: TData) => void;
+  serverPagination?: {
+    totalRecords: number;
+    page: number;
+    pageSize: number;
+    onPageChange: (page: number) => void;
+    onPageSizeChange?: (pageSize: number) => void;
+  };
+  serverSearch?: {
+    value: string;
+    onChange: (value: string) => void;
+  };
+  pageSizeOptions?: number[];
+  itemLabel?: string;
+  className?: string;
+}
+
+export function StandardModuleTable<TData extends object>({
+  eyebrow,
+  title,
+  subtitle,
+  icon: Icon,
+  searchPlaceholder = "Search...",
+  columns,
+  data,
+  rowKey,
+  searchField,
+  searchKeys,
+  isLoading = false,
+  filterFields = [],
+  onAdd,
+  addLabel = "Add New",
+  onExport,
+  headerExtra,
+  emptyMessage = "No records found.",
+  onRowClick,
+  serverPagination,
+  serverSearch,
+  pageSizeOptions = [5, 10, 25, 50, 100],
+  itemLabel = "records",
+  className = "",
+}: StandardModuleTableProps<TData>) {
+  const [localSearch, setLocalSearch] = useState("");
+  const searchValue = serverSearch ? serverSearch.value : localSearch;
+  const onSearchChange = serverSearch ? serverSearch.onChange : setLocalSearch;
+
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [filterValues, setFilterValues] = useState<Record<string, string>>({});
+  const [appliedFilters, setAppliedFilters] = useState<Record<string, string>>({});
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
+
+  const activeFilterCount = useMemo(
+    () =>
+      Object.values(appliedFilters).filter((v) => v && v.trim() !== "").length,
+    [appliedFilters],
+  );
+
+  const filteredData = useMemo(() => {
+    if (serverPagination) return data;
+
+    return data.filter((item) => {
+      const record = item as Record<string, unknown>;
+      if (searchValue.trim()) {
+        const query = searchValue.toLowerCase();
+        let matchesSearch = false;
+
+        if (searchField) {
+          matchesSearch = searchField(item).toLowerCase().includes(query);
+        } else if (searchKeys && searchKeys.length > 0) {
+          matchesSearch = searchKeys.some((k) => {
+            const val = record[String(k)];
+            return val != null && String(val).toLowerCase().includes(query);
+          });
+        } else {
+          matchesSearch = Object.values(record).some(
+            (val) => val != null && String(val).toLowerCase().includes(query),
+          );
+        }
+
+        if (!matchesSearch) return false;
+      }
+
+      for (const [key, value] of Object.entries(appliedFilters)) {
+        if (!value || value.trim() === "") continue;
+        const itemVal = record[key];
+        if (itemVal == null) return false;
+        if (String(itemVal).toLowerCase() !== value.toLowerCase()) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+  }, [
+    data,
+    searchValue,
+    searchField,
+    searchKeys,
+    appliedFilters,
+    serverPagination,
+  ]);
+
+  const paginatedData = useMemo(() => {
+    if (serverPagination) return filteredData;
+    const start = (currentPage - 1) * pageSize;
+    return filteredData.slice(start, start + pageSize);
+  }, [filteredData, currentPage, pageSize, serverPagination]);
+
+  const totalRecords = serverPagination
+    ? serverPagination.totalRecords
+    : filteredData.length;
+
+  const activePage = serverPagination ? serverPagination.page : currentPage;
+  const activePageSize = serverPagination ? serverPagination.pageSize : pageSize;
+  const handlePageChange = serverPagination
+    ? serverPagination.onPageChange
+    : setCurrentPage;
+  const handlePageSizeChange = serverPagination
+    ? serverPagination.onPageSizeChange || (() => {})
+    : (newSize: number) => {
+        setPageSize(newSize);
+        setCurrentPage(1);
+      };
+
+  const handleApplyFilters = () => {
+    setAppliedFilters({ ...filterValues });
+    if (!serverPagination) setCurrentPage(1);
+    setIsFilterOpen(false);
+  };
+
+  const handleResetFilters = () => {
+    setFilterValues({});
+    setAppliedFilters({});
+    if (!serverPagination) setCurrentPage(1);
+  };
+
+  const handleClearSingleFilter = (key: string) => {
+    setAppliedFilters((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+    setFilterValues((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+    if (!serverPagination) setCurrentPage(1);
+  };
+
+  return (
+    <div className={`w-full space-y-4 ${className}`.trim()}>
+      <section className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+        <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            {Icon && (
+              <div
+                className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 border border-[#bfdbfe]"
+                style={{ backgroundColor: "#eff6ff", color: COLOR.darkBlue }}
+              >
+                <Icon className="w-5 h-5" />
+              </div>
+            )}
+            <div className="min-w-0">
+              {eyebrow && (
+                <p
+                  className="m-0 text-[10.5px] font-semibold uppercase tracking-[0.08em] leading-tight truncate"
+                  style={{ color: COLOR.darkBlue }}
+                >
+                  {eyebrow}
+                </p>
+              )}
+              <h2 className="m-0 text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">
+                {title || "Records"}
+              </h2>
+              {subtitle && (
+                <p className="m-0 text-xs text-slate-500 mt-0.5 truncate">
+                  {subtitle}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <TableToolbarActions
+            columns={columns}
+            columnVisibility={columnVisibility}
+            onColumnVisibilityChange={setColumnVisibility}
+            searchValue={searchValue}
+            onSearchChange={(val) => {
+              onSearchChange(val);
+              if (!serverPagination) setCurrentPage(1);
+            }}
+            searchPlaceholder={searchPlaceholder}
+            onOpenFilter={
+              filterFields.length > 0
+                ? () => {
+                    setFilterValues({ ...appliedFilters });
+                    setIsFilterOpen(true);
+                  }
+                : undefined
+            }
+            hasActiveFilters={activeFilterCount > 0}
+            activeFilterCount={activeFilterCount}
+            onClearFilters={handleResetFilters}
+            onExport={onExport}
+            showExportAction={Boolean(onExport)}
+            onAdd={onAdd}
+            addTitle={addLabel}
+            extraActions={headerExtra}
+            showFilterAction={filterFields.length > 0}
+          />
+        </div>
+
+        {activeFilterCount > 0 && (
+          <div className="px-4 py-2.5 bg-slate-50/70 border-b border-slate-100 flex flex-wrap items-center gap-1.5">
+            <span className="text-xs text-slate-500 mr-1 font-medium">
+              Applied:
+            </span>
+            {Object.entries(appliedFilters).map(([k, val]) => {
+              if (!val) return null;
+              const field = filterFields.find((f) => f.key === k);
+              return (
+                <Tag
+                  key={k}
+                  closable
+                  onClose={(e) => {
+                    e.preventDefault();
+                    handleClearSingleFilter(k);
+                  }}
+                  className="!m-0 rounded-full border-[#bfdbfe] bg-[#eff6ff] text-[#00458f] text-xs font-medium"
+                >
+                  <span>{field?.label || k}: </span>
+                  <strong className="font-semibold">{val}</strong>
+                </Tag>
+              );
+            })}
+          </div>
+        )}
+
+        <DataTable
+          columns={columns}
+          data={paginatedData}
+          rowKey={rowKey}
+          columnVisibility={columnVisibility}
+          isLoading={isLoading}
+          skeletonRows={activePageSize || 10}
+          emptyMessage={emptyMessage}
+          onRowClick={onRowClick}
+          rowIndexOffset={(activePage - 1) * activePageSize}
+        />
+
+        {totalRecords > 0 && (
+          <div className="px-4 py-3.5 border-t border-slate-100 bg-white">
+            <Pagination
+              currentPage={activePage}
+              pageSize={activePageSize}
+              totalRecords={totalRecords}
+              onPageChange={handlePageChange}
+              onPageSizeChange={handlePageSizeChange}
+              pageSizeOptions={pageSizeOptions}
+              itemLabel={itemLabel}
+            />
+          </div>
+        )}
+      </section>
+
+      {filterFields.length > 0 && (
+        <CustomPanel
+          isOpen={isFilterOpen}
+          onClose={() => setIsFilterOpen(false)}
+          title="Filter Records"
+          width={640}
+          onCancel={handleResetFilters}
+          onSave={handleApplyFilters}
+          saveLabel="Apply Filters"
+          cancelLabel="Reset"
+        >
+          <FilterGrid>
+            {filterFields.map((field) => {
+              const val = filterValues[field.key] ?? "";
+              const normalizedOptions = (field.options || []).map((opt) =>
+                typeof opt === "string" ? { label: opt, value: opt } : opt,
+              );
+
+              return (
+                <div key={field.key} className="flex flex-col gap-1.5">
+                  <label className="text-xs font-semibold text-slate-700">
+                    {field.label}
+                  </label>
+                  {field.type === "select" ? (
+                    <Select
+                      allowClear
+                      placeholder={
+                        field.placeholder || `Select ${field.label}...`
+                      }
+                      value={val || undefined}
+                      onChange={(newVal) =>
+                        setFilterValues((prev) => ({
+                          ...prev,
+                          [field.key]: newVal ?? "",
+                        }))
+                      }
+                      options={normalizedOptions}
+                      className="w-full"
+                    />
+                  ) : field.type === "date" ? (
+                    <DatePicker
+                      value={val ? dayjs(val) : null}
+                      onChange={(d) =>
+                        setFilterValues((prev) => ({
+                          ...prev,
+                          [field.key]: d ? d.format("YYYY-MM-DD") : "",
+                        }))
+                      }
+                      className="w-full"
+                    />
+                  ) : (
+                    <Input
+                      placeholder={
+                        field.placeholder || `Filter by ${field.label}...`
+                      }
+                      value={val}
+                      onChange={(e) =>
+                        setFilterValues((prev) => ({
+                          ...prev,
+                          [field.key]: e.target.value,
+                        }))
+                      }
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </FilterGrid>
+        </CustomPanel>
+      )}
+    </div>
+  );
+}
+
+export default StandardModuleTable;

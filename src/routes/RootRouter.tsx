@@ -43,6 +43,7 @@ import AdminStudentReg from "../admin_screens/AdminStudentReg";
 import AdminConvocationPortal from "../admin_screens/AdminConvocationPortal";
 import FacultyConvocationPortal from "../faculty_screens/FacultyConvocationPortal";
 import { staffPages } from "../staffDesk/navigation";
+import ConvocationLoader from "../components/Loader/ConvocationLoader";
 import {
   Armchair,
   Award,
@@ -94,10 +95,11 @@ const IdvRedirect: React.FC<{ loginHint?: string }> = ({ loginHint }) => {
   }, [loginHint]);
 
   return (
-    <div className="p-5 text-black flex justify-left items-center">
-      Loading
-      <div className="loader"></div>
-    </div>
+    <ConvocationLoader
+      mode="fullscreen"
+      message="Redirecting to Verification"
+      subMessage="Please wait..."
+    />
   );
 };
 
@@ -157,7 +159,7 @@ const RootRouter: React.FC = () => {
           />
         </>
       ),
-      onClick: () => {},
+      onClick: () => { },
       title: "Student Info",
       path: "/student/dashboard",
     },
@@ -171,7 +173,7 @@ const RootRouter: React.FC = () => {
           />
         </>
       ),
-      onClick: () => {},
+      onClick: () => { },
       title: "Wallet",
       path: "/student/dashboard/wallet",
     },
@@ -193,7 +195,7 @@ const RootRouter: React.FC = () => {
           />
         </>
       ),
-      onClick: () => {},
+      onClick: () => { },
       title: "Time Table",
       path: "/student/dashboard/timetable",
     },
@@ -207,7 +209,7 @@ const RootRouter: React.FC = () => {
           />
         </>
       ),
-      onClick: () => {},
+      onClick: () => { },
       title: "Attendance",
       path: "/student/dashboard/attendance",
     },
@@ -350,7 +352,7 @@ const RootRouter: React.FC = () => {
       icon: (isActive) => (
         <PiStudent color={COLOR.white} opacity={isActive ? 1 : 0.4} size={22} />
       ),
-      onClick: () => {},
+      onClick: () => { },
       title: "Convocation",
       path: "/admin/dashboard/convocation",
       children: [
@@ -358,55 +360,55 @@ const RootRouter: React.FC = () => {
           icon: () => <Users size={15} color={COLOR.white} />,
           title: "Student List",
           path: "/admin/dashboard/convocation/students",
-          onClick: () => {},
+          onClick: () => { },
         },
         {
           icon: () => <Armchair size={15} color={COLOR.white} />,
           title: "Seat List",
           path: "/admin/dashboard/convocation/seats",
-          onClick: () => {},
+          onClick: () => { },
         },
         {
           icon: () => <ClipboardCheck size={15} color={COLOR.white} />,
           title: "Registration Desk",
           path: "/admin/dashboard/convocation/registration-desk",
-          onClick: () => {},
+          onClick: () => { },
         },
         {
           icon: () => <CalendarCheck2 size={15} color={COLOR.white} />,
           title: "Attendance",
           path: "/admin/dashboard/convocation/attendance",
-          onClick: () => {},
+          onClick: () => { },
         },
         {
           icon: () => <Shirt size={15} color={COLOR.white} />,
           title: "Gown Issuance",
           path: "/admin/dashboard/convocation/gown",
-          onClick: () => {},
+          onClick: () => { },
         },
         {
           icon: () => <Coffee size={15} color={COLOR.white} />,
           title: "Refreshments",
           path: "/admin/dashboard/convocation/refreshments",
-          onClick: () => {},
+          onClick: () => { },
         },
         {
           icon: () => <Award size={15} color={COLOR.white} />,
           title: "Certificate Bundle",
           path: "/admin/dashboard/convocation/certificates",
-          onClick: () => {},
+          onClick: () => { },
         },
         {
           icon: () => <PackageCheck size={15} color={COLOR.white} />,
           title: "Assign Bundle ID",
           path: "/admin/dashboard/convocation/assign-bundle",
-          onClick: () => {},
+          onClick: () => { },
         },
         {
           icon: () => <Headphones size={15} color={COLOR.white} />,
           title: "Queries and Supports",
           path: "/admin/dashboard/convocation/queries",
-          onClick: () => {},
+          onClick: () => { },
         },
       ],
     },
@@ -414,88 +416,81 @@ const RootRouter: React.FC = () => {
       icon: (isActive) => (
         <PiStudent color={COLOR.white} opacity={isActive ? 1 : 0.4} size={22} />
       ),
-      onClick: () => {},
+      onClick: () => { },
       title: "Convocation Invite",
       path: "/admin/dashboard/convocation-invite",
     },
   ];
 
   const side_nav_data_for_faculty: T_SIDENAV[] = [
-    {
-      icon: (isActive) => (
-        <UserIcon
-          color={COLOR.white}
-          opacity={isActive ? 1 : 0.4}
-          height={20}
-        />
-      ),
-      onClick: () => {},
-      title: "Faculty Dashboard",
-      path: "/faculty/dashboard",
-    },
-    {
-      icon: (isActive) => (
-        <>
-          <SlCalender
-            color={COLOR.white}
-            opacity={isActive ? 1 : 0.4}
-            height={20}
-          />
-        </>
-      ),
-      onClick: () => {},
-      title: "Faculty Timetable",
-      path: "/faculty/dashboard/timetable",
-    },
-    {
-      icon: (isActive) => (
-        <>
-          <CiWavePulse1
-            color={COLOR.white}
-            opacity={isActive ? 1 : 0.4}
-            style={{ fontSize: 22 }}
-          />
-        </>
-      ),
-      onClick: () => {},
-      title: "Class Attendance",
-      path: "/faculty/dashboard/data-structure",
-    },
-    {
-      icon: (isActive) => (
-        <>
-          <ImTable2 color={COLOR.white} opacity={isActive ? 1 : 0.4} />
-        </>
-      ),
-      onClick: () => {},
-      title: "Weekly Attendance",
-      path: "/faculty/dashboard/weekly-attendance",
-    },
+    // {
+    //   icon: (isActive) => (
+    //     <UserIcon
+    //       color={COLOR.white}
+    //       opacity={isActive ? 1 : 0.4}
+    //       height={20}
+    //     />
+    //   ),
+    //   onClick: () => { },
+    //   title: "Faculty Dashboard",
+    //   path: "/faculty/dashboard",
+    // },
+    // {
+    //   icon: (isActive) => (
+    //     <>
+    //       <SlCalender
+    //         color={COLOR.white}
+    //         opacity={isActive ? 1 : 0.4}
+    //         height={20}
+    //       />
+    //     </>
+    //   ),
+    //   onClick: () => { },
+    //   title: "Faculty Timetable",
+    //   path: "/faculty/dashboard/timetable",
+    // },
+    // {
+    //   icon: (isActive) => (
+    //     <>
+    //       <CiWavePulse1
+    //         color={COLOR.white}
+    //         opacity={isActive ? 1 : 0.4}
+    //         style={{ fontSize: 22 }}
+    //       />
+    //     </>
+    //   ),
+    //   onClick: () => { },
+    //   title: "Class Attendance",
+    //   path: "/faculty/dashboard/data-structure",
+    // },
+    // {
+    //   icon: (isActive) => (
+    //     <>
+    //       <ImTable2 color={COLOR.white} opacity={isActive ? 1 : 0.4} />
+    //     </>
+    //   ),
+    //   onClick: () => { },
+    //   title: "Weekly Attendance",
+    //   path: "/faculty/dashboard/weekly-attendance",
+    // },
   ];
 
   const staffDeskMenu: T_SIDENAV = {
     title: "Convocation Staff Desk",
     path: "/staff",
     icon: (active) => <PackageCheck size={20} color={COLOR.white} opacity={active ? 1 : 0.4} />,
-    onClick: () => {},
+    onClick: () => { },
     children: staffPages.map(({ id, label, icon: PageIcon }) => ({
       title: label,
       path: `/staff/${id}`,
       icon: () => <PageIcon size={15} color={COLOR.white} />,
-      onClick: () => {},
+      onClick: () => { },
     })),
   };
 
   return (
     <BrowserRouter>
-      <Suspense
-        fallback={
-          <div className="p-5 text-black flex justify-left items-center">
-            Loading
-            <div className="loader"></div>
-          </div>
-        }
-      >
+      <Suspense fallback={<ConvocationLoader mode="fullscreen" />}>
         <Routes>
           {/* Login route - redirects based on userType */}
           <Route
@@ -667,7 +662,14 @@ const RootRouter: React.FC = () => {
               <Route
                 path="/staff/:view"
                 element={
-                  <Suspense fallback={<div className="p-5 text-[13px]">Loading…</div>}>
+                  <Suspense
+                    fallback={
+                      <ConvocationLoader
+                        mode="inline"
+                        message="Loading Staff Desk"
+                      />
+                    }
+                  >
                     <StaffDesk />
                   </Suspense>
                 }

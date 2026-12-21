@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   Download,
   GraduationCap,
-  MoreHorizontal,
   Package,
   QrCode,
   ScanFace,
@@ -24,12 +23,13 @@ import type { Student } from '../../types'
 import {
   ConvocationDetailDrawer,
   RegistrationNumberButton,
-  ConvocationTablePagination,
   QRScannerCamera,
   QRStudentApprovalCard,
-  useConvocationPagination,
   useConvocationStudentTable,
 } from '../../components/common'
+import { StandardModuleTable, type ModuleFilterField } from '../../../common/StandardModuleTable'
+import type { ColumnDef } from '../../../common/Datatable'
+import { ActionMenu } from '../../../common/ActionMenu'
 import { exportToCSV } from '../../utils'
 
 interface CertificateBundlePageProps {
@@ -42,7 +42,6 @@ interface CertificateBundlePageProps {
   onNavigateToVerification?: () => void
 }
 
-const DEFAULT_PAGE_SIZE = 10
 const certificateBundleStudents = createCertificateBundleRoster(initialStudents, 10)
 const certificateBundleGroups = buildCertificateBundleGroups(certificateBundleStudents)
 const bundleIdByStudentId = new Map(
@@ -178,18 +177,6 @@ export function CertificateBundlePage({
     })
   }, [students, query, levelFilter, courseFilter, durationFilter, statusFilter])
 
-  const {
-    currentPage,
-    pageSize,
-    paginatedItems: paginatedStudents,
-    setCurrentPage,
-    setPageSize,
-  } = useConvocationPagination(
-      filteredStudents,
-      DEFAULT_PAGE_SIZE,
-      [query, levelFilter, courseFilter, durationFilter, statusFilter].join('|'),
-    )
-
   const approveHandover = (id: string) => {
     setStudents((prev) =>
       prev.map((s) => {
@@ -240,6 +227,26 @@ export function CertificateBundlePage({
     certificateFallbackStudents.map((s) => s.bundleId).filter(Boolean),
   ).size
   const uniqueFaculties = new Set(students.map((s) => s.facultyAssigned).filter(Boolean)).size
+
+  const bundleFilterFields = useMemo<ModuleFilterField[]>(() => {
+    const degrees = Array.from(new Set(students.map((s) => s.degree || s.level).filter(Boolean) as string[]))
+    const programs = Array.from(new Set(students.map((s) => s.program || s.department).filter(Boolean) as string[]))
+    return [
+      { label: 'Degree', key: 'degree', type: 'select', options: degrees },
+      { label: 'Program', key: 'program', type: 'select', options: programs },
+    ]
+  }, [students])
+
+  const bundleColumns = useMemo<ColumnDef<Student>[]>(() => [
+    { id: 'sno', header: 'S.No.', enableSorting: false, enableHiding: false, width: 68, render: (_val, _s, index) => <span className="table-sno">{index + 1}</span> },
+    { id: 'degree', accessorKey: 'degree', header: 'Degree', render: (_val, s) => <span className={s.level === 'PG' ? 'table-badge-pg' : 'table-badge-ug'}>{s.degree || s.level || '—'}</span> },
+    { id: 'program', accessorKey: 'program', header: 'Program', render: (_val, s) => <span className="table-course-badge">{s.program || s.department}</span> },
+    { id: 'registrationNumber', accessorKey: 'registrationNumber', header: 'Registration No.', render: (_val, s) => <RegistrationNumberButton value={s.registrationNumber || s.id} onClick={() => setSelectedStudent(s)} /> },
+    { id: 'name', accessorKey: 'name', header: 'Name', enableHiding: false, render: (_val, s) => <strong className="table-student-name">{s.name}</strong> },
+    { id: 'bundleId', accessorKey: 'bundleId', header: 'Bundle ID', render: (_val, s) => s.bundleId ? <span className="table-bundle-pill"><Package size={12} /> {s.bundleId}</span> : <span className="muted">—</span> },
+    { id: 'facultyAssigned', accessorKey: 'facultyAssigned', header: 'Faculty Assigned', render: (_val, s) => <div className={`bundle-faculty-display ${s.facultyAssigned ? 'assigned' : 'unassigned'}`}><UserRoundCheck size={15} aria-hidden="true" /><span>{s.facultyAssigned || 'Not assigned'}</span></div> },
+    { id: 'action', header: 'Action', enableSorting: false, enableHiding: false, meta: { type: 'actions', sticky: 'right' }, width: 76, render: (_val, s) => <ActionMenu<Student> item={s} onView={(student) => setSelectedStudent(student)} /> },
+  ], [])
 
   return (
     <div className="page reg-desk-page">
@@ -337,128 +344,24 @@ export function CertificateBundlePage({
         </div>
       )}
 
-      {/* Certificate Bundle Table matching uploaded image */}
-      <section className="panel table-panel">
-        <div className="table-header-bar">
-          <div className="table-header-info">
-            <span className="live-count-pill">
-              {isLoadingStudents ? 'Loading students…' : `${filteredStudents.length} Students Listed`}
-            </span>
-            {studentLoadError && (
-              <span className="filter-active-indicator" title={studentLoadError}>
-                Live data unavailable · showing mock students
-              </span>
-            )}
-            {(query ||
-              (levelFilter && levelFilter !== 'All') ||
-              (courseFilter && courseFilter !== 'All') ||
-              (durationFilter && durationFilter !== 'All') ||
-              (statusFilter && statusFilter !== 'All')) && (
-              <span className="filter-active-indicator">
-                Filters active: {[
-                  query ? `Search: "${query}"` : null,
-                  levelFilter && levelFilter !== 'All' ? `Degree: ${levelFilter}` : null,
-                  courseFilter && courseFilter !== 'All' ? `Program: ${courseFilter}` : null,
-                  durationFilter && durationFilter !== 'All' ? `Duration: ${durationFilter}` : null,
-                  statusFilter && statusFilter !== 'All' ? `Status: ${statusFilter}` : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </span>
-            )}
-          </div>
-        </div>
-
-        <div className="table-scroll">
-          <table className="convocation-sticky-table convocation-workflow-table certificate-bundle-table">
-            <thead>
-              <tr>
-                <th className="sno-th">S.No.</th>
-                {/* Columns exactly matching user uploaded screenshot */}
-                <th className="degree-th">Degree</th>
-                <th>Program</th>
-                <th>Registration Numer</th>
-                <th>Name</th>
-                <th>Bundle ID</th>
-                <th>Faculty assigned</th>
-                <th className="action-th">Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {paginatedStudents.map((s, idx) => {
-                return (
-                  <tr key={s.id}>
-                    {/* S.No */}
-                    <td className="sno-td">
-                      <span className="table-sno">{(currentPage - 1) * pageSize + idx + 1}</span>
-                    </td>
-
-                    {/* 1. Degree */}
-                    <td>
-                      <span className={s.level === 'PG' ? 'table-badge-pg' : 'table-badge-ug'}>
-                        {s.degree || s.level || '—'}
-                      </span>
-                    </td>
-
-                    {/* 2. Program */}
-                    <td>
-                      <span className="table-course-badge">{s.program || s.department}</span>
-                    </td>
-
-                    {/* 3. Registration Numer */}
-                    <td>
-                      <RegistrationNumberButton value={s.registrationNumber || s.id} onClick={() => setSelectedStudent(s)} />
-                    </td>
-
-                    {/* 4. Name */}
-                    <td>
-                      <strong className="table-student-name">{s.name}</strong>
-                    </td>
-
-                    {/* 5. Bundle ID */}
-                    <td>
-                      {s.bundleId ? (
-                        <span className="table-bundle-pill">
-                          <Package size={12} /> {s.bundleId}
-                        </span>
-                      ) : (
-                        <span className="muted">—</span>
-                      )}
-                    </td>
-
-                    {/* 6. Faculty assigned */}
-                    <td>
-                      <div className={`bundle-faculty-display ${s.facultyAssigned ? 'assigned' : 'unassigned'}`}>
-                        <UserRoundCheck size={15} aria-hidden="true" />
-                        <span>{s.facultyAssigned || 'Not assigned'}</span>
-                      </div>
-                    </td>
-
-                    {/* 7. Action */}
-                    <td className="action-td">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedStudent(s)}
-                        className="row-action-btn"
-                        title="View Details"
-                      >
-                        <MoreHorizontal size={16} />
-                      </button>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-        <ConvocationTablePagination
-          currentPage={currentPage}
-          totalItems={filteredStudents.length}
-          pageSize={pageSize}
-          onPageChange={setCurrentPage}
-          onPageSizeChange={setPageSize}
-        />
-      </section>
+      <StandardModuleTable<Student>
+        eyebrow="Convocation Operations"
+        title="Certificate Bundles"
+        subtitle={studentLoadError ? 'Live data unavailable · showing mock students' : undefined}
+        icon={Package}
+        columns={bundleColumns}
+        data={filteredStudents}
+        rowKey="id"
+        isLoading={isLoadingStudents}
+        searchPlaceholder="Search name, reg no, bundle or faculty..."
+        searchField={(s) =>
+          `${s.name} ${s.registrationNumber || s.id} ${s.program || s.department} ${s.bundleId || ''} ${s.facultyAssigned || ''} ${s.seatNumber || s.seat}`
+        }
+        filterFields={bundleFilterFields}
+        itemLabel="students"
+        emptyMessage="No certificate bundle records found."
+        onExport={handleExportCSV}
+      />
 
       {/* Quick QR / Barcode Scanner Modal */}
       {scannerOpen && (

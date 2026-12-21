@@ -1,4 +1,4 @@
-import { ApiClient } from '../../utils/api'
+import { getDegrees, getPrograms } from '../../services/servicesApi'
 
 export interface DegreeFilterOption {
   totalCount: number
@@ -98,7 +98,7 @@ const parseProgram = (value: unknown): ProgramFilterOption | null => {
 }
 
 export async function getDegreeFilterOptions(token?: string): Promise<DegreeFilterOption[]> {
-  const response: unknown = await new ApiClient().getMethod('degree', token)
+  const response: unknown = await getDegrees(token)
   const records = extractCollection(response, ['data', 'result', 'results', 'items', 'degrees'])
 
   if (!records.length) {
@@ -131,7 +131,7 @@ export async function getProgramFilterOptions(
     ),
   })
 
-  const response: unknown = await new ApiClient().getMethod(`program?${params.toString()}`, token)
+  const response: unknown = await getPrograms(params, token)
   const data = extractCollection(response, ['data', 'result', 'results', 'items', 'programs'])
 
   if (!data.length) {

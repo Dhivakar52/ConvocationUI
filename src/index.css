@@ -203,6 +203,54 @@ body::-webkit-scrollbar {
   }
 }
 
+@keyframes convocationRingSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes convocationCapFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes convocationProgressSlide {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+.convocation-ring-spin {
+  animation: convocationRingSpin 1.35s linear infinite;
+}
+
+.convocation-cap-float {
+  animation: convocationCapFloat 2.4s ease-in-out infinite;
+}
+
+.convocation-progress-bar {
+  animation: convocationProgressSlide 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .convocation-ring-spin,
+  .convocation-cap-float,
+  .convocation-progress-bar {
+    animation: none;
+  }
+}
+
 .ant-table-tbody > tr:hover > td {
   background-color: var(--color-table-hover) !important;
   transition: background-color 0.3s ease;

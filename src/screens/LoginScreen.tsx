@@ -365,7 +365,7 @@ const LoginScreen = () => {
             className="h-10 sm:h-[46px] text-[14px] sm:text-[16px] rounded-[9px] text-[#1558a8] border border-[#e4e4e4] focus:outline-none px-10 font-dm-sans font-bold cursor-pointer btn-click w-full bg-white"
             style={{ border: `1px solid ${COLOR.borderColor}` }}
             title="Sign in with Biometric"
-            onClick={() => {}}
+            onClick={() => { }}
             isLoader={loader}
             isIconVisible={true}
             iconPosition="left"

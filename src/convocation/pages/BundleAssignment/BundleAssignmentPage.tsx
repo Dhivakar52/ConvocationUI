@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import {
   CheckCircle2,
   ChevronDown,
@@ -16,6 +16,8 @@ import {
   readBundleAssignments,
   saveBundleAssignments,
 } from '../../data/bundleAssignments'
+import { StandardModuleTable, type ModuleFilterField } from '../../../common/StandardModuleTable'
+import type { ColumnDef } from '../../../common/Datatable'
 
 const bundleStudents = createCertificateBundleRoster(students, 10)
 const bundleGroups = buildCertificateBundleGroups(bundleStudents)
@@ -184,22 +186,74 @@ export function BundleAssignmentPage() {
     setBundleId('')
   }
 
-  const handleUnassign = (id: string) => {
-    const nextAssignments = { ...assignments }
-    delete nextAssignments[id]
-    setAssignments(nextAssignments)
-    saveBundleAssignments(nextAssignments)
+  const handleUnassign = useCallback((id: string) => {
+    setAssignments((prev) => {
+      const nextAssignments = { ...prev }
+      delete nextAssignments[id]
+      saveBundleAssignments(nextAssignments)
+      return nextAssignments
+    })
     setNotification(`${id} is now unassigned.`)
-  }
+  }, [])
 
-  const handlePrepareAssignment = (id: string) => {
+  const handlePrepareAssignment = useCallback((id: string) => {
     setBundleId(id)
     setNotification('')
     window.requestAnimationFrame(() => {
       assignmentFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
       staffSelectRef.current?.focus({ preventScroll: true })
     })
-  }
+  }, [])
+
+  const bundleTableRows = useMemo(() => bundleGroups.map((bundle) => {
+    const assignedStaff = assignments[bundle.id] || ''
+    return {
+      id: bundle.id,
+      assignedStaff,
+      studentCount: bundle.students.length,
+      staffBundleCount: assignedStaff ? staffBundleCounts[assignedStaff] || 0 : 0,
+      status: assignedStaff ? 'Assigned' : 'Unassigned',
+    }
+  }), [assignments, staffBundleCounts])
+
+  const bundleFilterFields = useMemo<ModuleFilterField[]>(() => [
+    { label: 'Status', key: 'status', type: 'select', options: ['Assigned', 'Unassigned'] },
+  ], [])
+
+  const bundleColumns = useMemo<ColumnDef<(typeof bundleTableRows)[number]>[]>(() => [
+    { id: 'sno', header: 'S.No.', enableSorting: false, enableHiding: false, width: 68, render: (_val, _row, index) => <span className="table-sno">{index + 1}</span> },
+    { id: 'id', accessorKey: 'id', header: 'Bundle ID', enableHiding: false, render: (_val, row) => <span className="bundle-assignment-id"><PackageCheck size={14} />{row.id}</span> },
+    {
+      id: 'assignedStaff',
+      accessorKey: 'assignedStaff',
+      header: 'Assigned Staff',
+      render: (_val, row) => row.assignedStaff ? (
+        <div className="bundle-assigned-staff">
+          <strong>{row.assignedStaff}</strong>
+          {row.staffBundleCount > 1 && <small>{row.staffBundleCount} bundles assigned</small>}
+        </div>
+      ) : <span className="muted">Not assigned</span>,
+    },
+    { id: 'studentCount', accessorKey: 'studentCount', header: 'Student Count', render: (_val, row) => <strong>{row.studentCount}</strong> },
+    { id: 'status', accessorKey: 'status', header: 'Status', render: (_val, row) => <span className={row.status === 'Assigned' ? 'bundle-status assigned' : 'bundle-status unassigned'}>{row.status}</span> },
+    {
+      id: 'action',
+      header: 'Action',
+      enableSorting: false,
+      enableHiding: false,
+      meta: { type: 'actions', sticky: 'right' },
+      width: 112,
+      render: (_val, row) => row.assignedStaff ? (
+        <button type="button" className="bundle-unassign-button" onClick={() => handleUnassign(row.id)}>
+          <RotateCcw size={14} /> Unassign
+        </button>
+      ) : (
+        <button type="button" className="bundle-assign-row-button" onClick={() => handlePrepareAssignment(row.id)}>
+          Assign
+        </button>
+      ),
+    },
+  ], [handlePrepareAssignment, handleUnassign])
 
   return (
     <div className="page bundle-assignment-page">
@@ -254,37 +308,18 @@ export function BundleAssignmentPage() {
         )}
       </section>
 
-      <section className="panel table-panel bundle-assignment-table-panel">
-        <div className="bundle-assignment-table-heading">
-          <div><h3>Bundle Allocation</h3><p>Each bundle contains between 10 and 13 students.</p></div>
-          <strong>{bundleGroups.length} bundles</strong>
-        </div>
-        <div className="table-scroll">
-          <table className="bundle-allocation-table">
-            <thead><tr><th>S.No.</th><th>Bundle ID</th><th>Assigned Staff</th><th>Student Count</th><th>Status</th><th>Action</th></tr></thead>
-            <tbody>
-              {bundleGroups.map((bundle, index) => {
-                const assignedStaff = assignments[bundle.id]
-                const staffBundleCount = assignedStaff ? staffBundleCounts[assignedStaff] : 0
-                return (
-                  <tr key={bundle.id}>
-                    <td data-label="S.No.">{index + 1}</td>
-                    <td data-label="Bundle ID"><span className="bundle-assignment-id"><PackageCheck size={14} />{bundle.id}</span></td>
-                    <td data-label="Assigned Staff">
-                      {assignedStaff ? (
-                        <div className="bundle-assigned-staff"><strong>{assignedStaff}</strong>{staffBundleCount > 1 && <small>{staffBundleCount} bundles assigned</small>}</div>
-                      ) : <span className="muted">Not assigned</span>}
-                    </td>
-                    <td data-label="Student Count"><strong>{bundle.students.length}</strong></td>
-                    <td data-label="Status"><span className={assignedStaff ? 'bundle-status assigned' : 'bundle-status unassigned'}>{assignedStaff ? 'Assigned' : 'Unassigned'}</span></td>
-                    <td data-label="Action">{assignedStaff ? <button type="button" className="bundle-unassign-button" onClick={() => handleUnassign(bundle.id)}><RotateCcw size={14} /> Unassign</button> : <button type="button" className="bundle-assign-row-button" onClick={() => handlePrepareAssignment(bundle.id)}>Assign</button>}</td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <StandardModuleTable<(typeof bundleTableRows)[number]>
+        eyebrow="Convocation Operations"
+        title="Bundle Allocation"
+        subtitle="Each bundle contains between 10 and 13 students."
+        icon={PackageCheck}
+        columns={bundleColumns}
+        data={bundleTableRows}
+        rowKey="id"
+        searchPlaceholder="Search bundle ID or assigned staff..."
+        filterFields={bundleFilterFields}
+        itemLabel="bundles"
+      />
     </div>
   )
 }

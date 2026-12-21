@@ -1,10 +1,14 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useDispatch, useSelector } from 'react-redux'
+import { ConfigProvider } from 'antd'
+import { StyleProvider } from 'antd-style'
 import type { RootState } from '../redux/store'
 import { setStaffCertificate } from '../redux/userSlice'
 import { DEFAULT_FACULTY, INITIAL_FACULTY_LIST } from './config/faculty'
 import { StaffPortalPage } from './pages/StaffPortalPage'
+import { COLOR } from '../utils/colors'
+import appStyles from '../index.css?inline'
 import styles from './staff.css?inline'
 
 function resolveDesk(auth: RootState['authSlice']) {
@@ -29,6 +33,7 @@ export default function StaffDesk() {
   const auth = useSelector((state: RootState) => state.authSlice)
   const dispatch = useDispatch()
   const [root, setRoot] = useState<ShadowRoot | null>(null)
+  const popupContainerRef = useRef<HTMLDivElement | null>(null)
   // Isolate the Convocation styles from CampusTrust's global table and form resets.
   const attach = useCallback((host: HTMLDivElement | null) => {
     if (host) setRoot(host.shadowRoot ?? host.attachShadow({ mode: 'open' }))
@@ -37,15 +42,36 @@ export default function StaffDesk() {
   const faculty = resolveDesk(auth)
   return (
     <div ref={attach}>
-      {root && createPortal(<>
-        <style>{styles}</style>
-        <StaffPortalPage
-          key={faculty.employeeId}
-          faculty={faculty}
-          certificateStatuses={auth.staffCertificates}
-          onCertificateStatusChange={(number, status) => dispatch(setStaffCertificate({ number, status }))}
-        />
-      </>, root)}
+      {root && createPortal(
+        <>
+          <style>{appStyles}</style>
+          <style>{styles}</style>
+          <StyleProvider container={root} hashPriority="high">
+            <ConfigProvider
+              getPopupContainer={() =>
+                popupContainerRef.current ?? (root as unknown as HTMLElement)
+              }
+              theme={{
+                token: {
+                  colorPrimary: COLOR.darkBlue,
+                  fontFamily: '"DM Sans", sans-serif',
+                },
+              }}
+            >
+              <StaffPortalPage
+                key={faculty.employeeId}
+                faculty={faculty}
+                certificateStatuses={auth.staffCertificates}
+                onCertificateStatusChange={(number, status) =>
+                  dispatch(setStaffCertificate({ number, status }))
+                }
+              />
+              <div ref={popupContainerRef} />
+            </ConfigProvider>
+          </StyleProvider>
+        </>,
+        root,
+      )}
     </div>
   )
 }
