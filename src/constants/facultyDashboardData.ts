@@ -1,219 +1,437 @@
-export type DashboardTone = "primary" | "success" | "warning" | "neutral";
+export type DashboardBadgeTone = "neutral" | "success" | "warning" | "danger" | "info";
 
-export type DashboardIconKey =
+export type PopulationIconKey =
+  | "graduation-cap"
   | "users"
-  | "userCheck"
-  | "graduationCap"
-  | "userPlus"
-  | "clipboardCheck"
-  | "creditCard"
-  | "package"
-  | "armchair"
-  | "calendarCheck";
+  | "user-check"
+  | "briefcase";
 
-export interface DashboardStatisticItem {
+export type FoodIconKey = "coffee" | "utensils";
+
+export type AlertIconKey = "alert-triangle" | "credit-card" | "shield-alert";
+
+export type ActivityFilterValue = "all" | "Success" | "Review" | "Blocked";
+
+export interface DashboardHeaderData {
+  logoLetter: string;
+  title: string;
+  subtitle: string;
+  eventBadge: string;
+  eventDate: string;
+  statusBadge: string;
+}
+
+export interface SectionMetadata {
+  title: string;
+  subtitle: string;
+  badgeText?: string;
+}
+
+export interface EventPopulationCardData {
   id: string;
   title: string;
   value: number;
   description: string;
-  iconKey: DashboardIconKey;
-  tone: DashboardTone;
+  icon: PopulationIconKey;
 }
 
-export interface OverviewMetricBreakdown {
+export interface MetricTileData {
+  id: string;
+  label: string;
+  value: number;
+  tone?: "default" | "success" | "danger";
+}
+
+export interface RegistrationStatusData {
+  title: string;
+  tag: string;
+  metrics: MetricTileData[];
+  completionLabel: string;
+  progressColor: string;
+  registeredCount: number;
+  targetCount: number;
+  note: string;
+}
+
+export interface PaymentStatusData {
+  title: string;
+  tag: string;
+  metrics: MetricTileData[];
+  completionLabel: string;
+  completionSuffix: string;
+  progressColor: string;
+  successfulCount: number;
+  registeredCount: number;
+  note: string;
+}
+
+export interface GraduationKitOperationData {
   id: string;
   title: string;
-  subtitle: string;
-  badgeText: string;
-  iconKey: DashboardIconKey;
-  tone: DashboardTone;
-  totalLabel: string;
-  total: number;
-  completedLabel: string;
-  completed: number;
-  pendingLabel: string;
-  pending: number;
-  progressLabel: string;
-  footerNote?: string;
+  tag: string;
+  metrics: MetricTileData[];
+  completionLabel: string;
+  progressColor: string;
+  issuedCount: number;
+  eligibleCount: number;
+  note: string;
 }
 
-export interface MonitoringCategoryRow {
+export interface EntryOperationCardData {
   id: string;
+  title: string;
+  tag: string;
+  metrics: MetricTileData[];
+  note: string;
+}
+
+export interface FoodCouponCategoryRow {
   category: string;
-  total: number;
-  completed: number;
+  eligible: number;
+  redeemed: number;
   pending: number;
   isTotal?: boolean;
 }
 
-export interface FacultyDashboardData {
-  defaultEventName: string;
-  defaultEventDate: string;
-  statistics: DashboardStatisticItem[];
-  registration: OverviewMetricBreakdown;
-  payment: OverviewMetricBreakdown;
-  graduationKit: OverviewMetricBreakdown;
-  seating: OverviewMetricBreakdown;
-  attendance: OverviewMetricBreakdown;
-  registrationMonitoring: MonitoringCategoryRow[];
-  kitMonitoring: MonitoringCategoryRow[];
+export interface FoodCouponMealData {
+  id: "breakfast" | "lunch";
+  title: string;
+  badge: string;
+  icon: FoodIconKey;
+  progressColor: string;
+  redeemed: number;
+  eligible: number;
+  pending: number;
+  rows: FoodCouponCategoryRow[];
 }
 
-export const facultyDashboardData: FacultyDashboardData = {
-  defaultEventName: "Annual Convocation 2026",
-  defaultEventDate: "Convocation Schedule TBA",
-  statistics: [
-    {
-      id: "total-students",
-      title: "Total Students",
-      value: 2551,
-      description: "Total student records",
-      iconKey: "users",
-      tone: "primary",
-    },
-    {
-      id: "registered-students",
-      title: "Registered Students",
-      value: 2551,
-      description: "Students registered for convocation",
-      iconKey: "userCheck",
-      tone: "success",
-    },
-    {
-      id: "total-faculty",
-      title: "Total Faculty",
-      value: 100,
-      description: "Faculty members",
-      iconKey: "graduationCap",
-      tone: "neutral",
-    },
-    {
-      id: "total-guest-entries",
-      title: "Total Guest Entries",
-      value: 250,
-      description: "Guest registrations",
-      iconKey: "userPlus",
-      tone: "warning",
-    },
-  ],
-  registration: {
-    id: "registration-overview",
-    title: "Registration Overview",
-    subtitle: "Graduating cohort registration completion",
-    badgeText: "Cohort Target",
-    iconKey: "clipboardCheck",
-    tone: "primary",
-    totalLabel: "Total Students",
-    total: 2400,
-    completedLabel: "Completed Registrations",
-    completed: 2249,
-    pendingLabel: "Pending Registrations",
-    pending: 151,
-    progressLabel: "Registration Completion",
-    footerNote: "Calculated dynamically from completed versus total student registrations.",
-  },
-  payment: {
-    id: "payment-overview",
-    title: "Payment Overview",
-    subtitle: "Convocation fee & applicable dues settlement",
-    badgeText: "Fee Status",
-    iconKey: "creditCard",
-    tone: "success",
-    totalLabel: "Total Students",
-    total: 2910,
-    completedLabel: "Completed Payments",
-    completed: 2848,
-    pendingLabel: "Pending Payments",
-    pending: 62,
-    progressLabel: "Payment Completion",
-    footerNote: "Calculated dynamically from settled versus total fee records.",
-  },
-  graduationKit: {
-    id: "graduation-kit",
-    title: "Graduation Kit Distribution",
-    subtitle: "Kit handover across faculty counters",
-    badgeText: "Distribution",
-    iconKey: "package",
-    tone: "primary",
-    totalLabel: "Total Kits",
-    total: 1850,
-    completedLabel: "Distributed Kits",
-    completed: 701,
-    pendingLabel: "Pending Kits",
-    pending: 1149,
-    progressLabel: "Distribution Rate",
-  },
-  seating: {
-    id: "seating-overview",
-    title: "Seating Overview",
-    subtitle: "Auditorium seat assignment progress",
-    badgeText: "Hall Capacity",
-    iconKey: "armchair",
-    tone: "success",
-    totalLabel: "Total Seats",
-    total: 1850,
-    completedLabel: "Allocated Seats",
-    completed: 1700,
-    pendingLabel: "Available Seats",
-    pending: 150,
-    progressLabel: "Seat Allocation",
-  },
-  attendance: {
-    id: "student-attendance",
-    title: "Student Attendance",
-    subtitle: "Convocation venue check-in tracking",
-    badgeText: "Venue Check-in",
-    iconKey: "calendarCheck",
-    tone: "warning",
-    totalLabel: "Expected Students",
-    total: 1000,
-    completedLabel: "Checked-in Students",
-    completed: 825,
-    pendingLabel: "Pending Check-ins",
-    pending: 175,
-    progressLabel: "Attendance Rate",
-  },
-  registrationMonitoring: [
-    { id: "reg-ug", category: "UG", total: 1200, completed: 1150, pending: 50 },
-    { id: "reg-pg", category: "PG", total: 800, completed: 750, pending: 50 },
-    { id: "reg-phd", category: "PhD", total: 250, completed: 220, pending: 30 },
-    { id: "reg-diploma", category: "Diploma", total: 150, completed: 129, pending: 21 },
-  ],
-  kitMonitoring: [
-    { id: "kit-ug", category: "UG Kit", total: 1000, completed: 750, pending: 250 },
-    { id: "kit-pg", category: "PG Kit", total: 500, completed: 400, pending: 100 },
-    { id: "kit-phd", category: "PhD Kit", total: 200, completed: 150, pending: 50 },
-    { id: "kit-diploma", category: "Diploma Kit", total: 150, completed: 100, pending: 50 },
-  ],
-};
+export interface RecentActivityItem {
+  id: string;
+  time: string;
+  title: string;
+  description: string;
+  status: "Success" | "Review" | "Blocked";
+}
 
-export function calculatePercentage(completed: number, total: number): number {
-  if (!Number.isFinite(total) || total <= 0) return 0;
-  const pct = (completed / total) * 100;
-  return Number(Math.min(100, Math.max(0, pct)).toFixed(1));
+export interface AttentionAlertItem {
+  id: string;
+  title: string;
+  description: string;
+  icon: AlertIconKey;
+}
+
+export interface DashboardFooterData {
+  leftText: string;
+  rightText: string;
+}
+
+export interface FacultyDashboardData {
+  header: DashboardHeaderData;
+  eventPopulation: {
+    section: SectionMetadata;
+    cards: EventPopulationCardData[];
+  };
+  registrationAndPayment: {
+    section: SectionMetadata;
+    registration: RegistrationStatusData;
+    payment: PaymentStatusData;
+  };
+  onGroundOperations: {
+    section: SectionMetadata;
+    graduationKit: GraduationKitOperationData;
+    securityGate: EntryOperationCardData;
+    auditoriumEntry: EntryOperationCardData;
+  };
+  foodCouponMonitoring: {
+    section: SectionMetadata;
+    meals: FoodCouponMealData[];
+  };
+  liveActivityAndExceptions: {
+    section: SectionMetadata;
+    filterOptions: Array<{ label: string; value: ActivityFilterValue }>;
+    recentActivity: {
+      title: string;
+      subtitle: string;
+      items: RecentActivityItem[];
+    };
+    attentionRequired: {
+      title: string;
+      badge: string;
+      alerts: AttentionAlertItem[];
+    };
+  };
+  footer: DashboardFooterData;
+}
+
+export function calculatePercentage(part: number, total: number): number {
+  if (!total || total <= 0) return 0;
+  return Number(((part / total) * 100).toFixed(1));
 }
 
 export function formatCount(value: number): string {
   return value.toLocaleString("en-US");
 }
 
-export function buildMonitoringTotals(
-  rows: MonitoringCategoryRow[],
-  id = "total",
-): MonitoringCategoryRow {
-  const totals = rows.reduce(
-    (acc, row) => ({
-      total: acc.total + row.total,
-      completed: acc.completed + row.completed,
-      pending: acc.pending + row.pending,
-    }),
-    { total: 0, completed: 0, pending: 0 },
-  );
+const EVENT_POPULATION_CARDS: EventPopulationCardData[] = [
+  {
+    id: "passed-out-students",
+    title: "Passed-out students",
+    value: 2551,
+    description: "Each student may bring 1 guest.",
+    icon: "graduation-cap",
+  },
+  {
+    id: "accompanying-guests",
+    title: "Accompanying guests",
+    value: 2551,
+    description: "Campus and food access only.",
+    icon: "users",
+  },
+  {
+    id: "student-volunteers",
+    title: "Student volunteers",
+    value: 100,
+    description: "Food entitlement included.",
+    icon: "user-check",
+  },
+  {
+    id: "faculty-event-team",
+    title: "Faculty & event team",
+    value: 250,
+    description: "150 faculty · 100 event/technical.",
+    icon: "briefcase",
+  },
+];
 
-  return {
-    id,
-    category: "Total",
-    ...totals,
-    isTotal: true,
-  };
-}
+const PLANNED_POPULATION = EVENT_POPULATION_CARDS.reduce(
+  (sum, card) => sum + card.value,
+  0,
+);
+
+export const FACULTY_DASHBOARD_DATA: FacultyDashboardData = {
+  header: {
+    logoLetter: "C",
+    title: "Convocation Command Centre",
+    subtitle: "Event operations dashboard · Student-focused monitoring",
+    eventBadge: "Convocation Day",
+    eventDate: "22 Dec 2026",
+    statusBadge: "LIVE DEMO",
+  },
+  eventPopulation: {
+    section: {
+      title: "Event population",
+      subtitle: "Expected attendees by category",
+      badgeText: `Planned population · ${formatCount(PLANNED_POPULATION)}`,
+    },
+    cards: EVENT_POPULATION_CARDS,
+  },
+  registrationAndPayment: {
+    section: {
+      title: "Student registration & payment",
+      subtitle: "Registration progress against eligible graduating students",
+      badgeText: `Target: ${formatCount(2551)} students`,
+    },
+    registration: {
+      title: "Registration status",
+      tag: "Sample figures",
+      metrics: [
+        { id: "registered", label: "Registered", value: 2400 },
+        { id: "pending", label: "Pending", value: 151 },
+        { id: "with-guest", label: "With guest", value: 2310 },
+      ],
+      completionLabel: "Registration completion",
+      progressColor: "#00458F",
+      registeredCount: 2400,
+      targetCount: 2551,
+      note: "Guest count is based on registered accompanying guests, not the full eligible student count.",
+    },
+    payment: {
+      title: "Payment status",
+      tag: "Convocation dress / applicable fee",
+      metrics: [
+        { id: "successful", label: "Successful", value: 2315 },
+        { id: "pending", label: "Pending", value: 62 },
+        { id: "failed", label: "Failed", value: 23 },
+      ],
+      completionLabel: "Payment completion",
+      completionSuffix: "of registered",
+      progressColor: "#0D9488",
+      successfulCount: 2315,
+      registeredCount: 2400,
+      note: "Payment figures are illustrative and should reconcile with the payment gateway.",
+    },
+  },
+  onGroundOperations: {
+    section: {
+      title: "On-ground operations",
+      subtitle: "Live activity across distribution and entry points",
+      badgeText: "Operational view",
+    },
+    graduationKit: {
+      id: "graduation-kit",
+      title: "Graduation kit distribution",
+      tag: "Face recognition",
+      metrics: [
+        { id: "issued", label: "Issued", value: 1850, tone: "success" },
+        { id: "pending", label: "Pending", value: 701 },
+        { id: "failed-match", label: "Failed match", value: 8, tone: "danger" },
+      ],
+      completionLabel: "Kit issue completion",
+      progressColor: "#0D9488",
+      issuedCount: 1850,
+      eligibleCount: 2551,
+      note: "Track face match attempts separately from confirmed kit handover.",
+    },
+    securityGate: {
+      id: "security-gate",
+      title: "Security gate entry",
+      tag: "Common student QR",
+      metrics: [
+        { id: "student-unique", label: "Student unique", value: 1850 },
+        { id: "guest-unique", label: "Guest unique", value: 1700 },
+        { id: "total-scans", label: "Total scans", value: 3720 },
+      ],
+      note: "Show unique people separately from total scans because repeat entry is permitted.",
+    },
+    auditoriumEntry: {
+      id: "auditorium-entry",
+      title: "Auditorium entry",
+      tag: "Students only",
+      metrics: [
+        { id: "students-present", label: "Students present", value: 1800 },
+        { id: "student-volunteers", label: "Student volunteers", value: 80 },
+        { id: "other-authorised", label: "Other authorised", value: 175 },
+      ],
+      note: "Guests are not permitted in the auditorium. Staff/volunteer access is shown separately and only if authorised.",
+    },
+  },
+  foodCouponMonitoring: {
+    section: {
+      title: "Food coupon monitoring",
+      subtitle: "Separate one-time redemption tracking for breakfast and lunch",
+      badgeText: `Food entitlement plan: ${formatCount(PLANNED_POPULATION)} people`,
+    },
+    meals: [
+      {
+        id: "breakfast",
+        title: "Breakfast",
+        badge: "One-time use",
+        icon: "coffee",
+        progressColor: "#D97706",
+        redeemed: 3650,
+        eligible: 5452,
+        pending: 1802,
+        rows: [
+          { category: "Students", eligible: 2551, redeemed: 1800, pending: 751 },
+          { category: "Guests", eligible: 2551, redeemed: 1650, pending: 901 },
+          { category: "Volunteers", eligible: 100, redeemed: 80, pending: 20 },
+          { category: "Faculty", eligible: 150, redeemed: 90, pending: 60 },
+          { category: "Event team", eligible: 100, redeemed: 30, pending: 70 },
+          { category: "Total", eligible: 5452, redeemed: 3650, pending: 1802, isTotal: true },
+        ],
+      },
+      {
+        id: "lunch",
+        title: "Lunch",
+        badge: "One-time use",
+        icon: "utensils",
+        progressColor: "#0D9488",
+        redeemed: 3200,
+        eligible: 5452,
+        pending: 2252,
+        rows: [
+          { category: "Students", eligible: 2551, redeemed: 1600, pending: 951 },
+          { category: "Guests", eligible: 2551, redeemed: 1450, pending: 1101 },
+          { category: "Volunteers", eligible: 100, redeemed: 70, pending: 30 },
+          { category: "Faculty", eligible: 150, redeemed: 55, pending: 95 },
+          { category: "Event team", eligible: 100, redeemed: 25, pending: 75 },
+          { category: "Total", eligible: 5452, redeemed: 3200, pending: 2252, isTotal: true },
+        ],
+      },
+    ],
+  },
+  liveActivityAndExceptions: {
+    section: {
+      title: "Live activity & exceptions",
+      subtitle: "Recent transactions and items requiring attention",
+    },
+    filterOptions: [
+      { label: "All activities", value: "all" },
+      { label: "Success", value: "Success" },
+      { label: "Review", value: "Review" },
+      { label: "Blocked", value: "Blocked" },
+    ],
+    recentActivity: {
+      title: "Recent activity",
+      subtitle: "Latest transactions",
+      items: [
+        {
+          id: "act-1",
+          time: "10:42 AM",
+          title: "Graduation kit issued",
+          description: "Facial recognition · Counter 2",
+          status: "Success",
+        },
+        {
+          id: "act-2",
+          time: "10:41 AM",
+          title: "Guest campus entry",
+          description: "Security Gate 1 · Guest QR",
+          status: "Success",
+        },
+        {
+          id: "act-3",
+          time: "10:40 AM",
+          title: "Breakfast coupon redeemed",
+          description: "Food Counter 1 · Guest category",
+          status: "Success",
+        },
+        {
+          id: "act-4",
+          time: "10:39 AM",
+          title: "Facial recognition unsuccessful",
+          description: "Registration Counter 3 · Manual review",
+          status: "Review",
+        },
+        {
+          id: "act-5",
+          time: "10:36 AM",
+          title: "Lunch coupon already redeemed",
+          description: "Food Counter 2 · Duplicate redemption blocked",
+          status: "Blocked",
+        },
+      ],
+    },
+    attentionRequired: {
+      title: "Attention required",
+      badge: "Exceptions",
+      alerts: [
+        {
+          id: "alert-1",
+          title: "Facial recognition failures - 8",
+          description:
+            "Review student identity and complete kit handover through the authorised exception process.",
+          icon: "alert-triangle",
+        },
+        {
+          id: "alert-2",
+          title: "Payment pending / failed - 85",
+          description:
+            "Reconcile payment status before confirming registration or kit eligibility.",
+          icon: "credit-card",
+        },
+        {
+          id: "alert-3",
+          title: "Duplicate food redemption attempts",
+          description:
+            "Review blocked scans. A coupon should be redeemed only once for each meal.",
+          icon: "shield-alert",
+        },
+      ],
+    },
+  },
+  footer: {
+    leftText: "Convocation Command Centre · UI concept with illustrative data.",
+    rightText: "Production dashboard should receive live counts from the application APIs.",
+  },
+};

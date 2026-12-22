@@ -1,6 +1,7 @@
 import type { StudentData } from "./commonTypes";
 import type { CertificateStatusMap } from "../staffDesk/types/certificate";
 import type {
+  ConvocationProfileDetails,
   ConvocationUserAccess,
   ConvocationUserDetails,
 } from "../services/servicesApi";
@@ -65,7 +66,7 @@ type INITIAL_STATE = {
   dob?: string;
   dataset_name?: string;
   userDetails?: ConvocationUserDetails | null;
-  profileDetails?: Record<string, unknown> | null;
+  profileDetails?: ConvocationProfileDetails | null;
   userAccess?: ConvocationUserAccess[];
   studentStatusList?: unknown[];
   LocationDetails?: Record<string, unknown> | null;

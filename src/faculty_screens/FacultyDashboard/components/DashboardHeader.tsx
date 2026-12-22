@@ -1,150 +1,197 @@
-import React from "react";
-import { CalendarDays, MapPin, ShieldCheck } from "lucide-react";
+import React, { useState } from "react";
+import { Calendar, Clock, User } from "lucide-react";
 import { useSelector } from "react-redux";
+import type { DashboardHeaderData } from "../../../constants/facultyDashboardData";
 import type { RootState } from "../../../redux/store";
-import { facultyDashboardData } from "../../../constants/facultyDashboardData";
-import { COLOR } from "../../../utils/colors";
+import { getStudentImageSource } from "../../../utils/studentDetail";
 
-function pickString(
-  record: Record<string, unknown> | null | undefined,
-  keys: string[],
-): string {
-  if (!record) return "";
-  for (const key of keys) {
-    const val = record[key];
-    if (typeof val === "string" && val.trim()) {
-      return val.trim();
-    }
-  }
-  return "";
+interface DashboardHeaderProps {
+  data: DashboardHeaderData;
 }
 
-const DashboardHeader: React.FC = () => {
+const asNonEmptyString = (value: unknown): string | undefined => {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed === "null" || trimmed === "undefined") {
+    return undefined;
+  }
+  return trimmed;
+};
+
+const resolveProfilePhotoSrc = (rawPath?: string): string | undefined => {
+  if (!rawPath) return undefined;
+  const trimmed = rawPath.trim();
+  if (!trimmed) return undefined;
+
+  if (/^(https?:\/\/|data:image\/|blob:)/i.test(trimmed)) {
+    return trimmed;
+  }
+  if (/^(\/9j\/|iVBOR|R0lGOD|UklGR)/.test(trimmed)) {
+    return getStudentImageSource(trimmed);
+  }
+  if (trimmed.startsWith("/")) {
+    return trimmed;
+  }
+  if (trimmed.includes("/") || /\.(png|jpe?g|webp|gif|svg)$/i.test(trimmed)) {
+    return `/${trimmed}`;
+  }
+  return getStudentImageSource(trimmed);
+};
+
+const DashboardHeader: React.FC<DashboardHeaderProps> = ({ data }) => {
   const {
+    profileDetails,
+    userDetails,
     first_name,
     last_name,
     username,
     email,
-    department_name,
-    activeRoleName,
-    userDetails,
-    profileDetails,
-    LocationDetails,
+    photo,
+    prof_photo_path,
   } = useSelector((state: RootState) => state.authSlice);
 
-  const profileFullName =
-    pickString(profileDetails, [
-      "fullName",
-      "facultyName",
-      "staffName",
-      "employeeName",
-      "name",
-    ]) ||
-    [
-      pickString(profileDetails, ["firstName", "first_name"]) || first_name,
-      pickString(profileDetails, ["lastName", "last_name"]) || last_name,
-    ]
-      .filter(Boolean)
-      .join(" ")
-      .trim();
+  const [failedPhotoSrc, setFailedPhotoSrc] = useState<string | null>(null);
 
-  const facultyName =
-    profileFullName ||
-    userDetails?.userName?.trim() ||
-    username?.trim() ||
-    email?.trim() ||
+  const combinedName = [
+    asNonEmptyString(profileDetails?.firstName) ?? asNonEmptyString(first_name),
+    asNonEmptyString(profileDetails?.lastName) ?? asNonEmptyString(last_name),
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
+
+  const fullName =
+    asNonEmptyString(profileDetails?.fullName) ||
+    combinedName ||
+    asNonEmptyString(userDetails?.userName) ||
+    asNonEmptyString(username) ||
+    asNonEmptyString(email) ||
     "Faculty Member";
 
   const designation =
-    pickString(profileDetails, ["designation", "roleTitle", "title"]) ||
-    activeRoleName?.trim() ||
-    "Faculty";
+    asNonEmptyString(profileDetails?.designation) || "Faculty";
 
-  const department =
-    pickString(profileDetails, ["departmentName", "department", "deptName"]) ||
-    department_name?.trim() ||
-    "";
+  const rawPhotoPath =
+    asNonEmptyString(profileDetails?.profilePhotoPath) ??
+    asNonEmptyString(photo) ??
+    asNonEmptyString(prof_photo_path);
 
-  const eventName =
-    pickString(LocationDetails, [
-      "convocationName",
-      "eventName",
-      "title",
-      "locationName",
-    ]) ||
-    pickString(profileDetails, ["convocationName", "eventName"]) ||
-    facultyDashboardData.defaultEventName;
-
-  const eventDate =
-    pickString(LocationDetails, ["convocationDate", "eventDate", "date"]) ||
-    pickString(profileDetails, ["convocationDate", "eventDate"]) ||
-    facultyDashboardData.defaultEventDate;
+  const photoSrc = resolveProfilePhotoSrc(rawPhotoPath);
+  const showPhoto = Boolean(photoSrc && failedPhotoSrc !== photoSrc);
 
   return (
-    <section className="rounded-2xl border border-slate-200/90 bg-white px-4 py-4 shadow-[0_2px_10px_rgba(10,25,46,0.04)] sm:px-6 sm:py-5">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="min-w-0 space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold tracking-wide"
-              style={{
-                backgroundColor: COLOR.tHeader,
-                color: COLOR.darkBlue,
-              }}
-            >
-              <ShieldCheck size={13} />
-              Faculty Overview
-            </span>
-            {designation && (
-              <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-[#535353]">
-                {designation}
-                {department ? ` · ${department}` : ""}
-              </span>
-            )}
+    <header className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_2px_10px_rgba(10,25,46,0.06)]">
+      {/* Top Banner */}
+      <div className="relative flex flex-col gap-4 px-5 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+        {/* soft accent wash */}
+        <div
+          className="pointer-events-none absolute inset-0 "
+          aria-hidden="true"
+        />
+
+        {/* <div className="relative flex min-w-0 items-center gap-4">
+          <div
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#0A192E]/10 bg-[#0A192E] font-dm-sans text-[18px] font-bold text-white shadow-sm"
+            aria-hidden="true"
+          >
+            {data.logoLetter}
           </div>
+          <div className="min-w-0">
+            <h1 className="truncate font-dm-sans text-[18px] font-bold tracking-tight text-[#0A192E] sm:text-[21px]">
+              {data.title}
+            </h1>
+            <p className="mt-0.5 truncate font-dm-sans text-[12.5px] text-slate-500">
+              {data.subtitle}
+            </p>
+          </div>
+        </div> */}
+        <div className="flex min-w-0 items-center gap-3.5">
+          {showPhoto ? (
+            <img
+              key={photoSrc}
+              src={photoSrc}
+              alt={fullName}
+              onError={() => setFailedPhotoSrc(photoSrc ?? null)}
+              className="h-11 w-11 shrink-0 rounded-full border-2 border-white bg-[#E1EFFF] object-cover shadow-sm ring-1 ring-slate-200"
+            />
+          ) : (
+            <span
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-[#E1EFFF] text-[#0A192E] shadow-sm"
+              aria-hidden="true"
+            >
+              <User size={20} />
+            </span>
+          )}
 
-          <h1 className="font-dm-sans text-xl font-bold tracking-tight text-[#0A192E] sm:text-2xl">
-            Faculty Dashboard
-          </h1>
-
-          <p className="text-sm text-[#535353]">
-            Welcome back,{" "}
-            <span className="font-semibold text-[#0A192E]">{facultyName}</span>.
-            Monitor convocation registration, payments, graduation kits, seating,
-            and venue attendance at a glance.
-          </p>
+          <div className="min-w-0">
+            <p className="font-dm-sans text-[11px] font-medium text-slate-500">
+              Welcome back,
+            </p>
+            <p className="truncate font-dm-sans text-[15px] font-bold leading-snug text-[#0A192E]">
+              {fullName}
+            </p>
+            <p className="truncate font-dm-sans text-[12px] font-medium text-slate-500">
+              {designation}
+            </p>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div
-            className="flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5"
-            style={{
-              backgroundColor: "#F4F9FF",
-              borderColor: "#D6E6FF",
-            }}
-          >
-            <div
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
-              style={{
-                backgroundColor: COLOR.tHeader,
-                color: COLOR.darkBlue,
-              }}
-            >
-              <CalendarDays size={18} />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#00458F]">
-                {eventName}
-              </p>
-              <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-[#535353]">
-                <MapPin size={12} className="shrink-0 text-[#888888]" />
-                <span className="truncate">{eventDate}</span>
-              </p>
-            </div>
+        <div className="relative flex flex-wrap items-center gap-2.5 lg:justify-end">
+          <div className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-[12px] text-slate-600 shadow-[0_1px_2px_rgba(10,25,46,0.04)]">
+            <Clock size={14} className="text-[#0A192E]" />
+            <span className="font-medium">{data.eventBadge}</span>
+            <span className="h-3.5 w-px bg-slate-200" aria-hidden="true" />
+            <Calendar size={13} className="text-slate-400" />
+            <span className="font-semibold text-[#0A192E]">{data.eventDate}</span>
           </div>
+
+          <span className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-bold tracking-wider text-emerald-700">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            {data.statusBadge}
+          </span>
         </div>
       </div>
-    </section>
+
+      {/* Faculty Profile Strip */}
+      {/* <div className="relative flex flex-col gap-3 border-t border-slate-100 bg-[#F8FAFC] px-5 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="flex min-w-0 items-center gap-3.5">
+          {showPhoto ? (
+            <img
+              key={photoSrc}
+              src={photoSrc}
+              alt={fullName}
+              onError={() => setFailedPhotoSrc(photoSrc ?? null)}
+              className="h-11 w-11 shrink-0 rounded-full border-2 border-white bg-[#E1EFFF] object-cover shadow-sm ring-1 ring-slate-200"
+            />
+          ) : (
+            <span
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-[#E1EFFF] text-[#0A192E] shadow-sm"
+              aria-hidden="true"
+            >
+              <User size={20} />
+            </span>
+          )}
+
+          <div className="min-w-0">
+            <p className="font-dm-sans text-[11px] font-medium text-slate-500">
+              Welcome back,
+            </p>
+            <p className="truncate font-dm-sans text-[15px] font-bold leading-snug text-[#0A192E]">
+              {fullName}
+            </p>
+            <p className="truncate font-dm-sans text-[12px] font-medium text-slate-500">
+              {designation}
+            </p>
+          </div>
+        </div>
+
+        <span className="inline-flex w-fit shrink-0 items-center rounded-lg border border-[#0A192E]/10 bg-[#E1EFFF] px-3 py-1 text-[11px] font-semibold text-[#0A192E]">
+          Faculty Dashboard
+        </span>
+      </div> */}
+
+      <div className="h-1 w-full bg-gradient-to-r from-[#0A192E] via-[#1E3A5F] to-[#0F766E]" />
+    </header>
   );
 };
 

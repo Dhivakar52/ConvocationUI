@@ -155,10 +155,7 @@ const LoginScreen = () => {
         return;
       }
 
-      const landingPath = getDefaultLandingPath(
-        userAccess,
-        primaryAccess.roleId,
-      );
+      const landingPath = getDefaultLandingPath(userAccess);
       if (!landingPath) {
         const msg = "No authorized screens are assigned to this role.";
         setError(msg);

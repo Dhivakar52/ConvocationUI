@@ -38,3 +38,5 @@ export const KNOWN_SCREEN_ROUTE_OVERRIDES: Record<string, string> = {
   "convocation/staff/counter": "/staff/counter",
   "convocation/staff/seating": "/staff/seating",
 };
+
+export const FACULTY_DASHBOARD_PATH = "/staff/dashboard";

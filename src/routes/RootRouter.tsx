@@ -116,19 +116,10 @@ const LoginRoute: React.FC<{
   student_id?: string;
   emp_id?: string;
   userAccess?: ConvocationUserAccess[];
-  roleId?: number | null;
-}> = ({
-  token,
-  userType,
-  enrol_status_id,
-  student_id,
-  emp_id,
-  userAccess,
-  roleId,
-}) => {
+}> = ({ token, userType, enrol_status_id, student_id, emp_id, userAccess }) => {
   if (!token) return <LoginScreen />;
 
-  const dynamicLanding = getDefaultLandingPath(userAccess, roleId);
+  const dynamicLanding = getDefaultLandingPath(userAccess);
   if (dynamicLanding) {
     return <Navigate to={dynamicLanding} replace />;
   }
@@ -534,7 +525,6 @@ const RootRouter: React.FC = () => {
                 student_id={student_id}
                 emp_id={emp_id}
                 userAccess={userAccess}
-                roleId={effectiveRoleId}
               />
             }
           />
@@ -730,10 +720,7 @@ const RootRouter: React.FC = () => {
                   : <Navigate to="/" replace />
               }
             >
-              <Route
-                path="/staff"
-                element={<Navigate to="/staff/dashboard" replace />}
-              />
+              <Route path="/staff" element={<Navigate to="/staff/instructions" replace />} />
               <Route
                 path="/staff/dashboard"
                 element={

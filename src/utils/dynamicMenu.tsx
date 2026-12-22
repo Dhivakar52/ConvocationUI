@@ -22,6 +22,7 @@ import {
 import type { T_SIDENAV } from "../constants/commonTypes";
 import {
   ADMIN_SCREEN_ROUTE_MAP,
+  FACULTY_DASHBOARD_PATH,
   KNOWN_SCREEN_ROUTE_OVERRIDES,
   USER_ROLES,
 } from "../constants/loginConstants";
@@ -150,29 +151,29 @@ export function getAuthorizedScreens(
   return screens.sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
 }
 
-export const FACULTY_DASHBOARD_PATH = "/staff/dashboard";
+function resolveEffectiveRoleId(
+  userAccess?: ConvocationUserAccess[],
+  roleId?: number | null,
+): number | null {
+  return roleId ?? userAccess?.[0]?.roleId ?? null;
+}
 
 export function getDefaultLandingPath(
   userAccess?: ConvocationUserAccess[],
   roleId?: number | null,
 ): string | null {
   const screens = getAuthorizedScreens(userAccess);
-  const resolvedRoleId = roleId ?? userAccess?.[0]?.roleId ?? null;
+  const resolvedPaths = screens
+    .map((screen) => normalizeScreenPath(screen))
+    .filter(Boolean);
 
-  if (resolvedRoleId === USER_ROLES.FACULTY) {
-    const hasAssignedScreen = screens.some((screen) =>
-      Boolean(normalizeScreenPath(screen)),
-    );
-    if (hasAssignedScreen) {
-      return FACULTY_DASHBOARD_PATH;
-    }
+  if (resolvedPaths.length === 0) return null;
+
+  if (resolveEffectiveRoleId(userAccess, roleId) === USER_ROLES.FACULTY) {
+    return FACULTY_DASHBOARD_PATH;
   }
 
-  for (const screen of screens) {
-    const path = normalizeScreenPath(screen);
-    if (path) return path;
-  }
-  return null;
+  return resolvedPaths[0];
 }
 
 export function isPathAuthorized(
@@ -182,14 +183,12 @@ export function isPathAuthorized(
 ): boolean {
   const cleanTarget = pathname.replace(/\/+$/, "") || "/";
   const screens = getAuthorizedScreens(userAccess);
-  const resolvedRoleId = roleId ?? userAccess?.[0]?.roleId ?? null;
 
-  if (
-    resolvedRoleId === USER_ROLES.FACULTY &&
-    (cleanTarget === FACULTY_DASHBOARD_PATH ||
-      cleanTarget.startsWith(`${FACULTY_DASHBOARD_PATH}/`))
-  ) {
-    return screens.some((screen) => Boolean(normalizeScreenPath(screen)));
+  if (cleanTarget === FACULTY_DASHBOARD_PATH) {
+    return (
+      resolveEffectiveRoleId(userAccess, roleId) === USER_ROLES.FACULTY &&
+      screens.some((screen) => Boolean(normalizeScreenPath(screen)))
+    );
   }
 
   return screens.some((screen) => {
@@ -231,7 +230,7 @@ export function buildDynamicSidebarMenu(
 
   if (screens.length === 0) return [];
 
-  const resolvedRoleId = roleId ?? userAccess?.[0]?.roleId ?? null;
+  const resolvedRoleId = resolveEffectiveRoleId(userAccess, roleId);
   if (resolvedRoleId === USER_ROLES.FACULTY) {
     return [
       {

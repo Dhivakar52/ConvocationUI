@@ -101,8 +101,8 @@ const DashboardNavbarView = ({
     isConvocationPortal;
   const isFacultyDashboard =
     location.pathname === "/faculty/dashboard/timetable";
-  const isStaffDashboard = location.pathname === "/staff/dashboard";
   const staffPage = staffPages.find(page => location.pathname === `/staff/${page.id}`);
+  const isStaffDashboard = location.pathname === "/staff/dashboard";
   const isFacultyInfo =
     location.pathname === "/faculty/dashboard" ||
     location.pathname === "/faculty/dashboard/faculty-info";
@@ -124,6 +124,7 @@ const DashboardNavbarView = ({
     location.pathname === "/faculty/dashboard/convocation/students";
   const isCompactFacultyRoute =
     Boolean(staffPage) ||
+    isStaffDashboard ||
     isFacultyDashboard ||
     location.pathname === "/faculty/dashboard/data-structure" ||
     isFacultyWeeklyAttendance;
@@ -638,9 +639,8 @@ const DashboardNavbarView = ({
           <div className="flex min-w-0 items-center gap-3">
             <div className="min-w-0">
               <h1 className="text-[16px] font-semibold leading-tight text-[#080B12]">
-                {isStaffDashboard
-                  ? "Faculty Dashboard"
-                  : staffPage?.title ?? "Faculty Timetable"}
+                {staffPage?.title ??
+                  (isStaffDashboard ? "Faculty Dashboard" : "Faculty Timetable")}
               </h1>
               {/* <p className="mt-0.5 text-[14px] text-[#62666F]">
                 Week of 04 May - 08 May 2026 · SRM Lab 102, Building C

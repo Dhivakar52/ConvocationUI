@@ -54,12 +54,23 @@ export interface ConvocationUserDetails {
   loginType: number;
 }
 
+export interface ConvocationProfileDetails {
+  employeeId?: number;
+  firstName?: string;
+  lastName?: string;
+  fullName?: string;
+  designation?: string;
+  officialMailId?: string;
+  profilePhotoPath?: string | null;
+  [key: string]: unknown;
+}
+
 export interface ConvocationStudentInfo {
   success: boolean;
   statusCode: number;
   message: string;
   userDetails: ConvocationUserDetails;
-  profileDetails: Record<string, unknown> | null;
+  profileDetails: ConvocationProfileDetails | null;
   userAccess: ConvocationUserAccess[];
   studentStatusList: unknown[];
   LocationDetails: Record<string, unknown> | null;
