@@ -3,7 +3,9 @@ import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState } from "../redux/store";
 import { resetUser } from "../redux/userSlice";
+import { USER_ROLES } from "../constants/loginConstants";
 import {
+  FACULTY_DASHBOARD_PATH,
   getDefaultLandingPath,
   isPathAuthorized,
 } from "../utils/dynamicMenu";
@@ -16,7 +18,9 @@ interface ProtectedRouteProps {
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ token, userType }) => {
   const location = useLocation();
   const dispatch = useDispatch();
-  const { userAccess } = useSelector((state: RootState) => state.authSlice);
+  const { userAccess, activeRoleId, role } = useSelector(
+    (state: RootState) => state.authSlice,
+  );
 
   if (
     !token ||
@@ -25,10 +29,24 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ token, userType }) => {
     return <Navigate to="/" replace />;
   }
 
+  const effectiveRoleId =
+    userType === "faculty"
+      ? (activeRoleId ?? userAccess?.[0]?.roleId ?? role)
+      : (activeRoleId ?? userAccess?.[0]?.roleId ?? null);
+
+  if (
+    (location.pathname === FACULTY_DASHBOARD_PATH ||
+      location.pathname.startsWith(`${FACULTY_DASHBOARD_PATH}/`)) &&
+    (userType !== "faculty" || effectiveRoleId !== USER_ROLES.FACULTY)
+  ) {
+    const fallbackLanding = getDefaultLandingPath(userAccess, effectiveRoleId);
+    return <Navigate to={fallbackLanding ?? "/"} replace />;
+  }
+
   const hasDynamicAccess = Array.isArray(userAccess) && userAccess.length > 0;
 
   if (hasDynamicAccess) {
-    const landingPath = getDefaultLandingPath(userAccess);
+    const landingPath = getDefaultLandingPath(userAccess, effectiveRoleId);
 
     if (!landingPath) {
       return (
@@ -49,7 +67,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ token, userType }) => {
       );
     }
 
-    if (!isPathAuthorized(location.pathname, userAccess)) {
+    if (!isPathAuthorized(location.pathname, userAccess, effectiveRoleId)) {
       return <Navigate to={landingPath} replace />;
     }
   }

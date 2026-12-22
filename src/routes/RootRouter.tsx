@@ -61,6 +61,9 @@ import {
 // Lazy load screens
 const LoginScreen = lazy(() => import("../screens/LoginScreen"));
 const StaffDesk = lazy(() => import("../staffDesk/StaffDesk"));
+const FacultyDashboard = lazy(
+  () => import("../faculty_screens/FacultyDashboard/FacultyDashboard"),
+);
 const DashboardScreen = lazy(() => import("../screens/DashboardScreen"));
 
 const realm_id = (type: "old" | "new") => {
@@ -113,10 +116,19 @@ const LoginRoute: React.FC<{
   student_id?: string;
   emp_id?: string;
   userAccess?: ConvocationUserAccess[];
-}> = ({ token, userType, enrol_status_id, student_id, emp_id, userAccess }) => {
+  roleId?: number | null;
+}> = ({
+  token,
+  userType,
+  enrol_status_id,
+  student_id,
+  emp_id,
+  userAccess,
+  roleId,
+}) => {
   if (!token) return <LoginScreen />;
 
-  const dynamicLanding = getDefaultLandingPath(userAccess);
+  const dynamicLanding = getDefaultLandingPath(userAccess, roleId);
   if (dynamicLanding) {
     return <Navigate to={dynamicLanding} replace />;
   }
@@ -153,9 +165,18 @@ const LoginRoute: React.FC<{
 };
 
 const RootRouter: React.FC = () => {
-  const { token, userType, enrol_status_id, student_id, emp_id, userAccess } =
-    useSelector((state: RootState) => state.authSlice);
-  const dynamicNav = buildDynamicSidebarMenu(userAccess);
+  const {
+    token,
+    userType,
+    enrol_status_id,
+    student_id,
+    emp_id,
+    userAccess,
+    activeRoleId,
+    role,
+  } = useSelector((state: RootState) => state.authSlice);
+  const effectiveRoleId = activeRoleId ?? userAccess?.[0]?.roleId ?? role;
+  const dynamicNav = buildDynamicSidebarMenu(userAccess, effectiveRoleId);
   const hasDynamicNav = dynamicNav.length > 0;
   const side_nav_data_for_student: T_SIDENAV[] = [
     {
@@ -513,6 +534,7 @@ const RootRouter: React.FC = () => {
                 student_id={student_id}
                 emp_id={emp_id}
                 userAccess={userAccess}
+                roleId={effectiveRoleId}
               />
             }
           />
@@ -708,7 +730,25 @@ const RootRouter: React.FC = () => {
                   : <Navigate to="/" replace />
               }
             >
-              <Route path="/staff" element={<Navigate to="/staff/instructions" replace />} />
+              <Route
+                path="/staff"
+                element={<Navigate to="/staff/dashboard" replace />}
+              />
+              <Route
+                path="/staff/dashboard"
+                element={
+                  <Suspense
+                    fallback={
+                      <ConvocationLoader
+                        mode="inline"
+                        message="Loading Faculty Dashboard"
+                      />
+                    }
+                  >
+                    <FacultyDashboard />
+                  </Suspense>
+                }
+              />
               <Route
                 path="/staff/:view"
                 element={

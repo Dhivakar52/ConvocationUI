@@ -7,6 +7,7 @@ import {
   ClipboardCheck,
   Coffee,
   CreditCard,
+  GraduationCap,
   Headphones,
   Image,
   LayoutDashboard,
@@ -22,6 +23,7 @@ import type { T_SIDENAV } from "../constants/commonTypes";
 import {
   ADMIN_SCREEN_ROUTE_MAP,
   KNOWN_SCREEN_ROUTE_OVERRIDES,
+  USER_ROLES,
 } from "../constants/loginConstants";
 import type {
   ConvocationScreen,
@@ -148,10 +150,24 @@ export function getAuthorizedScreens(
   return screens.sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
 }
 
+export const FACULTY_DASHBOARD_PATH = "/staff/dashboard";
+
 export function getDefaultLandingPath(
   userAccess?: ConvocationUserAccess[],
+  roleId?: number | null,
 ): string | null {
   const screens = getAuthorizedScreens(userAccess);
+  const resolvedRoleId = roleId ?? userAccess?.[0]?.roleId ?? null;
+
+  if (resolvedRoleId === USER_ROLES.FACULTY) {
+    const hasAssignedScreen = screens.some((screen) =>
+      Boolean(normalizeScreenPath(screen)),
+    );
+    if (hasAssignedScreen) {
+      return FACULTY_DASHBOARD_PATH;
+    }
+  }
+
   for (const screen of screens) {
     const path = normalizeScreenPath(screen);
     if (path) return path;
@@ -162,9 +178,19 @@ export function getDefaultLandingPath(
 export function isPathAuthorized(
   pathname: string,
   userAccess?: ConvocationUserAccess[],
+  roleId?: number | null,
 ): boolean {
   const cleanTarget = pathname.replace(/\/+$/, "") || "/";
   const screens = getAuthorizedScreens(userAccess);
+  const resolvedRoleId = roleId ?? userAccess?.[0]?.roleId ?? null;
+
+  if (
+    resolvedRoleId === USER_ROLES.FACULTY &&
+    (cleanTarget === FACULTY_DASHBOARD_PATH ||
+      cleanTarget.startsWith(`${FACULTY_DASHBOARD_PATH}/`))
+  ) {
+    return screens.some((screen) => Boolean(normalizeScreenPath(screen)));
+  }
 
   return screens.some((screen) => {
     const resolved = normalizeScreenPath(screen).replace(/\/+$/, "");
@@ -197,12 +223,44 @@ function toSideNavItem(
 
 export function buildDynamicSidebarMenu(
   userAccess?: ConvocationUserAccess[],
+  roleId?: number | null,
 ): T_SIDENAV[] {
   const screens = getAuthorizedScreens(userAccess).filter((screen) =>
     Boolean(normalizeScreenPath(screen)),
   );
 
   if (screens.length === 0) return [];
+
+  const resolvedRoleId = roleId ?? userAccess?.[0]?.roleId ?? null;
+  if (resolvedRoleId === USER_ROLES.FACULTY) {
+    return [
+      {
+        title: "Faculty Dashboard",
+        path: FACULTY_DASHBOARD_PATH,
+        onClick: () => {},
+        icon: (isActive: boolean) => (
+          <LayoutDashboard
+            size={18}
+            color={COLOR.white}
+            opacity={isActive ? 1 : 0.45}
+          />
+        ),
+      },
+      {
+        title: "Convocation",
+        path: "/staff",
+        onClick: () => {},
+        icon: (isActive: boolean) => (
+          <GraduationCap
+            size={18}
+            color={COLOR.white}
+            opacity={isActive ? 1 : 0.45}
+          />
+        ),
+        children: screens.map((screen) => toSideNavItem(screen)),
+      },
+    ];
+  }
 
   const childrenByParentId = new Map<number, ConvocationScreen[]>();
   const topLevel: ConvocationScreen[] = [];
