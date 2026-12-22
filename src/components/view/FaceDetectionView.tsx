@@ -648,8 +648,6 @@ const FaceDetectionView: React.FC = () => {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        fontFamily:
-          "'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif",
         overflow: "auto",
       }}
     >

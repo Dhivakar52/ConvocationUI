@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @theme {
+  --font-sans: "Geist", sans-serif;
+  --font-mono: "Geist Mono", monospace;
   --color-custom-gray: #c7c7c7;
   --color-dark-blue: #00458f;
   --color-silver-bg: #f4f4fa;
@@ -17,9 +19,14 @@
   box-sizing: border-box;
 }
 
+html,
+body,
+#root {
+  font-family: "Geist", sans-serif;
+}
+
 body {
   background-color: rgb(255, 255, 255);
-  font-family: "DM Sans", sans-serif;
 }
 body::-webkit-scrollbar {
   scrollbar-width: none;
@@ -59,9 +66,6 @@ body::-webkit-scrollbar {
   background-size: cover;
   position: relative;
   width: 20%;
-}
-.font-dm-sans {
-  font-family: "DM Sans", sans-serif;
 }
 .letter-spacing-0\.02em {
   letter-spacing: 0.02em;
@@ -266,6 +270,11 @@ table td,
 .ant-table-wrapper .ant-table-tbody > tr > td,
 .ant-table-wrapper .ant-pagination {
   color: var(--table-text-color) !important;
-  font-family: "DM Sans", sans-serif !important;
+  font-family: "Geist", sans-serif !important;
   font-size: var(--table-font-size) !important;
+}
+
+.ant-tag,
+.ant-badge .ant-badge-count {
+  border-radius: 4px !important;
 }

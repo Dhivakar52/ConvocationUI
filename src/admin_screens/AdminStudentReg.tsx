@@ -80,7 +80,7 @@ const StatusBadge = ({ value }: { value?: string | null }) => {
 
   return (
     <span
-      className={`inline-flex px-2.5 py-1 rounded-full text-[11px] font-semibold ${
+      className={`inline-flex px-2.5 py-1 rounded-[4px] text-[11px] font-semibold ${
         active ? "bg-emerald-100 text-emerald-700" : "bg-gray-100 text-gray-500"
       }`}
     >

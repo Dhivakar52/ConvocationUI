@@ -72,7 +72,7 @@ export const Status: React.FC<StatusProps> = ({
 
   return (
     <Tag
-      className={`!m-0 inline-flex items-center rounded-full font-semibold ${SIZE_CLASSES[size]} ${className}`.trim()}
+      className={`!m-0 inline-flex items-center rounded-[4px] font-semibold ${SIZE_CLASSES[size]} ${className}`.trim()}
       style={{
         color: config.color,
         backgroundColor: config.bg,

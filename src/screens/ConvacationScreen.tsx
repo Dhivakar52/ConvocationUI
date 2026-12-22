@@ -209,7 +209,7 @@ const Pill = ({
 
   return (
     <span
-      className={`inline-flex h-[25px] items-center gap-1.5 rounded-full px-2.5 text-[11px] font-semibold ${styles[tone]}`}
+      className={`inline-flex h-[25px] items-center gap-1.5 rounded-[4px] px-2.5 text-[11px] font-semibold ${styles[tone]}`}
     >
       {tone !== "gray" && (
         <span className={`h-[6px] w-[6px] rounded-full ${dotStyles[tone]}`} />
@@ -613,7 +613,7 @@ const ConvacationScreen: React.FC<ConvacationScreenProps> = ({
                       <p className="text-xs uppercase text-[#747782]">
                         Department
                       </p>
-                      <span className="inline-flex h-[34px] items-center rounded-[7px] bg-[#F1F1F1] px-3 text-sm font-semibold text-[#747782]">
+                      <span className="inline-flex h-[34px] items-center rounded-[4px] bg-[#F1F1F1] px-3 text-sm font-semibold text-[#747782]">
                         {student.department}
                       </span>
                     </span>
@@ -731,7 +731,7 @@ const ConvacationScreen: React.FC<ConvacationScreenProps> = ({
                         </span>
                       </span>}
                       {isColumnVisible("department") && <span className="min-w-0">
-                        <span className="inline-flex h-[25px] max-w-full items-center rounded-[6px] bg-[#F1F1F1] px-2 text-[11px] font-semibold text-[#747782]">
+                        <span className="inline-flex h-[25px] max-w-full items-center rounded-[4px] bg-[#F1F1F1] px-2 text-[11px] font-semibold text-[#747782]">
                           <span className="truncate">{student.department}</span>
                         </span>
                       </span>}

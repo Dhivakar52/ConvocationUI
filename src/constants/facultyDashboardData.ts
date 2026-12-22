@@ -195,10 +195,17 @@ const EVENT_POPULATION_CARDS: EventPopulationCardData[] = [
     icon: "user-check",
   },
   {
-    id: "faculty-event-team",
-    title: "Faculty & event team",
-    value: 250,
-    description: "150 faculty · 100 event/technical.",
+    id: "faculty-team",
+    title: "Faculty  team",
+    value: 150,
+    description: "150 faculty ",
+    icon: "briefcase",
+  },
+  {
+    id: "event-team",
+    title: "Event team",
+    value: 100,
+    description: "100 event/technical.",
     icon: "briefcase",
   },
 ];

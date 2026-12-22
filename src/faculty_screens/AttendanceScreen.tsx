@@ -108,7 +108,7 @@ const AttendanceScreen: React.FC = () => {
                   <p className="text-sm text-gray-500">{slot.location}</p>
                 </div>
 
-                <span className="bg-green-500 text-white text-sm px-4 py-1 rounded-md">
+                <span className="bg-green-500 text-white text-sm px-4 py-1 rounded-[4px]">
                   {slot.students} Students
                 </span>
               </div>

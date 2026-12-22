@@ -14,6 +14,7 @@ import type { T_SIDENAV } from "../constants/commonTypes";
 import { COLOR } from "../utils/colors";
 import { UserIcon, WalletIcon } from "../assets/icons";
 import AdminDashboard from "../admin_screens/AdminDashboard";
+import AdminConvocationDashboard from "../admin_screens/AdminDashboard/AdminDashboard";
 import AdminStudentInfo from "../admin_screens/AdminStudentInfo";
 import AdminFacultyInfo from "../admin_screens/AdminFacultyInfo";
 import AdminDefaulterReport from "../admin_screens/AdminDefaulterReport";
@@ -61,9 +62,6 @@ import {
 // Lazy load screens
 const LoginScreen = lazy(() => import("../screens/LoginScreen"));
 const StaffDesk = lazy(() => import("../staffDesk/StaffDesk"));
-const FacultyDashboard = lazy(
-  () => import("../faculty_screens/FacultyDashboard/FacultyDashboard"),
-);
 const DashboardScreen = lazy(() => import("../screens/DashboardScreen"));
 
 const realm_id = (type: "old" | "new") => {
@@ -616,7 +614,7 @@ const RootRouter: React.FC = () => {
               />
               <Route
                 path="convocation"
-                element={<AdminConvocationPortal defaultPage="Student List" />}
+                element={<AdminConvocationDashboard />}
               />
               <Route
                 path="convocation/students"
@@ -721,21 +719,6 @@ const RootRouter: React.FC = () => {
               }
             >
               <Route path="/staff" element={<Navigate to="/staff/instructions" replace />} />
-              <Route
-                path="/staff/dashboard"
-                element={
-                  <Suspense
-                    fallback={
-                      <ConvocationLoader
-                        mode="inline"
-                        message="Loading Faculty Dashboard"
-                      />
-                    }
-                  >
-                    <FacultyDashboard />
-                  </Suspense>
-                }
-              />
               <Route
                 path="/staff/:view"
                 element={

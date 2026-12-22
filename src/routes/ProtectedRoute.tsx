@@ -16,10 +16,7 @@ interface ProtectedRouteProps {
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ token, userType }) => {
   const location = useLocation();
   const dispatch = useDispatch();
-  const { userAccess, activeRoleId, role } = useSelector(
-    (state: RootState) => state.authSlice,
-  );
-  const effectiveRoleId = activeRoleId ?? userAccess?.[0]?.roleId ?? role;
+  const { userAccess } = useSelector((state: RootState) => state.authSlice);
 
   if (
     !token ||
@@ -31,7 +28,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ token, userType }) => {
   const hasDynamicAccess = Array.isArray(userAccess) && userAccess.length > 0;
 
   if (hasDynamicAccess) {
-    const landingPath = getDefaultLandingPath(userAccess, effectiveRoleId);
+    const landingPath = getDefaultLandingPath(userAccess);
 
     if (!landingPath) {
       return (
@@ -52,7 +49,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ token, userType }) => {
       );
     }
 
-    if (!isPathAuthorized(location.pathname, userAccess, effectiveRoleId)) {
+    if (!isPathAuthorized(location.pathname, userAccess)) {
       return <Navigate to={landingPath} replace />;
     }
   }

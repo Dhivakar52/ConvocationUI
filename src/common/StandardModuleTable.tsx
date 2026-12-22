@@ -266,7 +266,7 @@ export function StandardModuleTable<TData extends object>({
                     e.preventDefault();
                     handleClearSingleFilter(k);
                   }}
-                  className="!m-0 rounded-full border-[#bfdbfe] bg-[#eff6ff] text-[#00458f] text-xs font-medium"
+                  className="!m-0 rounded-[4px] border-[#bfdbfe] bg-[#eff6ff] text-[#00458f] text-xs font-medium"
                 >
                   <span>{field?.label || k}: </span>
                   <strong className="font-semibold">{val}</strong>

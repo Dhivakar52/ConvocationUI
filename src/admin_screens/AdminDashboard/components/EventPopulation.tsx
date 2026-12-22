@@ -42,6 +42,7 @@ const ACCENT_META: Record<
     border: "border-t-[3px] border-t-[#0A192E]",
     iconBox: "bg-slate-100 text-[#0A192E]",
   },
+
 };
 
 const EventPopulation: React.FC<EventPopulationProps> = ({
@@ -52,20 +53,20 @@ const EventPopulation: React.FC<EventPopulationProps> = ({
     <section className="space-y-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="font-dm-sans text-[15.5px] font-bold text-[#0A192E]">
+          <h2 className="font-sans text-[15.5px] font-bold text-[#0A192E]">
             {section.title}
           </h2>
           <p className="text-[12px] text-slate-500">{section.subtitle}</p>
         </div>
 
         {section.badgeText && (
-          <span className="inline-flex w-fit items-center rounded-lg border border-dark-blue/20 bg-light-blue px-3 py-1 text-[12px] font-semibold text-dark-blue">
+          <span className="inline-flex w-fit items-center rounded-[4px] border border-dark-blue/20 bg-light-blue px-3 py-1 text-[12px] font-semibold text-dark-blue">
             {section.badgeText}
           </span>
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {cards.map((card) => {
           const IconComponent = ICON_MAP[card.icon];
           const accent = ACCENT_META[card.icon];
@@ -85,7 +86,7 @@ const EventPopulation: React.FC<EventPopulationProps> = ({
                   <p className="truncate text-[12px] font-medium text-slate-500">
                     {card.title}
                   </p>
-                  <p className="mt-0.5 font-dm-sans text-[27px] font-bold leading-none tracking-tight text-[#0A192E] tabular-nums">
+                  <p className="mt-0.5 font-sans text-[27px] font-bold leading-none tracking-tight text-[#0A192E] tabular-nums">
                     {formatCount(card.value)}
                   </p>
                 </div>

@@ -98,14 +98,14 @@ const FoodCouponMonitoring: React.FC<FoodCouponMonitoringProps> = ({
     <section className="space-y-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="font-dm-sans text-[15.5px] font-bold text-[#0A192E]">
+          <h2 className="font-sans text-[15.5px] font-bold text-[#0A192E]">
             {section.title}
           </h2>
           <p className="text-[12px] text-slate-500">{section.subtitle}</p>
         </div>
 
         {section.badgeText && (
-          <span className="inline-flex w-fit items-center rounded-lg border border-slate-200 bg-white px-3 py-1 text-[12px] font-semibold text-slate-700">
+          <span className="inline-flex w-fit items-center rounded-[4px] border border-slate-200 bg-white px-3 py-1 text-[12px] font-semibold text-slate-700">
             {section.badgeText}
           </span>
         )}
@@ -131,7 +131,7 @@ const FoodCouponMonitoring: React.FC<FoodCouponMonitoringProps> = ({
                     <MealIcon size={17} />
                   </span>
                   <div>
-                    <h3 className="font-dm-sans text-[15px] font-bold leading-tight text-[#0A192E]">
+                    <h3 className="font-sans text-[15px] font-bold leading-tight text-[#0A192E]">
                       {meal.title}
                     </h3>
                     <p className="text-[11.5px] text-slate-500">
@@ -141,7 +141,7 @@ const FoodCouponMonitoring: React.FC<FoodCouponMonitoringProps> = ({
                 </div>
 
                 <span
-                  className={`rounded-md border px-2.5 py-0.5 text-[11px] font-semibold ${theme.chip}`}
+                  className={`rounded-[4px] border px-2.5 py-0.5 text-[11px] font-semibold ${theme.chip}`}
                 >
                   {meal.badge}
                 </span>
@@ -151,7 +151,7 @@ const FoodCouponMonitoring: React.FC<FoodCouponMonitoringProps> = ({
               <div className="px-5 pt-4">
                 <div className="flex items-end justify-between gap-3">
                   <div className="flex items-baseline gap-1.5">
-                    <span className="font-dm-sans text-[30px] font-bold leading-none text-[#0A192E] tabular-nums">
+                    <span className="font-sans text-[30px] font-bold leading-none text-[#0A192E] tabular-nums">
                       {formatCount(meal.redeemed)}
                     </span>
                     <span className="text-[12px] font-medium text-slate-500">
@@ -160,7 +160,7 @@ const FoodCouponMonitoring: React.FC<FoodCouponMonitoringProps> = ({
                   </div>
 
                   <span
-                    className={`font-dm-sans text-[20px] font-bold leading-none tabular-nums ${theme.accentText}`}
+                    className={`font-sans text-[20px] font-bold leading-none tabular-nums ${theme.accentText}`}
                   >
                     {progressPct.toFixed(1)}%
                   </span>
@@ -178,11 +178,11 @@ const FoodCouponMonitoring: React.FC<FoodCouponMonitoringProps> = ({
 
                 {/* Inline stat chips */}
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-md bg-[#F8FAFC] px-2.5 py-1 text-[11.5px] font-medium text-slate-600">
+                  <span className="inline-flex items-center gap-1.5 rounded-[4px] bg-[#F8FAFC] px-2.5 py-1 text-[11.5px] font-medium text-slate-600">
                     <span className="h-1.5 w-1.5 rounded-full bg-[#0F766E]" />
                     {formatCount(meal.redeemed)} redeemed
                   </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-md bg-[#F8FAFC] px-2.5 py-1 text-[11.5px] font-medium text-slate-600">
+                  <span className="inline-flex items-center gap-1.5 rounded-[4px] bg-[#F8FAFC] px-2.5 py-1 text-[11.5px] font-medium text-slate-600">
                     <span className="h-1.5 w-1.5 rounded-full bg-[#B45309]" />
                     {formatCount(meal.pending)} pending
                   </span>

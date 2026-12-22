@@ -421,83 +421,86 @@ export function SeatListPage({ query, levelFilter, courseFilter, durationFilter,
         </aside>
 
         <FullscreenPortal active={isFullscreen}>
-        <section className={`theater-map-panel auditorium-map-panel ${isFullscreen ? 'is-fullscreen' : ''}`}>
-          {isFullscreen && (
-            <button
-              className="auditorium-fullscreen-exit"
-              onClick={() => setIsFullscreen(false)}
-              type="button"
-              aria-label="Exit seating full screen"
-              title="Exit full screen (Esc)"
-            >
-              <Minimize2 size={15} /> Exit Full Screen
-            </button>
-          )}
-          <div className="auditorium-map-heading">
-            <div><p>DR. T. P. GANESAN AUDITORIUM</p><h1>Faculty &amp; Student Seating Layout</h1><span>Ground Floor and Balcony Tier · Left, Center and Right Blocks</span></div>
-            <div className="auditorium-known-count"><Armchair size={17} /><strong>{TOTAL_SEAT_COUNT.toLocaleString()}</strong><small>Total seats</small></div>
-          </div>
-
-          <div className="auditorium-toolbar">
-            <div className="auditorium-tier-tabs">
-              <button className={tierFilter === 'ground' ? 'active' : ''} onClick={() => setTierFilter('ground')} type="button">Ground Floor <span>Rows A–Z · 1,399</span></button>
-              <button className={tierFilter === 'balcony' ? 'active' : ''} onClick={() => setTierFilter('balcony')} type="button">Balcony Tier <span>Rows AA–ZZ · 1,453</span></button>
-              <button className={tierFilter === 'all' ? 'active' : ''} onClick={() => setTierFilter('all')} type="button">Entire Auditorium <span>52 Rows · 2,852</span></button>
+          <section className={`theater-map-panel auditorium-map-panel ${isFullscreen ? 'is-fullscreen' : ''}`}>
+            {isFullscreen && (
+              <button
+                className="auditorium-fullscreen-exit"
+                onClick={() => setIsFullscreen(false)}
+                type="button"
+                aria-label="Exit seating full screen"
+                title="Exit full screen (Esc)"
+              >
+                <Minimize2 size={15} /> Exit Full Screen
+              </button>
+            )}
+            <div className="auditorium-map-heading">
+              <div><p>DR. T. P. GANESAN AUDITORIUM</p><h1>Faculty &amp; Student Seating Layout</h1><span>Ground Floor and Balcony Tier · Left, Center and Right Blocks</span></div>
+              <div className="auditorium-known-count"><Armchair size={17} /><strong>{TOTAL_SEAT_COUNT.toLocaleString()}</strong><small>Total seats</small></div>
             </div>
-            <label className="auditorium-seat-search"><Search size={14} /><input value={localSearch} onChange={(event) => setLocalSearch(event.target.value)} placeholder="Name, ID or seat A25" /></label>
-          </div>
+            <div className='mb-3'>
+              <label className="auditorium-seat-search"><Search size={14} /><input value={localSearch} onChange={(event) => setLocalSearch(event.target.value)} placeholder="Name, ID or seat A25" /></label>
+            </div>
 
-          <div className="auditorium-stage">
-            <strong>{tierFilter === 'balcony' ? 'STAGE VIEW — BALCONY LEVEL' : 'STAGE — DR. T. P. GANESAN AUDITORIUM'}</strong>
-            <span>{tierFilter === 'balcony' ? 'Elevated upper-tier view' : 'Dais · VIP Podium · Faculty Seating Front'}</span>
-          </div>
+            <div className="auditorium-toolbar">
+              <div className="auditorium-tier-tabs">
+                <button className={tierFilter === 'ground' ? 'active' : ''} onClick={() => setTierFilter('ground')} type="button">Ground Floor <span>Rows A–Z · 1,399</span></button>
+                <button className={tierFilter === 'balcony' ? 'active' : ''} onClick={() => setTierFilter('balcony')} type="button">Balcony Tier <span>Rows AA–ZZ · 1,453</span></button>
+                <button className={tierFilter === 'all' ? 'active' : ''} onClick={() => setTierFilter('all')} type="button">Entire Auditorium <span>52 Rows · 2,852</span></button>
+              </div>
 
-          <div className="auditorium-map-scroll">
-            <div className="auditorium-map-canvas" style={{ transform: `scale(${zoom / 100})`, transformOrigin: 'top center' }}>
-              <div className="auditorium-block-labels"><span>LEFT BLOCK</span><i>WEST AISLE</i><span>CENTER BLOCK</span><i>EAST AISLE</i><span>RIGHT BLOCK</span></div>
-              {visibleRows.map((row) => {
-                const seatNumbers = Array.from({ length: row.seatCount }, (_, index) => index + 1)
-                const left = seatNumbers.slice(0, row.blocks.left)
-                const center = seatNumbers.slice(row.blocks.left, row.blocks.left + row.blocks.center)
-                const right = seatNumbers.slice(row.blocks.left + row.blocks.center)
-                const renderBlock = (seats: number[], block: AuditoriumBlock) => (
-                  <div className="auditorium-seat-block" style={{ gridTemplateColumns: `repeat(${seats.length}, 18px)` }}>
-                    {seats.map((seat) => {
-                      const id = `${row.row}-${seat}`
-                      const allocation = ALLOCATION_BY_SEAT.get(id)
-                      const selected = selectedSeat?.row.row === row.row && selectedSeat.seat === seat
-                      const occupied = Boolean(allocation) || isOccupied(row.row, seat)
-                      const matches = matchingSeatIds.has(id)
-                      const className = ['auditorium-seat', occupied ? 'occupied' : 'available', allocation?.type === 'student' ? 'student' : '', allocation && allocation.type !== 'student' ? 'faculty' : '', matches && filterActive ? 'matching' : '', filterActive && !matches ? 'filtered-out' : '', selected ? 'selected' : ''].filter(Boolean).join(' ')
-                      return <button key={id} className={className} type="button" title={`${id} · ${block} · ${allocation?.name || (occupied ? 'Occupied' : 'Available')}`} onClick={() => chooseSeat(row, seat)}>{seat}</button>
-                    })}
-                  </div>
-                )
-                return (
-                  <div className="auditorium-seat-row" key={row.row}>
-                    <b>{row.row}</b>{renderBlock(left, 'Left Block')}<span className="auditorium-aisle" />{renderBlock(center, 'Center Block')}<span className="auditorium-aisle" />{renderBlock(right, 'Right Block')}<b>{row.row}</b>
-                  </div>
-                )
-              })}
-              <div className="auditorium-gates">
-                <button className={gate === '1' ? 'active' : ''} onClick={() => setGate('1')} type="button">Gate 1<small>West Wing · Parking P1</small></button>
-                <button className={gate === '2' ? 'active' : ''} onClick={() => setGate('2')} type="button">Gate 2<small>East Wing · Food Court 02</small></button>
+            </div>
+
+            <div className="auditorium-stage">
+              <strong>{tierFilter === 'balcony' ? 'STAGE VIEW — BALCONY LEVEL' : 'STAGE — DR. T. P. GANESAN AUDITORIUM'}</strong>
+              <span>{tierFilter === 'balcony' ? 'Elevated upper-tier view' : 'Dais · VIP Podium · Faculty Seating Front'}</span>
+            </div>
+
+            <div className="auditorium-map-scroll">
+              <div className="auditorium-map-canvas" style={{ transform: `scale(${zoom / 100})`, transformOrigin: 'top center' }}>
+                <div className="auditorium-block-labels"><span>LEFT BLOCK</span><i>WEST AISLE</i><span>CENTER BLOCK</span><i>EAST AISLE</i><span>RIGHT BLOCK</span></div>
+                {visibleRows.map((row) => {
+                  const seatNumbers = Array.from({ length: row.seatCount }, (_, index) => index + 1)
+                  const left = seatNumbers.slice(0, row.blocks.left)
+                  const center = seatNumbers.slice(row.blocks.left, row.blocks.left + row.blocks.center)
+                  const right = seatNumbers.slice(row.blocks.left + row.blocks.center)
+                  const renderBlock = (seats: number[], block: AuditoriumBlock) => (
+                    <div className="auditorium-seat-block" style={{ gridTemplateColumns: `repeat(${seats.length}, 18px)` }}>
+                      {seats.map((seat) => {
+                        const id = `${row.row}-${seat}`
+                        const allocation = ALLOCATION_BY_SEAT.get(id)
+                        const selected = selectedSeat?.row.row === row.row && selectedSeat.seat === seat
+                        const occupied = Boolean(allocation) || isOccupied(row.row, seat)
+                        const matches = matchingSeatIds.has(id)
+                        const className = ['auditorium-seat', occupied ? 'occupied' : 'available', allocation?.type === 'student' ? 'student' : '', allocation && allocation.type !== 'student' ? 'faculty' : '', matches && filterActive ? 'matching' : '', filterActive && !matches ? 'filtered-out' : '', selected ? 'selected' : ''].filter(Boolean).join(' ')
+                        return <button key={id} className={className} type="button" title={`${id} · ${block} · ${allocation?.name || (occupied ? 'Occupied' : 'Available')}`} onClick={() => chooseSeat(row, seat)}>{seat}</button>
+                      })}
+                    </div>
+                  )
+                  return (
+                    <div className="auditorium-seat-row" key={row.row}>
+                      <b>{row.row}</b>{renderBlock(left, 'Left Block')}<span className="auditorium-aisle" />{renderBlock(center, 'Center Block')}<span className="auditorium-aisle" />{renderBlock(right, 'Right Block')}<b>{row.row}</b>
+                    </div>
+                  )
+                })}
+                <div className="auditorium-gates">
+                  <button className={gate === '1' ? 'active' : ''} onClick={() => setGate('1')} type="button">Gate 1<small>West Wing · Parking P1</small></button>
+                  <button className={gate === '2' ? 'active' : ''} onClick={() => setGate('2')} type="button">Gate 2<small>East Wing · Food Court 02</small></button>
+                </div>
               </div>
             </div>
-          </div>
 
-          {selectedSeat && (
-            <div className="auditorium-directions">
-              <div><MapPin size={16} /><strong>Entrance &amp; wayfinding</strong><span>Selected seat {selectedSeat.row.row}-{selectedSeat.seat}</span></div>
-              <ol>
-                <li>Enter through Gate {gate} ({gate === '1' ? 'West Wing beside Parking Zone P1' : 'East Wing beside Food Court 02'}).</li>
-                {selectedSeat.row.tier === 'balcony' && <li>Proceed to the Balcony Level using the designated stairway or lift.</li>}
-                <li>Follow the {selectedSeat.block === 'Right Block' ? 'east' : 'west'} aisle towards Row {selectedSeat.row.row}.</li>
-                <li>Enter the {selectedSeat.block}; the allocated seat is {selectedSeat.row.row}-{selectedSeat.seat}. Recommended entrance: Gate {recommendedGate}.</li>
-              </ol>
-            </div>
-          )}
-        </section>
+            {selectedSeat && (
+              <div className="auditorium-directions">
+                <div><MapPin size={16} /><strong>Entrance &amp; wayfinding</strong><span>Selected seat {selectedSeat.row.row}-{selectedSeat.seat}</span></div>
+                <ol>
+                  <li>Enter through Gate {gate} ({gate === '1' ? 'West Wing beside Parking Zone P1' : 'East Wing beside Food Court 02'}).</li>
+                  {selectedSeat.row.tier === 'balcony' && <li>Proceed to the Balcony Level using the designated stairway or lift.</li>}
+                  <li>Follow the {selectedSeat.block === 'Right Block' ? 'east' : 'west'} aisle towards Row {selectedSeat.row.row}.</li>
+                  <li>Enter the {selectedSeat.block}; the allocated seat is {selectedSeat.row.row}-{selectedSeat.seat}. Recommended entrance: Gate {recommendedGate}.</li>
+                </ol>
+              </div>
+            )}
+          </section>
         </FullscreenPortal>
 
         {selectedSeat && (

@@ -210,7 +210,7 @@ const StudentDayAttendancePanel = ({
                   </div>
 
                   <span
-                    className={`w-fit rounded-md px-2 py-1 text-[11px] font-medium lg:justify-self-center ${getStatusBadgeClass(
+                    className={`w-fit rounded-[4px] px-2 py-1 text-[11px] font-medium lg:justify-self-center ${getStatusBadgeClass(
                       row.status,
                     )}`}
                   >
@@ -218,11 +218,11 @@ const StudentDayAttendancePanel = ({
                   </span>
 
                   <div className="grid w-full min-w-0 grid-cols-2 gap-2 lg:justify-self-end">
-                    <span className="min-w-0 rounded-md bg-[#e8fbf3] px-2 py-1 text-center text-[11px] font-medium text-[#009b72]">
+                    <span className="min-w-0 rounded-[4px] bg-[#e8fbf3] px-2 py-1 text-center text-[11px] font-medium text-[#009b72]">
                       In{" "}
                       {row.checkIn?.length ? formatTime(row.checkIn) : "--:--"}
                     </span>
-                    <span className="min-w-0 rounded-md bg-[#fff1f4] px-2 py-1 text-center text-[11px] font-medium text-[#e11d48]">
+                    <span className="min-w-0 rounded-[4px] bg-[#fff1f4] px-2 py-1 text-center text-[11px] font-medium text-[#e11d48]">
                       Out{" "}
                       {row.checkOut?.length
                         ? formatTime(row.checkOut)

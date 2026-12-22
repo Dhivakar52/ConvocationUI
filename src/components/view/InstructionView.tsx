@@ -50,10 +50,10 @@ const InstructionView: React.FC<InstructionViewProps> = () => {
     >
       {/* heading */}
       <section className="my-2 flex w-full flex-col items-center gap-1 text-center md:my-1">
-        <h1 className="font-dm-sans text-[19px] font-medium leading-tight sm:text-[22px] md:text-[20px]">
+        <h1 className="font-sans text-[19px] font-medium leading-tight sm:text-[22px] md:text-[20px]">
           Liveness Verification Instructions
         </h1>
-        <p className="font-dm-sans text-[14px] leading-snug text-terms-gray sm:text-[16px] md:text-[15px]">
+        <p className="font-sans text-[14px] leading-snug text-terms-gray sm:text-[16px] md:text-[15px]">
           Please read the following instructions carefully before proceeding
         </p>
       </section>
@@ -70,10 +70,10 @@ const InstructionView: React.FC<InstructionViewProps> = () => {
                   {item.icon}
                 </span>
                 <div>
-                  <h2 className="font-dm-sans text-[15px] font-medium sm:text-[18px] md:text-[16px]">
+                  <h2 className="font-sans text-[15px] font-medium sm:text-[18px] md:text-[16px]">
                     {item.title}
                   </h2>
-                  <p className="font-dm-sans text-[13px] leading-snug text-terms-gray sm:text-[15px] md:text-[13px]">
+                  <p className="font-sans text-[13px] leading-snug text-terms-gray sm:text-[15px] md:text-[13px]">
                     {item.description}
                   </p>
                 </div>
@@ -86,10 +86,10 @@ const InstructionView: React.FC<InstructionViewProps> = () => {
         <section className="flex justify-center bg-light-blue items-start border border-custom-gray rounded-[10px] md:p-3 p-4 gap-3">
           <ErrorIcon />
           <div>
-            <h2 className="font-dm-sans md:text-[16px] text-[18px] font-normal text-dark-blue">
+            <h2 className="font-sans md:text-[16px] text-[18px] font-normal text-dark-blue">
               Important Note
             </h2>
-            <p className="font-dm-sans md:text-[13px] text-[14px] text-terms-gray">
+            <p className="font-sans md:text-[13px] text-[14px] text-terms-gray">
               You will have the option to retake your photo if you're not
               satisfied with the first attempt. Once you're happy with your
               photo, click "Submit" to proceed.
@@ -99,7 +99,7 @@ const InstructionView: React.FC<InstructionViewProps> = () => {
 
         {/* requirement section */}
         <section className="mt-4">
-          <h2 className="font-dm-sans text-[18px] font-normal ">
+          <h2 className="font-sans text-[18px] font-normal ">
             Technical Requirements
           </h2>
           <div className="leading-0.5">
@@ -107,7 +107,7 @@ const InstructionView: React.FC<InstructionViewProps> = () => {
               return (
                 <li
                   key={i}
-                  className="font-dm-sans md:text-[14px] text-[15px] text-terms-gray ml-5 marker:text-2xl marker:text-dark-blue"
+                  className="font-sans md:text-[14px] text-[15px] text-terms-gray ml-5 marker:text-2xl marker:text-dark-blue"
                 >
                   {item?.content}
                 </li>

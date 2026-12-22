@@ -122,7 +122,7 @@ export function RegistrationLinkPage() {
   }
 
   return (
-    <div className="w-full min-h-full bg-[#f6f7fc] p-4 sm:p-6 md:p-8 font-dm-sans">
+    <div className="w-full min-h-full bg-[#f6f7fc] p-4 sm:p-6 md:p-8 font-sans">
       {/* Toast Notification */}
       {toastMessage && (
         <div className="fixed top-5 right-5 z-50 flex items-center gap-2.5 rounded-lg bg-[#10B981] px-4 py-3 text-[13px] font-medium text-white shadow-lg transition-all">
@@ -256,7 +256,7 @@ export function RegistrationLinkPage() {
                       {item.url}
                     </p>
                   </div>
-                  <span className="rounded-[6px] bg-[#EFF6FF] px-2.5 py-1 text-[11px] font-bold text-[#2563EB] shrink-0 self-start sm:self-center">
+                  <span className="rounded-[4px] bg-[#EFF6FF] px-2.5 py-1 text-[11px] font-bold text-[#2563EB] shrink-0 self-start sm:self-center">
                     {item.badgeText}
                   </span>
                 </div>

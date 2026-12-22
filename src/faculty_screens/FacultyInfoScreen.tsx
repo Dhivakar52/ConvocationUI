@@ -270,7 +270,7 @@ const FacultyInfoScreen = () => {
                   <p className="text-[9px] font-bold">{title}</p>
                   <p className="text-[7px] text-[#65748D]">{detail}</p>
                 </div>
-                <span className="rounded-full bg-[#EFF4FF] px-2 py-1 text-[7px] text-[#5577DD]">
+                <span className="rounded-[4px] bg-[#EFF4FF] px-2 py-1 text-[7px] text-[#5577DD]">
                   {status}
                 </span>
               </div>

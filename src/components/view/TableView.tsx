@@ -758,51 +758,51 @@ const TableView: React.FC<{ header?: any }> = ({ header }) => {
               }}
             >
               <section>
-                <h6 className="font-dm-sans md:text-[12px] text-[16px] text-terms-gray">
+                <h6 className="font-sans md:text-[12px] text-[16px] text-terms-gray">
                   Student ID
                 </h6>
-                <p className="font-dm-sans md:text-[14px] text-[22px]">
+                <p className="font-sans md:text-[14px] text-[22px]">
                   STU2024-02
                 </p>
               </section>
               <section>
-                <h6 className="font-dm-sans md:text-[12px] text-[16px] text-terms-gray">
+                <h6 className="font-sans md:text-[12px] text-[16px] text-terms-gray">
                   Full Name
                 </h6>
-                <p className="font-dm-sans md:text-[14px] text-[18px]">
+                <p className="font-sans md:text-[14px] text-[18px]">
                   Nithish Raj
                 </p>
               </section>
               <section>
-                <h6 className="font-dm-sans md:text-[12px] text-[16px] text-terms-gray">
+                <h6 className="font-sans md:text-[12px] text-[16px] text-terms-gray">
                   Date of Birth
                 </h6>
-                <p className="font-dm-sans md:text-[14px] text-[18px]">
+                <p className="font-sans md:text-[14px] text-[18px]">
                   January 1, 2007
                 </p>
               </section>
               <section>
-                <h6 className="font-dm-sans md:text-[12px] text-[16px] text-terms-gray">
+                <h6 className="font-sans md:text-[12px] text-[16px] text-terms-gray">
                   Department
                 </h6>
-                <p className="font-dm-sans md:text-[14px] text-[18px]">
+                <p className="font-sans md:text-[14px] text-[18px]">
                   B.Tech CSE
                 </p>
               </section>
               <section>
-                <h6 className="font-dm-sans md:text-[12px] text-[16px] text-terms-gray">
+                <h6 className="font-sans md:text-[12px] text-[16px] text-terms-gray">
                   Phone Number
                 </h6>
-                <p className="font-dm-sans md:text-[14px] text-[18px]">
+                <p className="font-sans md:text-[14px] text-[18px]">
                   +91 xxxxxx5430
                 </p>
               </section>
               <section className="flex justify-center items-end gap-2">
                 <div>
-                  <h6 className="font-dm-sans md:text-[14px] text-[16px] text-terms-gray">
+                  <h6 className="font-sans md:text-[14px] text-[16px] text-terms-gray">
                     Email
                   </h6>
-                  <p className="font-dm-sans md:text-[14px] text-[18px]">
+                  <p className="font-sans md:text-[14px] text-[18px]">
                     {`${!isPasswordShow ? "xxxxx" : "82CJ3"}2007@srmist.edu.in`}
                   </p>
                 </div>
@@ -814,16 +814,16 @@ const TableView: React.FC<{ header?: any }> = ({ header }) => {
                 </span>
               </section>
               <section style={{ gridColumnEnd: 1, gridColumnStart: 3 }}>
-                <h6 className="font-dm-sans md:text-[12px] text-[16px] text-terms-gray">
+                <h6 className="font-sans md:text-[12px] text-[16px] text-terms-gray">
                   Address
                 </h6>
-                <p className="font-dm-sans md:text-[14px] text-[18px]">
+                <p className="font-sans md:text-[14px] text-[18px]">
                   123 University, Campus City, ST 12345
                 </p>
               </section>
             </div>
             <section className="my-2">
-              <p className="font-dm-sans md:text-[12px] text-[16px] text-terms-gray">
+              <p className="font-sans md:text-[12px] text-[16px] text-terms-gray">
                 Status:✅
               </p>
               <select className="my-2 p-2 text-[12px] w-full focus:outline-none border border-custom-gray rounded-[8px] resize-none">

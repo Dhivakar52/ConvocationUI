@@ -175,7 +175,7 @@ function WalletCardView() {
                 <p className="text-[13px] font-semibold uppercase tracking-wide">
                   {studentName.toUpperCase()}
                 </p>
-                <p className="font-serif text-[16px] font-semibold">
+                <p className="font-sans text-[16px] font-semibold">
                   Travel Card
                 </p>
               </div>

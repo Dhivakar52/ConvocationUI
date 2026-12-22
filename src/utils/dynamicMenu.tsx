@@ -22,7 +22,6 @@ import {
 import type { T_SIDENAV } from "../constants/commonTypes";
 import {
   ADMIN_SCREEN_ROUTE_MAP,
-  FACULTY_DASHBOARD_PATH,
   KNOWN_SCREEN_ROUTE_OVERRIDES,
   USER_ROLES,
 } from "../constants/loginConstants";
@@ -151,45 +150,23 @@ export function getAuthorizedScreens(
   return screens.sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
 }
 
-function resolveEffectiveRoleId(
-  userAccess?: ConvocationUserAccess[],
-  roleId?: number | null,
-): number | null {
-  return roleId ?? userAccess?.[0]?.roleId ?? null;
-}
-
 export function getDefaultLandingPath(
   userAccess?: ConvocationUserAccess[],
-  roleId?: number | null,
 ): string | null {
   const screens = getAuthorizedScreens(userAccess);
-  const resolvedPaths = screens
-    .map((screen) => normalizeScreenPath(screen))
-    .filter(Boolean);
-
-  if (resolvedPaths.length === 0) return null;
-
-  if (resolveEffectiveRoleId(userAccess, roleId) === USER_ROLES.FACULTY) {
-    return FACULTY_DASHBOARD_PATH;
+  for (const screen of screens) {
+    const path = normalizeScreenPath(screen);
+    if (path) return path;
   }
-
-  return resolvedPaths[0];
+  return null;
 }
 
 export function isPathAuthorized(
   pathname: string,
   userAccess?: ConvocationUserAccess[],
-  roleId?: number | null,
 ): boolean {
   const cleanTarget = pathname.replace(/\/+$/, "") || "/";
   const screens = getAuthorizedScreens(userAccess);
-
-  if (cleanTarget === FACULTY_DASHBOARD_PATH) {
-    return (
-      resolveEffectiveRoleId(userAccess, roleId) === USER_ROLES.FACULTY &&
-      screens.some((screen) => Boolean(normalizeScreenPath(screen)))
-    );
-  }
 
   return screens.some((screen) => {
     const resolved = normalizeScreenPath(screen).replace(/\/+$/, "");
@@ -230,21 +207,9 @@ export function buildDynamicSidebarMenu(
 
   if (screens.length === 0) return [];
 
-  const resolvedRoleId = resolveEffectiveRoleId(userAccess, roleId);
+  const resolvedRoleId = roleId ?? userAccess?.[0]?.roleId ?? null;
   if (resolvedRoleId === USER_ROLES.FACULTY) {
     return [
-      {
-        title: "Faculty Dashboard",
-        path: FACULTY_DASHBOARD_PATH,
-        onClick: () => {},
-        icon: (isActive: boolean) => (
-          <LayoutDashboard
-            size={18}
-            color={COLOR.white}
-            opacity={isActive ? 1 : 0.45}
-          />
-        ),
-      },
       {
         title: "Convocation",
         path: "/staff",

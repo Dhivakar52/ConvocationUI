@@ -93,7 +93,7 @@ const useStyles = createStyles(({ css }) => ({
 
     .ant-table {
       background: #ffffff;
-      font-family: "DM Sans", sans-serif !important;
+      font-family: "Geist", sans-serif !important;
     }
 
     .ant-table-content,
@@ -125,7 +125,7 @@ const useStyles = createStyles(({ css }) => ({
     .ant-table-thead > tr > td {
       background-color: ${COLOR.darkBlue} !important;
       color: #ffffff !important;
-      font-family: "DM Sans", sans-serif !important;
+      font-family: "Geist", sans-serif !important;
       font-size: 11.5px !important;
       font-weight: 700 !important;
       letter-spacing: 0.03em;
@@ -175,7 +175,7 @@ const useStyles = createStyles(({ css }) => ({
     .ant-table-tbody > tr > td {
       background-color: #ffffff;
       color: #1e293b !important;
-      font-family: "DM Sans", sans-serif !important;
+      font-family: "Geist", sans-serif !important;
       font-size: 12.5px !important;
       font-weight: 500;
       padding: 5px 14px !important;
@@ -510,7 +510,7 @@ export function DataTable<TData extends object, TValue = unknown>({
         theme={{
           token: {
             colorPrimary: COLOR.darkBlue,
-            fontFamily: '"DM Sans", sans-serif',
+            fontFamily: '"Geist", sans-serif',
             borderRadius: 8,
           },
           components: {

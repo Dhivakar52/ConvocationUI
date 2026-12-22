@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react'
+import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useSelector } from 'react-redux'
 import {
@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   Clock3,
   FileText,
+  Headphones,
   Mail,
   Paperclip,
   Plus,
@@ -23,6 +24,10 @@ import {
   createSupportTicket,
   updateTicketStatus,
 } from '../../data/supportTicketsData'
+import { StandardModuleTable, type ModuleFilterField } from '../../../common/StandardModuleTable'
+import type { ColumnDef } from '../../../common/Datatable'
+import { ActionMenu } from '../../../common/ActionMenu'
+import { exportToCSV } from '../../utils'
 
 const QUERY_CATEGORIES = ['Registration', 'Payment', 'ID Verification', 'Guest Pass', 'Seating', 'Convocation Pass', 'Other']
 
@@ -103,7 +108,7 @@ export function QueriesSupportPage() {
     setStudentLookupState('not-found')
   }, [newRegistrationNumber, showQueryForm])
 
-  const selectTicket = (id: string | null) => {
+  const selectTicket = useCallback((id: string | null) => {
     setSelectedTicketId(id)
     const nextParams = new URLSearchParams(searchParams)
     if (id) {
@@ -117,7 +122,7 @@ export function QueriesSupportPage() {
     setReplyText('')
     setAttachments([])
     setNotification(null)
-  }
+  }, [searchParams, setSearchParams])
 
   const currentTicket = useMemo(() => {
     if (!selectedTicketId) return null
@@ -132,6 +137,34 @@ export function QueriesSupportPage() {
         t.student?.regNo !== 'RA2211003010271'
     )
   }, [tickets])
+
+  const handleExportCSV = useCallback(() => {
+    const headers = [
+      'S.No.',
+      'Ticket ID',
+      'Subject',
+      'Category',
+      'Student Name',
+      'Reg No',
+      'Raised',
+      'Status',
+      'Replies',
+    ]
+
+    const rows = filteredTickets.map((ticket, index) => [
+      index + 1,
+      ticket.id,
+      ticket.subject,
+      ticket.category,
+      ticket.student?.name || '—',
+      ticket.student?.regNo || '—',
+      ticket.raised,
+      ticket.status,
+      ticket.replies,
+    ])
+
+    exportToCSV(`srm_convocation_queries_${Date.now()}`, headers, rows)
+  }, [filteredTickets])
 
   // File attach handler
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -263,46 +296,149 @@ export function QueriesSupportPage() {
   }
 
   // Status Badge Component
-  const renderStatusBadge = (status: TicketStatus) => {
+  const renderStatusBadge = useCallback((status: TicketStatus) => {
     switch (status) {
       case 'Responded':
         return (
-          <span className="inline-flex items-center px-3 py-0.5 rounded-full text-[11px] font-semibold bg-[#E0F2FE] text-[#0284C7]">
+          <span className="inline-flex items-center px-3 py-0.5 rounded-[4px] text-[11px] font-semibold bg-[#E0F2FE] text-[#0284C7]">
             Responded
           </span>
         )
       case 'Resolved':
         return (
-          <span className="inline-flex items-center px-3 py-0.5 rounded-full text-[11px] font-semibold bg-[#DCFCE7] text-[#16A34A]">
+          <span className="inline-flex items-center px-3 py-0.5 rounded-[4px] text-[11px] font-semibold bg-[#DCFCE7] text-[#16A34A]">
             Resolved
           </span>
         )
       case 'Pending':
         return (
-          <span className="inline-flex items-center px-3 py-0.5 rounded-full text-[11px] font-semibold bg-[#FEF3C7] text-[#D97706]">
+          <span className="inline-flex items-center px-3 py-0.5 rounded-[4px] text-[11px] font-semibold bg-[#FEF3C7] text-[#D97706]">
             Pending
           </span>
         )
       case 'Open':
       default:
         return (
-          <span className="inline-flex items-center px-3 py-0.5 rounded-full text-[11px] font-semibold bg-[#FEF3C7] text-[#B45309]">
+          <span className="inline-flex items-center px-3 py-0.5 rounded-[4px] text-[11px] font-semibold bg-[#FEF3C7] text-[#B45309]">
             Open
           </span>
         )
     }
-  }
+  }, [])
+
+  const queryFilterFields = useMemo<ModuleFilterField[]>(() => [
+    {
+      label: 'Category',
+      key: 'category',
+      type: 'select',
+      options: QUERY_CATEGORIES,
+    },
+    {
+      label: 'Status',
+      key: 'status',
+      type: 'select',
+      options: Array.from(new Set(filteredTickets.map((t) => t.status))),
+    },
+  ], [filteredTickets])
+
+  const queryColumns = useMemo<ColumnDef<SupportTicket>[]>(() => [
+    {
+      id: 'sno',
+      header: 'S.No.',
+      enableSorting: false,
+      enableHiding: false,
+      width: 68,
+      render: (_val, _ticket, index) => <span className="table-sno">{index + 1}</span>,
+    },
+    {
+      id: 'id',
+      accessorKey: 'id',
+      header: 'Ticket ID',
+      enableHiding: false,
+      render: (_val, ticket) => (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation()
+            selectTicket(ticket.id)
+          }}
+          className="font-semibold text-[#2459D6] text-[13px] hover:underline cursor-pointer whitespace-nowrap"
+        >
+          {ticket.id}
+        </button>
+      ),
+    },
+    {
+      id: 'subject',
+      accessorKey: 'subject',
+      header: 'Subject',
+      enableHiding: false,
+      render: (_val, ticket) => (
+        <strong className="table-student-name block max-w-[340px] truncate">
+          {ticket.subject}
+        </strong>
+      ),
+    },
+    {
+      id: 'category',
+      accessorKey: 'category',
+      header: 'Category',
+      render: (_val, ticket) => (
+        <span className="table-course-badge">{ticket.category}</span>
+      ),
+    },
+    {
+      id: 'raised',
+      accessorKey: 'raised',
+      header: 'Raised',
+      render: (_val, ticket) => (
+        <span className="whitespace-nowrap text-[12px] text-[#64748B]">
+          {ticket.raised}
+        </span>
+      ),
+    },
+    {
+      id: 'status',
+      accessorKey: 'status',
+      header: 'Status',
+      render: (_val, ticket) => renderStatusBadge(ticket.status),
+    },
+    {
+      id: 'replies',
+      accessorKey: 'replies',
+      header: 'Replies',
+      align: 'center',
+      render: (_val, ticket) => (
+        <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#EBF5FF] text-[11.5px] font-semibold text-[#2459D6]">
+          {ticket.replies}
+        </span>
+      ),
+    },
+    {
+      id: 'action',
+      header: 'Action',
+      enableSorting: false,
+      enableHiding: false,
+      meta: { type: 'actions', sticky: 'right' },
+      width: 76,
+      render: (_val, ticket) => (
+        <ActionMenu<SupportTicket>
+          item={ticket}
+          onView={(item) => selectTicket(item.id)}
+        />
+      ),
+    },
+  ], [renderStatusBadge, selectTicket])
 
   return (
-    <div className="w-full min-h-full bg-[#f6f7fc] p-4 sm:p-6 md:p-8 font-dm-sans">
+    <div className="w-full min-h-full bg-[#f6f7fc] pt-8 font-sans">
       {/* Toast Notification */}
       {notification && (
         <div
-          className={`fixed top-5 right-5 z-50 flex items-center gap-2.5 rounded-lg px-4 py-3 text-[13px] font-medium shadow-lg transition-all ${
-            notification.type === 'success'
-              ? 'bg-[#10B981] text-white'
-              : 'bg-[#EF4444] text-white'
-          }`}
+          className={`fixed top-5 right-5 z-50 flex items-center gap-2.5 rounded-lg px-4 py-3 text-[13px] font-medium shadow-lg transition-all ${notification.type === 'success'
+            ? 'bg-[#10B981] text-white'
+            : 'bg-[#EF4444] text-white'
+            }`}
         >
           <CheckCircle2 size={16} />
           <span>{notification.message}</span>
@@ -318,7 +454,7 @@ export function QueriesSupportPage() {
 
       {/* SCREEN 2: TICKET DETAIL & ADMIN REPLY VIEW */}
       {currentTicket ? (
-        <div className="w-full max-w-[1200px] mx-auto">
+        <div className="w-full ">
           {/* Top Bar above Card */}
           <div className="mb-4 flex items-center justify-between">
             <button
@@ -337,13 +473,12 @@ export function QueriesSupportPage() {
                 <select
                   value={currentTicket.status}
                   onChange={(e) => handleStatusChange(e.target.value as TicketStatus)}
-                  className={`h-[28px] rounded-full px-3 text-[11px] font-semibold outline-none border cursor-pointer ${
-                    currentTicket.status === 'Responded'
-                      ? 'bg-[#E0F2FE] text-[#0284C7] border-[#BAE6FD]'
-                      : currentTicket.status === 'Resolved'
+                  className={`h-[28px] rounded-full px-3 text-[11px] font-semibold outline-none border cursor-pointer ${currentTicket.status === 'Responded'
+                    ? 'bg-[#E0F2FE] text-[#0284C7] border-[#BAE6FD]'
+                    : currentTicket.status === 'Resolved'
                       ? 'bg-[#DCFCE7] text-[#16A34A] border-[#BBF7D0]'
                       : 'bg-[#FEF3C7] text-[#D97706] border-[#FDE68A]'
-                  }`}
+                    }`}
                 >
                   <option value="Responded">Responded</option>
                   <option value="Resolved">Resolved</option>
@@ -354,42 +489,44 @@ export function QueriesSupportPage() {
           </div>
 
           {/* Main Card */}
-          <div className="rounded-[16px] border border-[#E5E7EB] bg-white p-6 sm:p-8 shadow-xs">
-            {/* Header / Meta Line */}
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-[#2459D6] text-[13px]">
-                  {currentTicket.id}
-                </span>
-                <span className="rounded-[5px] bg-[#F1F5F9] px-2.5 py-0.5 text-[11px] font-medium text-[#475569]">
-                  {currentTicket.category}
+          <div className="flex min-h-0 flex-col rounded-[16px] border border-[#E5E7EB] bg-white p-6 sm:p-8 shadow-xs">
+            <div className="shrink-0">
+              {/* Header / Meta Line */}
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-2">
+                  <span className="font-bold text-[#2459D6] text-[13px]">
+                    {currentTicket.id}
+                  </span>
+                  <span className="rounded-[4px] bg-[#F1F5F9] px-2.5 py-0.5 text-[11px] font-medium text-[#475569]">
+                    {currentTicket.category}
+                  </span>
+                </div>
+                <span className="text-[13px] text-[#64748B]">
+                  {currentTicket.comments.length} comments
                 </span>
               </div>
-              <span className="text-[13px] text-[#64748B]">
-                {currentTicket.comments.length} comments
-              </span>
-            </div>
 
-            {/* Title */}
-            <h1 className="text-[22px] font-bold text-[#0F172A] tracking-tight mb-1">
-              {currentTicket.subject}
-            </h1>
+              {/* Title */}
+              <h1 className="text-[22px] font-bold text-[#0F172A] tracking-tight mb-1">
+                {currentTicket.subject}
+              </h1>
 
-            {/* Subtitle */}
-            <p className="text-[12px] text-[#64748B] mb-6">
-              Raised {currentTicket.raised} · Responses sent to{' '}
-              <span className="text-[#334155] font-medium">{currentTicket.student.email}</span>
-            </p>
+              {/* Subtitle */}
+              <p className="text-[12px] text-[#64748B] mb-6">
+                Raised {currentTicket.raised} · Responses sent to{' '}
+                <span className="text-[#334155] font-medium">{currentTicket.student.email}</span>
+              </p>
 
-            {/* Divider / Section Header */}
-            <div className="border-t border-[#F1F3F7] pt-4 mb-4">
-              <h3 className="text-[13px] font-bold text-[#334155]">
-                Conversation · {currentTicket.comments.length} comments
-              </h3>
+              {/* Divider / Section Header */}
+              <div className="border-t border-[#F1F3F7] pt-4 mb-4">
+                <h3 className="text-[13px] font-bold text-[#334155]">
+                  Conversation · {currentTicket.comments.length} comments
+                </h3>
+              </div>
             </div>
 
             {/* Conversation Thread */}
-            <div className="space-y-3.5 mb-6">
+            <div className="min-h-0 max-h-[min(380px,42dvh)] space-y-3.5 overflow-y-auto overflow-x-hidden pr-1.5 mb-6 filter-section-scroll">
               {currentTicket.comments.map((comment) => {
                 const isStudent = comment.senderRole === 'Student'
                 return (
@@ -417,12 +554,12 @@ export function QueriesSupportPage() {
                               ? 'Student'
                               : comment.senderName || 'Administrator'}
                           </span>
-                          <span className="flex items-center gap-1 text-[11px] text-[#64748B]">
+                          <span className="flex shrink-0 items-center gap-1 text-[11px] text-[#64748B]">
                             {comment.channel === 'Email' && <Mail size={12} className="text-[#64748B]" />}
                             {comment.channel} · {comment.timestamp}
                           </span>
                         </div>
-                        <p className="mt-1.5 text-[13px] leading-relaxed text-[#334155]">
+                        <p className="mt-1.5 text-[13px] leading-relaxed text-[#334155] break-words">
                           {comment.message}
                         </p>
 
@@ -449,7 +586,7 @@ export function QueriesSupportPage() {
             </div>
 
             {/* Admin Reply Section */}
-            <div className="pt-2">
+            <div className="shrink-0 pt-2">
               <div className="flex items-start gap-3">
                 {/* Admin Avatar */}
                 <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#0B192C] text-[12px] font-bold text-white shadow-2xs">
@@ -472,7 +609,7 @@ export function QueriesSupportPage() {
                       {attachments.map((file, fIdx) => (
                         <span
                           key={fIdx}
-                          className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#F1F5F9] px-2.5 py-1 text-[11px] font-medium text-[#334155]"
+                          className="inline-flex items-center gap-1.5 rounded-[4px] bg-[#F1F5F9] px-2.5 py-1 text-[11px] font-medium text-[#334155]"
                         >
                           <FileText size={12} className="text-[#2459D6]" />
                           <span className="truncate max-w-[180px]">{file.name}</span>
@@ -545,7 +682,7 @@ export function QueriesSupportPage() {
         </div>
       ) : showQueryForm ? (
         /* SCREEN 2: RAISE A NEW QUERY */
-        <div className="w-full max-w-[1200px] mx-auto">
+        <div className="w-full ">
           <div className="mb-4 flex items-center justify-between gap-3">
             <button
               type="button"
@@ -583,21 +720,19 @@ export function QueriesSupportPage() {
                   }}
                   placeholder="Enter student registration number (starts with EA...)"
                   autoComplete="off"
-                  className={`h-[44px] w-full rounded-[8px] border bg-white px-3 text-[14px] font-semibold uppercase text-[#253044] outline-none transition placeholder:font-normal placeholder:normal-case placeholder:text-[#98A2B3] focus:ring-2 focus:ring-[#1769E8]/10 ${
-                    studentLookupState === 'not-found'
-                      ? 'border-[#EF4444] focus:border-[#EF4444]'
-                      : studentLookupState === 'found'
-                        ? 'border-[#22C55E] focus:border-[#22C55E]'
-                        : 'border-[#D5DEE9] focus:border-[#1769E8]'
-                  }`}
-                />
-                <span className={`min-h-[18px] text-[12px] ${
-                  studentLookupState === 'not-found'
-                    ? 'text-[#DC2626]'
+                  className={`h-[44px] w-full rounded-[8px] border bg-white px-3 text-[14px] font-semibold uppercase text-[#253044] outline-none transition placeholder:font-normal placeholder:normal-case placeholder:text-[#98A2B3] focus:ring-2 focus:ring-[#1769E8]/10 ${studentLookupState === 'not-found'
+                    ? 'border-[#EF4444] focus:border-[#EF4444]'
                     : studentLookupState === 'found'
-                      ? 'text-[#16A34A] font-semibold'
-                      : 'text-[#64748B]'
-                }`}>
+                      ? 'border-[#22C55E] focus:border-[#22C55E]'
+                      : 'border-[#D5DEE9] focus:border-[#1769E8]'
+                    }`}
+                />
+                <span className={`min-h-[18px] text-[12px] ${studentLookupState === 'not-found'
+                  ? 'text-[#DC2626]'
+                  : studentLookupState === 'found'
+                    ? 'text-[#16A34A] font-semibold'
+                    : 'text-[#64748B]'
+                  }`}>
                   {studentLookupState === 'loading' && 'Finding student…'}
                   {studentLookupState === 'found' && `✓ Detected: ${matchedStudent?.name} (${matchedStudent?.department || matchedStudent?.program || 'Verified'})`}
                   {studentLookupState === 'not-found' && 'No student found for this EA registration number.'}
@@ -696,122 +831,45 @@ export function QueriesSupportPage() {
         </div>
       ) : (
         /* SCREEN 1: SUPPORT HISTORY TABLE */
-        <div className="w-full max-w-[1200px] mx-auto">
-          {/* Header Row */}
-          <div className="mb-6 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <span className="text-[11px] font-bold tracking-wider text-[#2459D6] uppercase">
-                MY QUERIES
-              </span>
-              <h2 className="text-[24px] font-bold text-[#0F172A] tracking-tight">
-                Support History
-              </h2>
-            </div>
-            <div className="flex items-center gap-3">
-              <span className="text-[13px] font-medium text-[#64748B]">{tickets.length} tickets</span>
+        <div className="w-full space-y-5">
+          <StandardModuleTable<SupportTicket>
+            eyebrow="Convocation Operations"
+            title="Queries & Support"
+            icon={Headphones}
+            columns={queryColumns}
+            data={filteredTickets}
+            rowKey="id"
+            searchField={(ticket) =>
+              [
+                ticket.id,
+                ticket.subject,
+                ticket.category,
+                ticket.raised,
+                ticket.status,
+                ticket.student?.name,
+                ticket.student?.regNo,
+                ticket.student?.email,
+              ]
+                .filter(Boolean)
+                .join(' ')
+            }
+            searchPlaceholder="Search ticket ID, subject, category..."
+            filterFields={queryFilterFields}
+            itemLabel="tickets"
+            emptyMessage="No queries found matching your criteria."
+            onExport={handleExportCSV}
+            onRowClick={(ticket) => selectTicket(ticket.id)}
+            headerExtra={
               <button
                 type="button"
                 onClick={() => setShowQueryForm(true)}
-                className="inline-flex min-h-[38px] items-center gap-2 rounded-[7px] bg-[#1769E8] px-4 text-[13px] font-bold text-white shadow-[0_5px_12px_rgba(23,105,232,.18)] transition hover:bg-[#125BC9]"
+                className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-[#1769E8] px-3.5 text-[12.5px] font-semibold text-white shadow-xs transition hover:bg-[#125BC9]"
               >
-                <Plus size={16} /> Raise New Query
+                <Plus size={15} strokeWidth={2.2} />
+                {/* Raise New Query */}
               </button>
-            </div>
-          </div>
-
-          {/* Table Card */}
-          <div className="overflow-hidden rounded-[16px] border border-[#E5E7EB] bg-white shadow-xs">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-[#F1F3F7] text-[11px] font-semibold tracking-wider text-[#64748B] uppercase">
-                    <th className="px-6 py-4">TICKET ID</th>
-                    <th className="px-6 py-4">SUBJECT</th>
-                    <th className="px-6 py-4">CATEGORY</th>
-                    <th className="px-6 py-4">RAISED</th>
-                    <th className="px-6 py-4">STATUS</th>
-                    <th className="px-6 py-4 text-center">REPLIES</th>
-                    <th className="px-6 py-4 text-right">ACTION</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#F1F3F7]">
-                  {filteredTickets.map((ticket) => (
-                    <tr
-                      key={ticket.id}
-                      className="hover:bg-[#F8FAFC] transition cursor-pointer"
-                      onClick={() => selectTicket(ticket.id)}
-                    >
-                      {/* Ticket ID */}
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            selectTicket(ticket.id)
-                          }}
-                          className="font-semibold text-[#2459D6] text-[13px] hover:underline cursor-pointer"
-                        >
-                          {ticket.id}
-                        </button>
-                      </td>
-
-                      {/* Subject */}
-                      <td className="px-6 py-4 font-semibold text-[#111827] text-[13px] max-w-[340px]">
-                        <div className="truncate">{ticket.subject}</div>
-                      </td>
-
-                      {/* Category */}
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-[5px] text-[11px] font-medium bg-[#F1F5F9] text-[#475569]">
-                          {ticket.category}
-                        </span>
-                      </td>
-
-                      {/* Raised */}
-                      <td className="px-6 py-4 whitespace-nowrap text-[12px] text-[#64748B]">
-                        {ticket.raised}
-                      </td>
-
-                      {/* Status */}
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        {renderStatusBadge(ticket.status)}
-                      </td>
-
-                      {/* Replies count */}
-                      <td className="px-6 py-4 whitespace-nowrap text-center">
-                        <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#EBF5FF] text-[11.5px] font-semibold text-[#2459D6]">
-                          {ticket.replies}
-                        </span>
-                      </td>
-
-                      {/* Action */}
-                      <td className="px-6 py-4 whitespace-nowrap text-right">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            selectTicket(ticket.id)
-                          }}
-                          className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-3 py-1 text-[12px] font-medium text-[#2459D6] hover:bg-[#F8FAFC] hover:border-[#2459D6] transition shadow-2xs"
-                        >
-                          View
-                          <ArrowRight size={13} />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-
-                  {filteredTickets.length === 0 && (
-                    <tr>
-                      <td colSpan={7} className="px-6 py-12 text-center text-[#64748B] text-[13px]">
-                        No queries found matching your criteria.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
+            }
+          />
         </div>
       )}
     </div>

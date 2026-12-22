@@ -48,14 +48,14 @@ const OnGroundOperations: React.FC<OnGroundOperationsProps> = ({
     <section className="space-y-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="font-dm-sans text-[15.5px] font-bold text-[#0A192E]">
+          <h2 className="font-sans text-[15.5px] font-bold text-[#0A192E]">
             {section.title}
           </h2>
           <p className="text-[12px] text-slate-500">{section.subtitle}</p>
         </div>
 
         {section.badgeText && (
-          <span className="inline-flex w-fit items-center rounded-lg border border-slate-200 bg-white px-3 py-1 text-[12px] font-semibold text-slate-700">
+          <span className="inline-flex w-fit items-center rounded-[4px] border border-slate-200 bg-white px-3 py-1 text-[12px] font-semibold text-slate-700">
             {section.badgeText}
           </span>
         )}
@@ -71,11 +71,11 @@ const OnGroundOperations: React.FC<OnGroundOperationsProps> = ({
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#CCFBF1] text-[#0F766E]">
                   <ScanFace size={17} />
                 </span>
-                <h3 className="font-dm-sans text-[14.5px] font-bold text-[#0A192E]">
+                <h3 className="font-sans text-[14.5px] font-bold text-[#0A192E]">
                   {graduationKit.title}
                 </h3>
               </div>
-              <span className="rounded-md bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
+              <span className="rounded-[4px] bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
                 {graduationKit.tag}
               </span>
             </div>
@@ -90,7 +90,7 @@ const OnGroundOperations: React.FC<OnGroundOperationsProps> = ({
                   strokeColor={graduationKit.progressColor}
                   railColor="#CCFBF1"
                   format={() => (
-                    <span className="font-dm-sans text-[15px] font-bold text-[#0A192E]">
+                    <span className="font-sans text-[15px] font-bold text-[#0A192E]">
                       {kitCompletionPct.toFixed(1)}%
                     </span>
                   )}
@@ -113,7 +113,7 @@ const OnGroundOperations: React.FC<OnGroundOperationsProps> = ({
                       {item.label}
                     </span>
                     <span
-                      className={`font-dm-sans text-[17px] font-bold tabular-nums ${getToneClasses(item.tone)}`}
+                      className={`font-sans text-[17px] font-bold tabular-nums ${getToneClasses(item.tone)}`}
                     >
                       {formatCount(item.value)}
                     </span>
@@ -142,11 +142,11 @@ const OnGroundOperations: React.FC<OnGroundOperationsProps> = ({
                   >
                     <IconComponent size={16} />
                   </span>
-                  <h3 className="font-dm-sans text-[14.5px] font-bold text-[#0A192E]">
+                  <h3 className="font-sans text-[14.5px] font-bold text-[#0A192E]">
                     {data.title}
                   </h3>
                 </div>
-                <span className="rounded-md bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
+                <span className="rounded-[4px] bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
                   {data.tag}
                 </span>
               </div>
@@ -157,7 +157,7 @@ const OnGroundOperations: React.FC<OnGroundOperationsProps> = ({
                     <p className="text-[11px] font-medium text-slate-500">
                       {metric.label}
                     </p>
-                    <p className="mt-0.5 font-dm-sans text-[22px] font-bold text-[#0A192E] tabular-nums">
+                    <p className="mt-0.5 font-sans text-[22px] font-bold text-[#0A192E] tabular-nums">
                       {formatCount(metric.value)}
                     </p>
                   </div>

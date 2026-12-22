@@ -256,7 +256,7 @@ const AttendanceTable: React.FC<{ data: AttendancePerDate[] }> = ({ data }) => {
                     </td>
                     <td className="whitespace-nowrap px-3 py-3">
                       <span
-                        className={`inline-flex rounded-full px-2 py-1 text-xs font-semibold ${getStatusColor(period.status)}`}
+                        className={`inline-flex rounded-[4px] px-2 py-1 text-xs font-semibold ${getStatusColor(period.status)}`}
                       >
                         {period.status}
                       </span>

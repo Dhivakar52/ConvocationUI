@@ -75,7 +75,9 @@ const DashboardNavbarView = ({
     location.pathname === "/student/dashboard/attendance-summary";
   const isAdminStudentInfo =
     location.pathname === "/admin/dashboard/studentInfo";
-  const isAdminDashboard = location.pathname === "/admin/dashboard";
+  const isAdminDashboard =
+    location.pathname === "/admin/dashboard" ||
+    location.pathname === "/admin/dashboard/convocation";
   const isAdminFacultyInfo =
     location.pathname === "/admin/dashboard/facultyInfo";
   const isAdminDefaulterReport =
@@ -83,8 +85,7 @@ const DashboardNavbarView = ({
   const isAdminStudentTimetable =
     location.pathname === "/admin/dashboard/studentInfo/timetable";
   const isConvocationPortal =
-    (location.pathname === "/admin/dashboard/convocation" ||
-      location.pathname.startsWith("/admin/dashboard/convocation/")) &&
+    location.pathname.startsWith("/admin/dashboard/convocation/") &&
     location.pathname !== "/admin/dashboard/convocation/legacy";
   const isAdminConvocation =
     location.pathname === "/admin/dashboard/convocation/legacy";
@@ -102,7 +103,6 @@ const DashboardNavbarView = ({
   const isFacultyDashboard =
     location.pathname === "/faculty/dashboard/timetable";
   const staffPage = staffPages.find(page => location.pathname === `/staff/${page.id}`);
-  const isStaffDashboard = location.pathname === "/staff/dashboard";
   const isFacultyInfo =
     location.pathname === "/faculty/dashboard" ||
     location.pathname === "/faculty/dashboard/faculty-info";
@@ -124,7 +124,6 @@ const DashboardNavbarView = ({
     location.pathname === "/faculty/dashboard/convocation/students";
   const isCompactFacultyRoute =
     Boolean(staffPage) ||
-    isStaffDashboard ||
     isFacultyDashboard ||
     location.pathname === "/faculty/dashboard/data-structure" ||
     isFacultyWeeklyAttendance;
@@ -632,15 +631,14 @@ const DashboardNavbarView = ({
         </section>
       )}
 
-      {(isFacultyDashboard || isAdminFacultyTimetable || staffPage || isStaffDashboard) && (
+      {(isFacultyDashboard || isAdminFacultyTimetable || staffPage) && (
         <section
           className={`flex w-full min-w-0 flex-wrap items-center justify-between gap-2 transition-[padding] duration-200 ${headerOffsetClass}`}
         >
           <div className="flex min-w-0 items-center gap-3">
             <div className="min-w-0">
               <h1 className="text-[16px] font-semibold leading-tight text-[#080B12]">
-                {staffPage?.title ??
-                  (isStaffDashboard ? "Faculty Dashboard" : "Faculty Timetable")}
+                {staffPage?.title ?? "Faculty Timetable"}
               </h1>
               {/* <p className="mt-0.5 text-[14px] text-[#62666F]">
                 Week of 04 May - 08 May 2026 · SRM Lab 102, Building C
@@ -722,7 +720,7 @@ const DashboardNavbarView = ({
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
-                <span className="hidden h-[30px] items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[9px] font-semibold text-[#52617A] sm:inline-flex">
+                <span className="hidden h-[30px] items-center gap-1.5 rounded-[4px] border border-[#CCD3E1] bg-white px-2.5 text-[9px] font-semibold text-[#52617A] sm:inline-flex">
                   <MapPin size={13} /> Dr. T. P. Ganesan Auditorium
                 </span>
                 <button
@@ -905,7 +903,7 @@ const DashboardNavbarView = ({
               >
                 <Columns3 size={15} strokeWidth={2.2} />
                 Show/Hide Columns
-                <span className="rounded-full bg-[#EDF3FF] px-1.5 py-0.5 text-[9px] font-semibold text-[#2459D6]">
+                <span className="rounded-[4px] bg-[#EDF3FF] px-1.5 py-0.5 text-[9px] font-semibold text-[#2459D6]">
                   {selectedStudentColumnCount}/{studentColumns.length}
                 </span>
               </button>
@@ -986,7 +984,7 @@ const DashboardNavbarView = ({
               >
                 <Columns3 size={15} strokeWidth={2.2} />
                 Show/Hide Columns
-                <span className="rounded-full bg-[#EDF3FF] px-1.5 py-0.5 text-[9px] font-semibold text-[#2459D6]">
+                <span className="rounded-[4px] bg-[#EDF3FF] px-1.5 py-0.5 text-[9px] font-semibold text-[#2459D6]">
                   {selectedFacultyColumnCount}/{facultyColumns.length}
                 </span>
               </button>
@@ -1137,7 +1135,7 @@ const DashboardNavbarView = ({
               >
                 <Columns3 size={15} strokeWidth={2.2} />
                 Show/Hide Columns
-                <span className="rounded-full bg-[#EDF3FF] px-1.5 py-0.5 text-[9px] text-[#2459D6]">
+                <span className="rounded-[4px] bg-[#EDF3FF] px-1.5 py-0.5 text-[9px] text-[#2459D6]">
                   {selectedConvocationColumnCount}/{convocationColumns.length}
                 </span>
               </button>
@@ -1172,7 +1170,7 @@ const DashboardNavbarView = ({
               </div>
 
               <div className="flex shrink-0 flex-wrap items-center gap-2">
-                <span className="inline-flex h-[34px] items-center gap-2 rounded-full border border-[#D7E0EB] bg-[#F7F9FC] px-3 text-[11.5px] font-bold text-[#183552]">
+                <span className="inline-flex h-[34px] items-center gap-2 rounded-[4px] border border-[#D7E0EB] bg-[#F7F9FC] px-3 text-[11.5px] font-bold text-[#183552]">
                   <i className="h-2 w-2 rounded-full bg-[#20A975] shadow-[0_0_0_3px_#20A9752A]" />
                   Desk #03 Active
                 </span>
@@ -1232,7 +1230,7 @@ const DashboardNavbarView = ({
                       <Filter size={15} strokeWidth={2.2} />
                       Filter
                       {activeConvocationFilterCount > 0 && (
-                        <span className="grid h-4 min-w-4 place-items-center rounded-full bg-[#2459D6] px-1 text-[9px] font-bold text-white">
+                        <span className="grid h-4 min-w-4 place-items-center rounded-[4px] bg-[#2459D6] px-1 text-[9px] font-bold text-white">
                           {activeConvocationFilterCount}
                         </span>
                       )}
@@ -1388,7 +1386,7 @@ const DashboardNavbarView = ({
                       <Filter size={15} strokeWidth={2.2} />
                       Filter
                       {activeAttendanceFilterCount > 0 && (
-                        <span className="grid h-4 min-w-4 place-items-center rounded-full bg-[#2459D6] px-1 text-[9px] font-bold text-white">
+                        <span className="grid h-4 min-w-4 place-items-center rounded-[4px] bg-[#2459D6] px-1 text-[9px] font-bold text-white">
                           {activeAttendanceFilterCount}
                         </span>
                       )}

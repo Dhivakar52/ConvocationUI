@@ -38,7 +38,7 @@ const ActivityTimeline: React.FC<ActivityTimelineProps> = ({
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#E1EFFF] text-dark-blue">
             <Activity size={16} />
           </span>
-          <h3 className="font-dm-sans text-[14.5px] font-bold text-[#0A192E]">
+          <h3 className="font-sans text-[14.5px] font-bold text-[#0A192E]">
             {title}
           </h3>
         </div>
@@ -64,11 +64,11 @@ const ActivityTimeline: React.FC<ActivityTimelineProps> = ({
 
                 <div className="flex flex-col gap-2 rounded-xl border border-slate-100 bg-[#F8FAFC] px-3.5 py-2.5 transition-colors hover:border-slate-200 hover:bg-white sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                   <div className="flex min-w-0 items-start gap-3 sm:items-center">
-                    <span className="shrink-0 rounded-md border border-slate-200/80 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 tabular-nums">
+                    <span className="shrink-0 rounded-[4px] border border-slate-200/80 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 tabular-nums">
                       {item.time}
                     </span>
                     <div className="min-w-0">
-                      <p className="truncate font-dm-sans text-[12.5px] font-bold text-[#0A192E]">
+                      <p className="truncate font-sans text-[12.5px] font-bold text-[#0A192E]">
                         {item.title}
                       </p>
                       <p className="truncate text-[11px] text-slate-500">
@@ -78,7 +78,7 @@ const ActivityTimeline: React.FC<ActivityTimelineProps> = ({
                   </div>
 
                   <span
-                    className={`inline-flex w-fit shrink-0 items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${meta.badge}`}
+                    className={`inline-flex w-fit shrink-0 items-center rounded-[4px] border px-2.5 py-0.5 text-[11px] font-semibold ${meta.badge}`}
                   >
                     {item.status}
                   </span>

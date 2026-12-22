@@ -91,16 +91,16 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({ data }) => {
 
         {/* <div className="relative flex min-w-0 items-center gap-4">
           <div
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#0A192E]/10 bg-[#0A192E] font-dm-sans text-[18px] font-bold text-white shadow-sm"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#0A192E]/10 bg-[#0A192E] font-sans text-[18px] font-bold text-white shadow-sm"
             aria-hidden="true"
           >
             {data.logoLetter}
           </div>
           <div className="min-w-0">
-            <h1 className="truncate font-dm-sans text-[18px] font-bold tracking-tight text-[#0A192E] sm:text-[21px]">
+            <h1 className="truncate font-sans text-[18px] font-bold tracking-tight text-[#0A192E] sm:text-[21px]">
               {data.title}
             </h1>
-            <p className="mt-0.5 truncate font-dm-sans text-[12.5px] text-slate-500">
+            <p className="mt-0.5 truncate font-sans text-[12.5px] text-slate-500">
               {data.subtitle}
             </p>
           </div>
@@ -124,20 +124,20 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({ data }) => {
           )}
 
           <div className="min-w-0">
-            <p className="font-dm-sans text-[11px] font-medium text-slate-500">
+            <p className="font-sans text-[11px] font-medium text-slate-500">
               Welcome back,
             </p>
-            <p className="truncate font-dm-sans text-[15px] font-bold leading-snug text-[#0A192E]">
+            <p className="truncate font-sans text-[15px] font-bold leading-snug text-[#0A192E]">
               {fullName}
             </p>
-            <p className="truncate font-dm-sans text-[12px] font-medium text-slate-500">
+            <p className="truncate font-sans text-[12px] font-medium text-slate-500">
               {designation}
             </p>
           </div>
         </div>
 
         <div className="relative flex flex-wrap items-center gap-2.5 lg:justify-end">
-          <div className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-[12px] text-slate-600 shadow-[0_1px_2px_rgba(10,25,46,0.04)]">
+          <div className="inline-flex items-center gap-2 rounded-[4px] border border-slate-200 bg-white px-3.5 py-1.5 text-[12px] text-slate-600 shadow-[0_1px_2px_rgba(10,25,46,0.04)]">
             <Clock size={14} className="text-[#0A192E]" />
             <span className="font-medium">{data.eventBadge}</span>
             <span className="h-3.5 w-px bg-slate-200" aria-hidden="true" />
@@ -145,7 +145,7 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({ data }) => {
             <span className="font-semibold text-[#0A192E]">{data.eventDate}</span>
           </div>
 
-          <span className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-bold tracking-wider text-emerald-700">
+          <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-bold tracking-wider text-emerald-700">
             <span className="h-2 w-2 rounded-full bg-emerald-500" />
             {data.statusBadge}
           </span>
@@ -173,19 +173,19 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({ data }) => {
           )}
 
           <div className="min-w-0">
-            <p className="font-dm-sans text-[11px] font-medium text-slate-500">
+            <p className="font-sans text-[11px] font-medium text-slate-500">
               Welcome back,
             </p>
-            <p className="truncate font-dm-sans text-[15px] font-bold leading-snug text-[#0A192E]">
+            <p className="truncate font-sans text-[15px] font-bold leading-snug text-[#0A192E]">
               {fullName}
             </p>
-            <p className="truncate font-dm-sans text-[12px] font-medium text-slate-500">
+            <p className="truncate font-sans text-[12px] font-medium text-slate-500">
               {designation}
             </p>
           </div>
         </div>
 
-        <span className="inline-flex w-fit shrink-0 items-center rounded-lg border border-[#0A192E]/10 bg-[#E1EFFF] px-3 py-1 text-[11px] font-semibold text-[#0A192E]">
+        <span className="inline-flex w-fit shrink-0 items-center rounded-[4px] border border-[#0A192E]/10 bg-[#E1EFFF] px-3 py-1 text-[11px] font-semibold text-[#0A192E]">
           Faculty Dashboard
         </span>
       </div> */}

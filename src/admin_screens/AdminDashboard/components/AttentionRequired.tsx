@@ -32,11 +32,11 @@ const AttentionRequired: React.FC<AttentionRequiredProps> = ({
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FFF2D2] text-[#B45309]">
             <AlertTriangle size={16} />
           </span>
-          <h3 className="font-dm-sans text-[14.5px] font-bold text-[#0A192E]">
+          <h3 className="font-sans text-[14.5px] font-bold text-[#0A192E]">
             {title}
           </h3>
         </div>
-        <span className="rounded-md border border-amber-200 bg-[#FFFBEB] px-2.5 py-0.5 text-[11px] font-semibold text-[#B45309]">
+        <span className="rounded-[4px] border border-amber-200 bg-[#FFFBEB] px-2.5 py-0.5 text-[11px] font-semibold text-[#B45309]">
           {badge}
         </span>
       </div>
@@ -53,7 +53,7 @@ const AttentionRequired: React.FC<AttentionRequiredProps> = ({
                 <IconComponent size={16} />
               </span>
               <div className="min-w-0">
-                <p className="font-dm-sans text-[13px] font-bold text-[#0A192E]">
+                <p className="font-sans text-[13px] font-bold text-[#0A192E]">
                   {alert.title}
                 </p>
                 <p className="mt-1 text-[11.5px] leading-relaxed text-slate-600">

@@ -158,7 +158,7 @@ export function ShowHideColumns<TData = unknown, TValue = unknown>({
       theme={{
         token: {
           colorPrimary: COLOR.darkBlue,
-          fontFamily: '"DM Sans", sans-serif',
+          fontFamily: '"Geist", sans-serif',
         },
       }}
     >

@@ -523,17 +523,17 @@ const SuccessView = () => {
         {Boolean(displayedPhoto) && (
           <section className="w-full flex flex-col md:gap-1 gap-2 items-center md:my-1 my-2">
             {exchangeResponseCode === 201 && !hasError && (
-              <h1 className="text-center font-dm-sans text-[19px] sm:text-[22px] md:text-[20px]">
+              <h1 className="text-center font-sans text-[19px] sm:text-[22px] md:text-[20px]">
                 Photo Submitted!
               </h1>
             )}
-            <p className="text-center font-dm-sans text-[14px] text-terms-gray sm:text-[16px] md:text-[15px]">
+            <p className="text-center font-sans text-[14px] text-terms-gray sm:text-[16px] md:text-[15px]">
               Photo saved successfully
             </p>
           </section>
         )}
         {showEnrollmentError ? (
-          <span className="text-center font-dm-sans text-[14px] text-red-500 sm:text-[16px] md:text-[15px]">
+          <span className="text-center font-sans text-[14px] text-red-500 sm:text-[16px] md:text-[15px]">
             Enrollment status: {errorMessage}
           </span>
         ) : (

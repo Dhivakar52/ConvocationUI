@@ -54,7 +54,12 @@ export default function StaffDesk() {
               theme={{
                 token: {
                   colorPrimary: COLOR.darkBlue,
-                  fontFamily: '"DM Sans", sans-serif',
+                  fontFamily: '"Geist", sans-serif',
+                },
+                components: {
+                  Tag: {
+                    borderRadiusSM: 4,
+                  },
                 },
               }}
             >

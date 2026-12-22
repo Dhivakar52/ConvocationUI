@@ -429,7 +429,7 @@ const AdminCredential = () => {
                 </span>
                 <span>{credential.credentialId}</span>
                 <span>
-                  <span className="inline-flex h-[36px] items-center gap-2 rounded-full bg-[#EDF4FF] px-5 text-sm font-semibold text-[#1A56DB]">
+                  <span className="inline-flex h-[36px] items-center gap-2 rounded-[4px] bg-[#EDF4FF] px-5 text-sm font-semibold text-[#1A56DB]">
                     <span className="h-[8px] w-[8px] rounded-full bg-[#1A56DB]" />
                     Issued
                   </span>
