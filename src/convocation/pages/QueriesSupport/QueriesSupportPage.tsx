@@ -1,11 +1,10 @@
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useSelector } from 'react-redux'
-import { Modal } from 'antd'
+import { Modal, Select } from 'antd'
 import {
   ArrowRight,
   ChevronLeft,
-  Clock3,
   Download,
   Eye,
   FileSpreadsheet,
@@ -13,7 +12,6 @@ import {
   Headphones,
   Image as ImageIcon,
   Loader2,
-  Mail,
   Paperclip,
   Plus,
   Shield,
@@ -22,29 +20,66 @@ import {
   CheckCircle2,
 } from 'lucide-react'
 import type { RootState } from '../../../redux/store'
-import type { TicketAttachment } from '../../types'
 import {
   fetchConvocationAttachmentBlob,
   getConvocationLookup,
   getConvocationQueries,
   getConvocationQueryById,
   getConvocationQueryComments,
+  getConvocationStudents,
   saveConvocationComment,
+  saveConvocationQuery,
+  uploadConvocationFiles,
   type ConvocationLookupItem,
   type ConvocationQueryAttachment,
   type ConvocationQueryComment,
   type ConvocationQueryRecord,
+  type ConvocationUploadFileResponse,
   type SaveConvocationCommentAttachmentPayload,
+  type SaveConvocationQueryAttachmentPayload,
 } from '../../../services/servicesApi'
 import { LOOKUP_IDS } from '../../../constants/loginConstants'
 import { StandardModuleTable, type ModuleFilterField } from '../../../common/StandardModuleTable'
 import type { ColumnDef } from '../../../common/Datatable'
 import { ActionMenu } from '../../../common/ActionMenu'
 import { exportToCSV } from '../../utils'
+import { useDebounce } from '../../../hooks/useDebounce'
 
 interface QueryCategoryOption {
   id: string
   label: string
+}
+
+interface StudentSearchOption {
+  value: string
+  label: string
+  studentName: string
+  regNo: string
+}
+
+const normalizeStudentOption = (raw: unknown): StudentSearchOption | null => {
+  if (!raw || typeof raw !== 'object') return null
+  const rec = raw as Record<string, unknown>
+  const studentId = rec.student_id != null ? String(rec.student_id).trim() : ''
+  const studentName = String(rec.student_name ?? rec.name ?? '').trim()
+  if (!studentId) return null
+  return {
+    value: studentId,
+    regNo: studentId,
+    studentName,
+    label: studentId,
+  }
+}
+
+const extractStudentRows = (response: unknown): unknown[] => {
+  if (Array.isArray(response)) return response
+  if (response && typeof response === 'object') {
+    const body = response as Record<string, unknown>
+    for (const key of ['data', 'result', 'records', 'items']) {
+      if (Array.isArray(body[key])) return body[key] as unknown[]
+    }
+  }
+  return []
 }
 
 const normalizeLookupOption = (item: ConvocationLookupItem): QueryCategoryOption | null => {
@@ -124,7 +159,13 @@ const getFileExtension = (fileName?: string | null): string => {
 
 type AttachmentKind = 'image' | 'pdf' | 'spreadsheet' | 'document' | 'other'
 
-const getAttachmentKind = (fileName?: string | null): AttachmentKind => {
+const getAttachmentKind = (fileName?: string | null, mimeType?: string | null): AttachmentKind => {
+  const mime = (mimeType ?? '').trim().toLowerCase()
+  if (mime.startsWith('image/')) return 'image'
+  if (mime === 'application/pdf') return 'pdf'
+  if (mime.includes('spreadsheet') || mime.includes('excel') || mime === 'text/csv') return 'spreadsheet'
+  if (mime.includes('word') || mime.includes('presentation') || mime.includes('powerpoint')) return 'document'
+
   const ext = getFileExtension(fileName)
   if (['png', 'jpg', 'jpeg', 'gif', 'webp'].includes(ext)) return 'image'
   if (ext === 'pdf') return 'pdf'
@@ -133,8 +174,8 @@ const getAttachmentKind = (fileName?: string | null): AttachmentKind => {
   return 'other'
 }
 
-const renderAttachmentIcon = (fileName?: string | null) => {
-  const kind = getAttachmentKind(fileName)
+const renderAttachmentIcon = (fileName?: string | null, mimeType?: string | null) => {
+  const kind = getAttachmentKind(fileName, mimeType)
   if (kind === 'image') return <ImageIcon size={16} className="text-[#0284C7] shrink-0" />
   if (kind === 'spreadsheet') return <FileSpreadsheet size={16} className="text-[#16A34A] shrink-0" />
   if (kind === 'pdf') return <FileText size={16} className="text-[#DC2626] shrink-0" />
@@ -184,7 +225,8 @@ export function QueriesSupportPage() {
   const [commentsError, setCommentsError] = useState<string | null>(null)
   const [replyingToComment, setReplyingToComment] = useState<ConvocationQueryComment | null>(null)
   const [replyText, setReplyText] = useState('')
-  const [attachments, setAttachments] = useState<TicketAttachment[]>([])
+  const [attachments, setAttachments] = useState<File[]>([])
+  const [uploadedReplyFiles, setUploadedReplyFiles] = useState<ConvocationUploadFileResponse[]>([])
   const [replyChannel, setReplyChannel] = useState<'Email' | 'Portal'>('Email')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
@@ -200,14 +242,34 @@ export function QueriesSupportPage() {
   const [categoriesError, setCategoriesError] = useState<string | null>(null)
   const [newCategoryId, setNewCategoryId] = useState('')
   const [newRegistrationNumber, setNewRegistrationNumber] = useState('')
+  const [newStudentName, setNewStudentName] = useState('')
+  const [studentLookupStatus, setStudentLookupStatus] = useState<'idle' | 'loading' | 'found' | 'not-found' | 'error'>('idle')
+  const [studentLookupError, setStudentLookupError] = useState<string | null>(null)
+  const [studentSearchText, setStudentSearchText] = useState('')
+  const debouncedStudentSearchText = useDebounce(studentSearchText, 400)
+  const debouncedStudentId = useDebounce(newRegistrationNumber, 400)
+  const [studentOptions, setStudentOptions] = useState<StudentSearchOption[]>([])
+  const [isLoadingStudents, setIsLoadingStudents] = useState(false)
   const [newSubject, setNewSubject] = useState('')
   const [newMessage, setNewMessage] = useState('')
-  const [newAttachment, setNewAttachment] = useState<TicketAttachment | null>(null)
+  const [newSelectedFiles, setNewSelectedFiles] = useState<File[]>([])
+  const [uploadedNewFiles, setUploadedNewFiles] = useState<ConvocationUploadFileResponse[]>([])
+  const [isUploadingNewFiles, setIsUploadingNewFiles] = useState(false)
+  const [newUploadError, setNewUploadError] = useState<string | null>(null)
+  const [isCreatingQuery, setIsCreatingQuery] = useState(false)
+  const [statusOptions, setStatusOptions] = useState<QueryCategoryOption[]>([])
+  const [isLoadingStatuses, setIsLoadingStatuses] = useState(false)
+  const [statusesError, setStatusesError] = useState<string | null>(null)
+  const [selectedStatusId, setSelectedStatusId] = useState<string>('')
+  const [savedStatusId, setSavedStatusId] = useState<string>('')
+  const [isSavingStatus, setIsSavingStatus] = useState(false)
+  const [isRefreshingDetail, setIsRefreshingDetail] = useState(false)
 
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const newQueryFileInputRef = useRef<HTMLInputElement | null>(null)
   const conversationScrollRef = useRef<HTMLDivElement | null>(null)
   const categoriesFetchedRef = useRef(false)
+  const statusesFetchedRef = useRef(false)
   const lastFetchedDetailIdRef = useRef<string | null>(null)
 
   const adminInitials = useMemo(() => {
@@ -296,11 +358,145 @@ export function QueriesSupportPage() {
     }
   }, [token])
 
+  const fetchQueryStatuses = useCallback(async (force = false) => {
+    if (!force && statusesFetchedRef.current) return
+    statusesFetchedRef.current = true
+    setIsLoadingStatuses(true)
+    setStatusesError(null)
+    try {
+      const response = await getConvocationLookup(
+        LOOKUP_IDS.QUERY_STATUS,
+        token || undefined,
+      )
+      const options = extractLookupRows(response)
+        .map(normalizeLookupOption)
+        .filter((item): item is QueryCategoryOption => item !== null)
+      setStatusOptions(options)
+    } catch (err) {
+      statusesFetchedRef.current = false
+      setStatusOptions([])
+      setStatusesError(
+        err instanceof Error ? err.message : 'Failed to load status options.',
+      )
+    } finally {
+      setIsLoadingStatuses(false)
+    }
+  }, [token])
+
   useEffect(() => {
     if (showQueryForm) {
       fetchQueryCategories()
     }
   }, [showQueryForm, fetchQueryCategories])
+
+  useEffect(() => {
+    if (selectedQueryId) {
+      fetchQueryStatuses()
+    }
+  }, [selectedQueryId, fetchQueryStatuses])
+
+  useEffect(() => {
+    if (!showQueryForm) return
+    let active = true
+    const fetchStudents = async () => {
+      const trimmed = debouncedStudentSearchText.trim()
+      const isNumericId = /^\d+$/.test(trimmed)
+      setIsLoadingStudents(true)
+      try {
+        const response = await getConvocationStudents(
+          isNumericId
+            ? {
+              pageNo: 0,
+              recordCount: 0,
+              studentID: Number(trimmed),
+            }
+            : {
+              searchText: trimmed,
+              pageNo: 0,
+              recordCount: 20,
+            },
+          token || undefined,
+        )
+        if (!active) return
+        const options = extractStudentRows(response)
+          .map(normalizeStudentOption)
+          .filter((item): item is StudentSearchOption => item !== null)
+        setStudentOptions(options)
+      } catch {
+        if (!active) return
+        setStudentOptions([])
+      } finally {
+        if (active) setIsLoadingStudents(false)
+      }
+    }
+
+    fetchStudents()
+    return () => {
+      active = false
+    }
+  }, [showQueryForm, debouncedStudentSearchText, token])
+
+  useEffect(() => {
+    if (!showQueryForm) return
+    const trimmed = debouncedStudentId.trim()
+    if (!trimmed) {
+      setNewStudentName('')
+      setStudentLookupStatus('idle')
+      setStudentLookupError(null)
+      return
+    }
+
+    if (!/^\d+$/.test(trimmed)) {
+      setNewStudentName('')
+      setStudentLookupStatus('not-found')
+      setStudentLookupError(null)
+      return
+    }
+
+    let active = true
+    const fetchStudentById = async () => {
+      setStudentLookupStatus('loading')
+      setStudentLookupError(null)
+      try {
+        const response = await getConvocationStudents(
+          {
+            pageNo: 0,
+            recordCount: 0,
+            studentID: Number(trimmed),
+          },
+          token || undefined,
+        )
+        if (!active) return
+        const rows = extractStudentRows(response)
+        const matched = rows.find((raw) => {
+          if (!raw || typeof raw !== 'object') return false
+          const rec = raw as Record<string, unknown>
+          return String(rec.student_id ?? '').trim() === trimmed
+        }) as Record<string, unknown> | undefined
+
+        const name = matched ? String(matched.student_name ?? matched.name ?? '').trim() : ''
+        if (name) {
+          setNewStudentName(name)
+          setStudentLookupStatus('found')
+        } else {
+          setNewStudentName('')
+          setStudentLookupStatus('not-found')
+        }
+      } catch (err) {
+        if (!active) return
+        setNewStudentName('')
+        setStudentLookupStatus('error')
+        setStudentLookupError(
+          err instanceof Error ? err.message : 'Failed to fetch student details.',
+        )
+      }
+    }
+
+    fetchStudentById()
+    return () => {
+      active = false
+    }
+  }, [showQueryForm, debouncedStudentId, token])
 
   const fetchCommentsForQuery = useCallback(async (queryId: string | number) => {
     setCommentsError(null)
@@ -337,6 +533,7 @@ export function QueriesSupportPage() {
     const fetchDetailAndComments = async () => {
       setDetailError(null)
       setCommentsError(null)
+      setIsRefreshingDetail(true)
       try {
         const [detailRes, commentsRes] = await Promise.all([
           getConvocationQueryById(selectedQueryId, undefined, token || undefined),
@@ -350,7 +547,13 @@ export function QueriesSupportPage() {
           )
           setDetailError('Query details not found.')
         } else {
-          setSelectedQueryDetail(rows[0])
+          const freshDetail = rows[0]
+          setSelectedQueryDetail(freshDetail)
+          setQueries((prev) =>
+            prev.map((row) =>
+              row.query_id === freshDetail.query_id ? freshDetail : row,
+            ),
+          )
         }
         if (commentsRes !== null) {
           setQueryComments(extractCommentRows(commentsRes))
@@ -360,6 +563,8 @@ export function QueriesSupportPage() {
         setDetailError(
           err instanceof Error ? err.message : 'Failed to load query details.',
         )
+      } finally {
+        if (active) setIsRefreshingDetail(false)
       }
     }
 
@@ -370,22 +575,15 @@ export function QueriesSupportPage() {
   }, [selectedQueryId, token])
 
   const selectQuery = useCallback((id: string | null) => {
-    if (id) {
-      const cachedRow = queries.find((item) => String(item.query_id) === String(id)) ?? null
-      setSelectedQueryDetail(cachedRow)
-      setDetailError(null)
-      setQueryComments([])
-      setCommentsError(null)
-      setReplyingToComment(null)
-      lastFetchedDetailIdRef.current = null
-    } else {
-      setSelectedQueryDetail(null)
-      setDetailError(null)
-      setQueryComments([])
-      setCommentsError(null)
-      setReplyingToComment(null)
-      lastFetchedDetailIdRef.current = null
-    }
+    setSelectedQueryDetail(null)
+    setDetailError(null)
+    setQueryComments([])
+    setCommentsError(null)
+    setReplyingToComment(null)
+    setSelectedStatusId('')
+    setSavedStatusId('')
+    setIsRefreshingDetail(Boolean(id))
+    lastFetchedDetailIdRef.current = null
 
     setSelectedQueryId(id)
     const nextParams = new URLSearchParams(searchParams)
@@ -398,8 +596,9 @@ export function QueriesSupportPage() {
     setSearchParams(nextParams)
     setReplyText('')
     setAttachments([])
+    setUploadedReplyFiles([])
     setNotification(null)
-  }, [queries, searchParams, setSearchParams])
+  }, [searchParams, setSearchParams])
 
   const handleExportCSV = useCallback(() => {
     const headers = [
@@ -453,7 +652,7 @@ export function QueriesSupportPage() {
     setPreviewAttachment(att)
     setPreviewError(null)
 
-    const kind = getAttachmentKind(att.original_attachment_name)
+    const kind = getAttachmentKind(att.original_attachment_name, att.attachment_file_type)
     if (kind !== 'image' && kind !== 'pdf') {
       setIsLoadingPreview(false)
       return
@@ -461,7 +660,7 @@ export function QueriesSupportPage() {
 
     setIsLoadingPreview(true)
     try {
-      const blob = await fetchConvocationAttachmentBlob(att, token || undefined)
+      const blob = await fetchConvocationAttachmentBlob(att, token || undefined, 'preview')
       setPreviewObjectUrl(URL.createObjectURL(blob))
     } catch (err) {
       setPreviewError(
@@ -475,11 +674,11 @@ export function QueriesSupportPage() {
   const handleDownloadAttachment = useCallback(async (att: ConvocationQueryAttachment) => {
     setDownloadingAttachmentId(att.attachment_id)
     try {
-      const blob = await fetchConvocationAttachmentBlob(att, token || undefined)
+      const blob = await fetchConvocationAttachmentBlob(att, token || undefined, 'download')
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
-      link.download = att.original_attachment_name || `attachment-${att.attachment_id}`
+      link.download = getAttachmentDisplayName(att)
       document.body.appendChild(link)
       link.click()
       link.remove()
@@ -500,50 +699,223 @@ export function QueriesSupportPage() {
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files || e.target.files.length === 0) return
-    const newFiles: TicketAttachment[] = Array.from(e.target.files).map((file) => ({
-      name: file.name,
-      size: formatFileSize(file.size),
-      type: file.type,
-    }))
-    setAttachments((prev) => [...prev, ...newFiles])
+    const incoming = Array.from(e.target.files)
+    setAttachments((prev) => {
+      const existingKeys = new Set(
+        prev.map((f) => `${f.name}:${f.size}:${f.lastModified}`),
+      )
+      const unique = incoming.filter(
+        (f) => !existingKeys.has(`${f.name}:${f.size}:${f.lastModified}`),
+      )
+      return [...prev, ...unique]
+    })
     if (fileInputRef.current) {
       fileInputRef.current.value = ''
     }
   }
 
   const removeAttachment = (indexToRemove: number) => {
+    const fileToRemove = attachments[indexToRemove]
     setAttachments((prev) => prev.filter((_, idx) => idx !== indexToRemove))
+    if (fileToRemove) {
+      setUploadedReplyFiles((prev) =>
+        prev.filter((u) => u.originalFileName !== fileToRemove.name),
+      )
+    }
   }
 
   const resetNewQueryForm = () => {
     setNewCategoryId('')
     setNewRegistrationNumber('')
+    setNewStudentName('')
+    setStudentLookupStatus('idle')
+    setStudentLookupError(null)
+    setStudentSearchText('')
     setNewSubject('')
     setNewMessage('')
-    setNewAttachment(null)
+    setNewSelectedFiles([])
+    setUploadedNewFiles([])
+    setNewUploadError(null)
     if (newQueryFileInputRef.current) newQueryFileInputRef.current.value = ''
   }
 
   const handleNewQueryFile = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    if (!file) {
-      setNewAttachment(null)
-      return
-    }
-    setNewAttachment({
-      name: file.name,
-      size: formatFileSize(file.size),
-      type: file.type,
+    const incoming = event.target.files ? Array.from(event.target.files) : []
+    if (incoming.length === 0) return
+
+    setNewUploadError(null)
+    setNewSelectedFiles((prev) => {
+      const existingKeys = new Set(
+        prev.map((f) => `${f.name}:${f.size}:${f.lastModified}`),
+      )
+      const unique = incoming.filter(
+        (f) => !existingKeys.has(`${f.name}:${f.size}:${f.lastModified}`),
+      )
+      return [...prev, ...unique]
     })
+
+    if (newQueryFileInputRef.current) {
+      newQueryFileInputRef.current.value = ''
+    }
   }
 
-  const handleCreateQuery = () => {
-    if (!newCategoryId || !newRegistrationNumber.trim() || !newSubject.trim() || !newMessage.trim()) return
-    setNotification({
-      type: 'error',
-      message: 'Query creation API is not connected yet.',
-    })
-    setTimeout(() => setNotification(null), 4000)
+  const handleRemoveNewQueryFile = (indexToRemove: number) => {
+    const fileToRemove = newSelectedFiles[indexToRemove]
+    setNewSelectedFiles((prev) => prev.filter((_, idx) => idx !== indexToRemove))
+    if (fileToRemove) {
+      setUploadedNewFiles((prev) =>
+        prev.filter((u) => u.originalFileName !== fileToRemove.name),
+      )
+    }
+    setNewUploadError(null)
+  }
+
+  const toPreviewableAttachment = (
+    file: ConvocationUploadFileResponse,
+    idx: number,
+  ): ConvocationQueryAttachment => ({
+    attachment_id: -(idx + 1),
+    query_id: 0,
+    attachment_type_id: null,
+    upload_type_id: 0,
+    original_attachment_name: file.originalFileName,
+    attachment_file_type: file.fileType,
+    attachment_size: file.fileSize,
+    attachment_name_guid: file.fileNameGUID,
+    attachment_path: file.fileUrl,
+  })
+
+  const handleCreateQuery = async () => {
+    if (isCreatingQuery || isUploadingNewFiles) return
+
+    const studentId = Number(newRegistrationNumber.trim())
+    const categoryId = Number(newCategoryId.trim())
+    const subject = newSubject.trim()
+    const description = newMessage.trim()
+
+    if (!Number.isInteger(studentId) || studentId <= 0) {
+      setNotification({
+        type: 'error',
+        message: 'Please select a valid Student ID.',
+      })
+      setTimeout(() => setNotification(null), 4000)
+      return
+    }
+
+    if (!Number.isInteger(categoryId) || categoryId <= 0) {
+      setNotification({
+        type: 'error',
+        message: 'Please select a query category.',
+      })
+      setTimeout(() => setNotification(null), 4000)
+      return
+    }
+
+    if (!subject || !description) {
+      setNotification({
+        type: 'error',
+        message: 'Please enter both Subject and Query or issue details.',
+      })
+      setTimeout(() => setNotification(null), 4000)
+      return
+    }
+
+    if (!authenticatedUserId) {
+      setNotification({
+        type: 'error',
+        message: 'Authenticated user information is unavailable. Please log in again.',
+      })
+      setTimeout(() => setNotification(null), 4000)
+      return
+    }
+
+    setIsCreatingQuery(true)
+    setNewUploadError(null)
+    try {
+      let uploadedFilesMetadata: ConvocationUploadFileResponse[] = uploadedNewFiles
+
+      if (newSelectedFiles.length > 0) {
+        const uploadedNames = new Set(
+          uploadedNewFiles.map((f) => f.originalFileName),
+        )
+        const pendingFiles = newSelectedFiles.filter(
+          (file) => !uploadedNames.has(file.name),
+        )
+
+        if (pendingFiles.length > 0) {
+          setIsUploadingNewFiles(true)
+          try {
+            const newlyUploaded = await uploadConvocationFiles(
+              pendingFiles,
+              token || undefined,
+            )
+            if (newlyUploaded.length === 0) {
+              throw new Error('File upload returned no attachment metadata.')
+            }
+            uploadedFilesMetadata = [...uploadedNewFiles, ...newlyUploaded]
+            setUploadedNewFiles(uploadedFilesMetadata)
+          } catch (uploadErr) {
+            const msg =
+              uploadErr instanceof Error
+                ? uploadErr.message
+                : 'Failed to upload attachments. Please try again.'
+            setNewUploadError(msg)
+            setNotification({ type: 'error', message: msg })
+            setTimeout(() => setNotification(null), 5000)
+            return
+          } finally {
+            setIsUploadingNewFiles(false)
+          }
+        }
+      }
+
+      const mappedAttachments: SaveConvocationQueryAttachmentPayload[] =
+        uploadedFilesMetadata.map((file) => ({
+          upload_type_id: 0,
+          original_attachment_name: file.originalFileName,
+          attachment_file_type: file.fileType,
+          attachment_size: file.fileSize,
+          attachment_name_guid: file.fileNameGUID,
+          attachment_path: file.fileUrl,
+          created_by: authenticatedUserId,
+          updated_by: authenticatedUserId,
+        }))
+
+      await saveConvocationQuery(
+        {
+          query_id: 0,
+          student_id: studentId,
+          category_id: categoryId,
+          subject,
+          description,
+          status_id: 35,
+          is_admin_created: true,
+          created_by: authenticatedUserId,
+          updated_by: authenticatedUserId,
+          attachments: mappedAttachments,
+        },
+        token || undefined,
+      )
+
+      resetNewQueryForm()
+      setShowQueryForm(false)
+      setCurrentPage(1)
+      setReloadTick((prev) => prev + 1)
+      setNotification({
+        type: 'success',
+        message: 'Query submitted successfully.',
+      })
+      setTimeout(() => setNotification(null), 4000)
+    } catch (err) {
+      setNotification({
+        type: 'error',
+        message:
+          err instanceof Error ? err.message : 'Failed to submit query. Please try again.',
+      })
+      setTimeout(() => setNotification(null), 5000)
+    } finally {
+      setIsCreatingQuery(false)
+    }
   }
 
   const handleSendReply = async () => {
@@ -579,19 +951,59 @@ export function QueriesSupportPage() {
       return
     }
 
-    if (attachments.length > 0) {
-      setNotification({
-        type: 'error',
-        message: 'Attachment upload API is not configured yet. Please remove attached files to submit the comment.',
-      })
-      setTimeout(() => setNotification(null), 5000)
-      return
-    }
-
-    const attachmentPayloads: SaveConvocationCommentAttachmentPayload[] = []
-
     setIsSubmitting(true)
     try {
+      let uploadedFilesMetadata: ConvocationUploadFileResponse[] = uploadedReplyFiles
+
+      if (attachments.length > 0) {
+        const uploadedNames = new Set(
+          uploadedReplyFiles.map((f) => f.originalFileName),
+        )
+        const pendingFiles = attachments.filter(
+          (file) => !uploadedNames.has(file.name),
+        )
+
+        if (pendingFiles.length > 0) {
+          try {
+            const newlyUploaded = await uploadConvocationFiles(
+              pendingFiles,
+              token || undefined,
+            )
+            if (
+              !Array.isArray(newlyUploaded) ||
+              newlyUploaded.length === 0 ||
+              newlyUploaded.some((f) => !f.fileNameGUID || !f.fileUrl)
+            ) {
+              throw new Error('Upload response is missing file GUID or file URL.')
+            }
+            uploadedFilesMetadata = [...uploadedReplyFiles, ...newlyUploaded]
+            setUploadedReplyFiles(uploadedFilesMetadata)
+          } catch (uploadErr) {
+            setNotification({
+              type: 'error',
+              message:
+                uploadErr instanceof Error
+                  ? `Attachment upload failed: ${uploadErr.message}`
+                  : 'Attachment upload failed. Please try again.',
+            })
+            setTimeout(() => setNotification(null), 5000)
+            return
+          }
+        }
+      }
+
+      const attachmentPayloads: SaveConvocationCommentAttachmentPayload[] =
+        uploadedFilesMetadata.map((file) => ({
+          query_id: activeQueryId,
+          original_attachment_name: file.originalFileName,
+          attachment_file_type: file.fileType,
+          attachment_size: file.fileSize,
+          attachment_name_guid: file.fileNameGUID,
+          attachment_path: file.fileUrl,
+          created_by: authenticatedUserId,
+          updated_by: authenticatedUserId,
+        }))
+
       await saveConvocationComment(
         {
           comment_id: 0,
@@ -627,6 +1039,7 @@ export function QueriesSupportPage() {
 
       setReplyText('')
       setAttachments([])
+      setUploadedReplyFiles([])
       setReplyingToComment(null)
       setNotification({
         type: 'success',
@@ -789,10 +1202,144 @@ export function QueriesSupportPage() {
     },
   ], [renderStatusBadge, selectQuery])
 
-  const currentDetail =
-    selectedQueryDetail && String(selectedQueryDetail.query_id) === String(selectedQueryId)
-      ? selectedQueryDetail
-      : queries.find((item) => String(item.query_id) === String(selectedQueryId)) ?? null
+  const currentDetail = useMemo(
+    () =>
+      selectedQueryDetail && String(selectedQueryDetail.query_id) === String(selectedQueryId)
+        ? selectedQueryDetail
+        : null,
+    [selectedQueryDetail, selectedQueryId],
+  )
+
+  const currentStatusId = currentDetail?.status_id
+  const currentStatusLabel = currentDetail?.query_status
+  const currentDetailQueryId = currentDetail?.query_id
+
+  useEffect(() => {
+    if (!currentDetailQueryId) {
+      setSelectedStatusId('')
+      setSavedStatusId('')
+      return
+    }
+    const rawId = currentStatusId != null ? String(currentStatusId) : ''
+    const matchedByLabel =
+      currentStatusLabel
+        ? statusOptions.find(
+            (opt) => opt.label.trim().toLowerCase() === currentStatusLabel.trim().toLowerCase(),
+          )?.id ?? ''
+        : ''
+    const idExistsInOptions =
+      rawId !== '' && statusOptions.some((opt) => opt.id === rawId)
+    const resolvedId = idExistsInOptions ? rawId : matchedByLabel || rawId
+    setSavedStatusId(resolvedId)
+    setSelectedStatusId(resolvedId)
+  }, [currentDetailQueryId, currentStatusId, currentStatusLabel, statusOptions])
+
+  const handleSaveStatus = async () => {
+    if (isSavingStatus || !currentDetail) return
+    const nextStatusId = Number(selectedStatusId)
+    if (!Number.isInteger(nextStatusId) || nextStatusId <= 0) {
+      setNotification({ type: 'error', message: 'Please select a valid status.' })
+      setTimeout(() => setNotification(null), 4000)
+      return
+    }
+    if (!authenticatedUserId) {
+      setNotification({
+        type: 'error',
+        message: 'Authenticated user information is unavailable. Please log in again.',
+      })
+      setTimeout(() => setNotification(null), 4000)
+      return
+    }
+
+    const mappedAttachments: SaveConvocationQueryAttachmentPayload[] = Array.isArray(
+      currentDetail.query_attachments,
+    )
+      ? currentDetail.query_attachments.map((att) => ({
+        upload_type_id: att.upload_type_id ?? 0,
+        original_attachment_name: att.original_attachment_name ?? '',
+        attachment_file_type: att.attachment_file_type ?? '',
+        attachment_size: att.attachment_size ?? 0,
+        attachment_name_guid: att.attachment_name_guid ?? '',
+        attachment_path: att.attachment_path ?? '',
+        created_by: authenticatedUserId,
+        updated_by: authenticatedUserId,
+      }))
+      : []
+
+    setIsSavingStatus(true)
+    try {
+      await saveConvocationQuery(
+        {
+          query_id: currentDetail.query_id,
+          student_id: currentDetail.student_id ?? 0,
+          category_id: currentDetail.category_id ?? 0,
+          subject: currentDetail.subject ?? '',
+          description: currentDetail.description ?? '',
+          status_id: nextStatusId,
+          is_admin_created: true,
+          created_by: authenticatedUserId,
+          updated_by: authenticatedUserId,
+          attachments: mappedAttachments,
+        },
+        token || undefined,
+      )
+
+      const updatedLabel =
+        statusOptions.find((opt) => opt.id === String(nextStatusId))?.label ??
+        currentDetail.query_status
+
+      let latestRecord: ConvocationQueryRecord = {
+        ...currentDetail,
+        status_id: nextStatusId,
+        query_status: updatedLabel,
+      }
+
+      try {
+        const refreshed = await getConvocationQueryById(
+          currentDetail.query_id,
+          undefined,
+          token || undefined,
+        )
+        const refreshedRows = extractQueryRows(refreshed)
+        if (refreshedRows.length > 0) {
+          latestRecord = refreshedRows[0]
+        }
+      } catch {
+        // Fallback to updated record when background refresh fails
+      }
+
+      const persistedStatusId =
+        latestRecord.status_id != null ? String(latestRecord.status_id) : String(nextStatusId)
+      setSavedStatusId(persistedStatusId)
+      setSelectedStatusId(persistedStatusId)
+      setSelectedQueryDetail(latestRecord)
+      setQueries((prev) =>
+        prev.map((row) =>
+          row.query_id === latestRecord.query_id ? latestRecord : row,
+        ),
+      )
+      setReloadTick((prev) => prev + 1)
+
+      setNotification({
+        type: 'success',
+        message: 'Query status updated successfully.',
+      })
+      setTimeout(() => setNotification(null), 4000)
+    } catch (err) {
+      setNotification({
+        type: 'error',
+        message:
+          err instanceof Error ? err.message : 'Failed to update query status.',
+      })
+      setTimeout(() => setNotification(null), 5000)
+    } finally {
+      setIsSavingStatus(false)
+    }
+  }
+
+  const handleCancelStatusChange = () => {
+    setSelectedStatusId(savedStatusId)
+  }
 
   const threadedComments = useMemo(() => {
     const sorted = [...queryComments].sort(
@@ -823,20 +1370,40 @@ export function QueriesSupportPage() {
     queryComments.length > 0 ? queryComments.length : currentDetail?.reply_count ?? 0
 
   const renderAttachmentCards = useCallback(
-    (items: ConvocationQueryAttachment[] | null | undefined, heading?: string) => {
-      if (!Array.isArray(items) || items.length === 0) return null
+    (
+      items: ConvocationQueryAttachment[] | null | undefined,
+      heading?: string,
+      emptyMessage?: string,
+    ) => {
+      const validItems = Array.isArray(items) ? items : []
+      if (validItems.length === 0) {
+        if (!emptyMessage) return null
+        return (
+          <div className="mt-3 pt-3 border-t border-[#E2E8F0]/60">
+            {heading && (
+              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
+                {heading} (0)
+              </p>
+            )}
+            <p className="m-0 text-[12px] text-[#64748B]">{emptyMessage}</p>
+          </div>
+        )
+      }
       return (
         <div className="mt-3 pt-3 border-t border-[#E2E8F0]/60">
           {heading && (
             <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
-              {heading} ({items.length})
+              {heading} ({validItems.length})
             </p>
           )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            {items.map((att) => {
+            {validItems.map((att) => {
               const displayName = getAttachmentDisplayName(att)
               const ext = getFileExtension(displayName)
-              const kind = getAttachmentKind(displayName)
+              const fileTypeLabel =
+                (att.attachment_file_type ?? '').trim() ||
+                (ext ? ext.toUpperCase() : 'FILE')
+              const kind = getAttachmentKind(displayName, att.attachment_file_type)
               const canPreview = kind === 'image' || kind === 'pdf'
               const isDownloading = downloadingAttachmentId === att.attachment_id
               return (
@@ -846,7 +1413,7 @@ export function QueriesSupportPage() {
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
-                      {renderAttachmentIcon(displayName)}
+                      {renderAttachmentIcon(displayName, att.attachment_file_type)}
                     </span>
                     <div className="min-w-0">
                       <p
@@ -856,7 +1423,7 @@ export function QueriesSupportPage() {
                         {displayName}
                       </p>
                       <p className="m-0 text-[10.5px] text-[#64748B]">
-                        {ext ? ext.toUpperCase() : 'FILE'}
+                        {fileTypeLabel}
                         {att.attachment_size ? ` · ${formatFileSize(att.attachment_size)}` : ''}
                       </p>
                     </div>
@@ -930,15 +1497,6 @@ export function QueriesSupportPage() {
                 <ChevronLeft size={17} strokeWidth={2.4} />
                 Back to Support History
               </button>
-
-              {currentDetail && (
-                <div className="flex items-center gap-2">
-                  <span className="text-[11px] text-[#64748B] font-medium hidden sm:inline">
-                    Status:
-                  </span>
-                  {renderStatusBadge(currentDetail.query_status)}
-                </div>
-              )}
             </div>
 
             {detailError && !currentDetail ? (
@@ -966,16 +1524,79 @@ export function QueriesSupportPage() {
                         {currentDetail?.query_category || 'General'}
                       </span>
                     </div>
-                    <span className="text-[13px] text-[#64748B]">
+                    {/* <span className="text-[13px] text-[#64748B]">
                       {totalDisplayedReplies} replies
-                    </span>
+                    </span> */}
+                    <div>
+                      {currentDetail && (
+                        <div className="mb-5 flex flex-wrap items-center gap-2.5">
+                          <label
+                            htmlFor="query-status-select"
+                            className="text-[12px] font-semibold text-[#334155]"
+                          >
+                            Status:
+                          </label>
+                          <select
+                            id="query-status-select"
+                            value={selectedStatusId}
+                            disabled={isLoadingStatuses || isRefreshingDetail || isSavingStatus}
+                            onChange={(e) => setSelectedStatusId(e.target.value)}
+                            className="h-8 min-w-[150px] rounded-lg border border-[#CBD5E1] bg-white px-2.5 text-[12px] font-medium text-[#0F172A] outline-none transition focus:border-[#00458F] focus:ring-2 focus:ring-[#00458F]/10 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
+                          >
+                            <option value="">
+                              {isLoadingStatuses || isRefreshingDetail
+                                ? 'Loading status...'
+                                : statusesError
+                                  ? 'Failed to load statuses'
+                                  : 'Select status'}
+                            </option>
+                            {statusOptions.map((opt) => (
+                              <option key={opt.id} value={opt.id}>
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+                          <button
+                            type="button"
+                            onClick={handleSaveStatus}
+                            disabled={
+                              isSavingStatus ||
+                              isLoadingStatuses ||
+                              isRefreshingDetail ||
+                              !selectedStatusId ||
+                              selectedStatusId === savedStatusId
+                            }
+                            className="inline-flex h-8 items-center justify-center rounded-lg bg-[#00458F] px-3.5 text-[12px] font-semibold text-white transition hover:opacity-90 cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
+                          >
+                            {isSavingStatus ? 'Saving...' : 'Save'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleCancelStatusChange}
+                            disabled={isSavingStatus || selectedStatusId === savedStatusId}
+                            className="inline-flex h-8 items-center justify-center rounded-lg border border-[#CBD5E1] bg-white px-3.5 text-[12px] font-semibold text-[#475569] transition hover:bg-slate-50 cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
+                          >
+                            Cancel
+                          </button>
+                          {statusesError && (
+                            <button
+                              type="button"
+                              onClick={() => fetchQueryStatuses(true)}
+                              className="text-xs font-semibold text-rose-600 underline cursor-pointer"
+                            >
+                              Retry
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </div>
 
                   <h1 className="text-[22px] font-bold text-[#0F172A] tracking-tight mb-1">
                     {currentDetail?.subject || '—'}
                   </h1>
 
-                  <p className="text-[12px] text-[#64748B] mb-6">
+                  <p className="text-[12px] text-[#64748B] mb-3">
                     Student:{' '}
                     <span className="text-[#334155] font-medium">
                       {currentDetail?.student_name || '—'}
@@ -985,6 +1606,8 @@ export function QueriesSupportPage() {
                       {currentDetail?.student_id ?? '—'}
                     </span>
                   </p>
+
+
 
                   <div className="border-t border-[#F1F3F7] pt-4 mb-4">
                     <h3 className="text-[13px] font-bold text-[#334155]">
@@ -1014,7 +1637,11 @@ export function QueriesSupportPage() {
                         <p className="mt-1.5 text-[13px] leading-relaxed text-[#334155] break-words">
                           {currentDetail?.description || 'No description provided.'}
                         </p>
-                        {renderAttachmentCards(currentDetail?.query_attachments, 'Attachments')}
+                        {renderAttachmentCards(
+                          currentDetail?.query_attachments,
+                          'Attachments',
+                          'No attachments available.',
+                        )}
                       </div>
                     </div>
                   </div>
@@ -1135,16 +1762,17 @@ export function QueriesSupportPage() {
                         <div className="mb-2 flex flex-wrap gap-2 pt-2 border-t border-[#F1F3F7]">
                           {attachments.map((file, fIdx) => (
                             <span
-                              key={fIdx}
+                              key={`${file.name}-${file.size}-${file.lastModified}`}
                               className="inline-flex items-center gap-1.5 rounded-[4px] bg-[#F1F5F9] px-2.5 py-1 text-[11px] font-medium text-[#334155]"
                             >
                               <FileText size={12} className="text-[#2459D6]" />
                               <span className="truncate max-w-[180px]">{file.name}</span>
-                              <span className="text-[10px] text-[#64748B]">({file.size})</span>
+                              <span className="text-[10px] text-[#64748B]">({formatFileSize(file.size)})</span>
                               <button
                                 type="button"
+                                disabled={isSubmitting}
                                 onClick={() => removeAttachment(fIdx)}
-                                className="ml-1 text-[#94A3B8] hover:text-[#EF4444]"
+                                className="ml-1 text-[#94A3B8] hover:text-[#EF4444] disabled:opacity-50"
                               >
                                 <X size={12} />
                               </button>
@@ -1186,6 +1814,7 @@ export function QueriesSupportPage() {
                             onClick={() => {
                               setReplyText('')
                               setAttachments([])
+                              setUploadedReplyFiles([])
                             }}
                             className="px-4 py-1.5 text-[12px] font-semibold text-[#64748B] hover:text-[#111827] transition"
                           >
@@ -1223,9 +1852,9 @@ export function QueriesSupportPage() {
                 <ChevronLeft size={17} strokeWidth={2.4} />
                 Back to Support History
               </button>
-              <span className="inline-flex items-center gap-2 rounded-[7px] bg-[#F1F5F9] px-3 py-2 text-[13px] font-semibold text-[#5B6677]">
+              {/* <span className="inline-flex items-center gap-2 rounded-[7px] bg-[#F1F5F9] px-3 py-2 text-[13px] font-semibold text-[#5B6677]">
                 <Clock3 size={15} /> Response within 1 working day
-              </span>
+              </span> */}
             </div>
 
             <div>
@@ -1242,13 +1871,59 @@ export function QueriesSupportPage() {
                 <span className="text-[14px] font-semibold text-[#344054]">
                   Student ID / Registration Number
                 </span>
-                <input
-                  value={newRegistrationNumber}
-                  onChange={(event) => setNewRegistrationNumber(event.target.value)}
-                  placeholder="Enter student ID or registration number"
-                  autoComplete="off"
-                  className="h-[44px] w-full rounded-[8px] border border-[#D5DEE9] bg-white px-3 text-[14px] font-semibold text-[#253044] outline-none transition placeholder:font-normal placeholder:text-[#98A2B3] focus:border-[#1769E8] focus:ring-2 focus:ring-[#1769E8]/10"
+                <Select
+                  showSearch
+                  allowClear
+                  filterOption={false}
+                  loading={isLoadingStudents}
+                  value={newRegistrationNumber || undefined}
+                  placeholder="Search student ID or registration number"
+                  onSearch={(val) => setStudentSearchText(val)}
+                  onChange={(val) => {
+                    const nextVal = val ?? ''
+                    setNewRegistrationNumber(nextVal)
+                    const matched = studentOptions.find((opt) => opt.value === nextVal)
+                    setNewStudentName(matched?.studentName ?? '')
+                    setStudentLookupError(null)
+                    setStudentLookupStatus(matched?.studentName ? 'found' : 'idle')
+                  }}
+                  options={studentOptions.map((opt) => ({
+                    value: opt.value,
+                    label: opt.label,
+                  }))}
+                  notFoundContent={isLoadingStudents ? 'Searching...' : 'No students found'}
+                  className="h-[44px] w-full"
+                  styles={{
+                    root: { height: 44 },
+                  }}
                 />
+              </label>
+
+              <label className="grid content-start gap-2">
+                <span className="text-[14px] font-semibold text-[#344054]">
+                  Student Name
+                </span>
+                <input
+                  value={newStudentName}
+                  readOnly
+                  disabled
+                  placeholder={
+                    studentLookupStatus === 'loading'
+                      ? 'Fetching student...'
+                      : 'Student name will appear automatically'
+                  }
+                  className="h-[44px] w-full cursor-not-allowed rounded-[8px] border border-[#D5DEE9] bg-[#F1F5F9] px-3 text-[14px] font-semibold text-[#475569] outline-none placeholder:font-normal placeholder:text-[#98A2B3] disabled:opacity-100"
+                />
+                {studentLookupStatus === 'not-found' && (
+                  <span className="text-xs text-rose-600">
+                    No student found for this Student ID / Registration Number.
+                  </span>
+                )}
+                {studentLookupStatus === 'error' && (
+                  <span className="text-xs text-rose-600">
+                    {studentLookupError || 'Failed to fetch student details.'}
+                  </span>
+                )}
               </label>
 
               <label className="grid gap-2">
@@ -1288,23 +1963,106 @@ export function QueriesSupportPage() {
                 )}
               </label>
 
-              <label className="grid gap-2 md:col-span-2">
+              <label className="grid gap-2">
                 <span className="text-[14px] font-semibold text-[#344054]">
                   Attach photo or file (optional)
                 </span>
                 <span className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[8px] border border-[#D5DEE9] bg-white px-3 text-[13px] text-[#667085] transition focus-within:border-[#1769E8] focus-within:ring-2 focus-within:ring-[#1769E8]/10">
                   <FileText size={17} className="shrink-0 text-[#2459D6]" />
                   <span className="min-w-0 flex-1 truncate">
-                    {newAttachment?.name || 'Choose photo or file'}
+                    {newSelectedFiles.length > 0
+                      ? `${newSelectedFiles.length} file${newSelectedFiles.length > 1 ? 's' : ''} selected`
+                      : 'Choose photo or files'}
                   </span>
+                  {isUploadingNewFiles && (
+                    <Loader2 size={15} className="animate-spin text-[#2459D6] shrink-0" />
+                  )}
                   <input
                     ref={newQueryFileInputRef}
                     type="file"
-                    accept="image/*,.pdf,.doc,.docx"
+                    multiple
+                    disabled={isUploadingNewFiles || isCreatingQuery}
+                    accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"
                     onChange={handleNewQueryFile}
                     className="sr-only"
                   />
                 </span>
+                {newUploadError && (
+                  <span className="text-xs text-rose-600">{newUploadError}</span>
+                )}
+                {newSelectedFiles.length > 0 && (
+                  <div className="space-y-1.5 pt-1">
+                    {newSelectedFiles.map((file, idx) => {
+                      const uploaded = uploadedNewFiles.find(
+                        (u) => u.originalFileName === file.name,
+                      )
+                      const previewAtt = uploaded
+                        ? toPreviewableAttachment(uploaded, idx)
+                        : null
+                      const isDownloading =
+                        previewAtt !== null &&
+                        downloadingAttachmentId === previewAtt.attachment_id
+                      return (
+                        <div
+                          key={`${file.name}-${file.size}-${file.lastModified}`}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-2"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            {renderAttachmentIcon(file.name)}
+                            <div className="min-w-0">
+                              <p className="m-0 truncate text-[12px] font-medium text-[#0F172A]">
+                                {file.name}
+                              </p>
+                              <p className="m-0 text-[10.5px] text-[#64748B]">
+                                {file.type || getFileExtension(file.name).toUpperCase() || 'FILE'} ·{' '}
+                                {formatFileSize(file.size)}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            {previewAtt && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => handlePreviewAttachment(previewAtt)}
+                                  className="inline-flex h-6 w-6 items-center justify-center rounded border border-[#E2E8F0] bg-white text-[#2459D6] hover:bg-[#EFF6FF] cursor-pointer"
+                                  title="Preview"
+                                  aria-label={`Preview ${file.name}`}
+                                >
+                                  <Eye size={13} />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isDownloading}
+                                  onClick={() => handleDownloadAttachment(previewAtt)}
+                                  className="inline-flex h-6 w-6 items-center justify-center rounded border border-[#E2E8F0] bg-white text-[#334155] hover:bg-[#F1F5F9] cursor-pointer disabled:opacity-50"
+                                  title="Download"
+                                  aria-label={`Download ${file.name}`}
+                                >
+                                  {isDownloading ? (
+                                    <Loader2 size={13} className="animate-spin" />
+                                  ) : (
+                                    <Download size={13} />
+                                  )}
+                                </button>
+                              </>
+                            )}
+                            <button
+                              type="button"
+                              disabled={isUploadingNewFiles || isCreatingQuery}
+                              onClick={() => handleRemoveNewQueryFile(idx)}
+                              className="inline-flex h-6 w-6 items-center justify-center rounded text-[#94A3B8] hover:bg-slate-200 hover:text-[#EF4444] cursor-pointer disabled:opacity-50"
+                              title="Remove file"
+                              aria-label={`Remove ${file.name}`}
+                            >
+                              <X size={13} />
+                            </button>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
               </label>
 
               <label className="grid gap-2 md:col-span-2">
@@ -1331,20 +2089,30 @@ export function QueriesSupportPage() {
               </label>
             </div>
 
-            <div className="mt-6 flex flex-col gap-4 border-t border-[#E5EAF0] pt-5 sm:flex-row sm:items-center sm:justify-between">
-              <p className="m-0 flex items-start gap-2 text-[13px] leading-relaxed text-[#718096] sm:items-center">
+            <div className="mt-6 flex flex-col gap-4 border-t border-[#E5EAF0] pt-5 sm:flex-row sm:items-center sm:justify-end">
+              {/* <p className="m-0 flex items-start gap-2 text-[13px] leading-relaxed text-[#718096] sm:items-center">
                 <Mail size={16} className="mt-0.5 shrink-0 text-[#1769E8] sm:mt-0" />
                 The administrator’s reply will be recorded here and communicated by email.
-              </p>
+              </p> */}
               <button
                 type="button"
                 disabled={
-                  !newCategoryId || !newRegistrationNumber.trim() || !newSubject.trim() || !newMessage.trim()
+                  isCreatingQuery ||
+                  isUploadingNewFiles ||
+                  !newCategoryId ||
+                  !newRegistrationNumber.trim() ||
+                  !newSubject.trim() ||
+                  !newMessage.trim()
                 }
                 onClick={handleCreateQuery}
                 className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 rounded-[8px] bg-[#1769E8] px-5 text-[14px] font-bold text-white shadow-[0_7px_15px_rgba(23,105,232,.2)] transition hover:bg-[#125BC9] disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none"
               >
-                Submit query <ArrowRight size={16} />
+                {isUploadingNewFiles
+                  ? 'Uploading files...'
+                  : isCreatingQuery
+                    ? 'Submitting...'
+                    : 'Submit query'}{' '}
+                <ArrowRight size={16} />
               </button>
             </div>
           </section>
@@ -1453,7 +2221,10 @@ export function QueriesSupportPage() {
         }
       >
         {previewAttachment && (() => {
-          const kind = getAttachmentKind(previewAttachment.original_attachment_name)
+          const kind = getAttachmentKind(
+            previewAttachment.original_attachment_name,
+            previewAttachment.attachment_file_type,
+          )
           if (kind !== 'image' && kind !== 'pdf') {
             return (
               <div className="py-10 text-center">

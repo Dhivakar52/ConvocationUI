@@ -104,6 +104,7 @@ const DashboardNavbarView = ({
   const isFacultyDashboard =
     location.pathname === "/faculty/dashboard/timetable";
   const staffPage = staffPages.find(page => location.pathname === `/staff/${page.id}`);
+  const isStaffDashboard = location.pathname.startsWith("/staff");
   const isFacultyInfo =
     location.pathname === "/faculty/dashboard" ||
     location.pathname === "/faculty/dashboard/faculty-info";

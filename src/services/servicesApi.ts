@@ -202,6 +202,38 @@ export interface SaveConvocationCommentPayload {
   attachments: SaveConvocationCommentAttachmentPayload[];
 }
 
+export interface SaveConvocationQueryAttachmentPayload {
+  upload_type_id: number;
+  original_attachment_name: string;
+  attachment_file_type: string;
+  attachment_size: number;
+  attachment_name_guid: string;
+  attachment_path: string;
+  created_by: number;
+  updated_by: number;
+}
+
+export interface SaveConvocationQueryPayload {
+  query_id: number;
+  student_id: number;
+  category_id: number;
+  subject: string;
+  description: string;
+  status_id: number;
+  is_admin_created: boolean;
+  created_by: number;
+  updated_by: number;
+  attachments: SaveConvocationQueryAttachmentPayload[];
+}
+
+export interface ConvocationUploadFileResponse {
+  originalFileName: string;
+  fileNameGUID: string;
+  fileType: string;
+  fileSize: number;
+  fileUrl: string;
+}
+
 export interface ConvocationQueryComment {
   comment_id: number;
   parent_comment_id: number | null;
@@ -656,6 +688,13 @@ export async function saveConvocationComment<T = ApiResponse>(
   return postRequest<T>("saveconvocationcomments", payload, token);
 }
 
+export async function saveConvocationQuery<T = number>(
+  payload: SaveConvocationQueryPayload,
+  token?: string,
+): Promise<T> {
+  return postRequest<T>("saveconvocationquery", payload, token);
+}
+
 export async function getConvocationLookup(
   lookupRefId: number,
   token?: string,
@@ -682,17 +721,66 @@ export async function saveStaffCertificateIssue<T = number>(
   );
 }
 
+export async function uploadConvocationFiles(
+  files: File[],
+  token?: string,
+): Promise<ConvocationUploadFileResponse[]> {
+  const formData = new FormData();
+  files.forEach((file) => {
+    formData.append("files", file);
+  });
+
+  const response = await axiosInstance.post<ConvocationUploadFileResponse[]>(
+    "upload",
+    formData,
+    token ? { headers: { Authorization: `Bearer ${token}` } } : undefined,
+  );
+  return Array.isArray(response.data) ? response.data : [];
+}
+
+export async function previewConvocationFile(
+  fileName: string,
+  token?: string,
+): Promise<Blob> {
+  const response = await axiosInstance.get<Blob>("photopreview", {
+    params: { fileName },
+    responseType: "blob",
+    ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  });
+  return response.data;
+}
+
+export async function downloadConvocationFile(
+  fileName: string,
+  token?: string,
+): Promise<Blob> {
+  const response = await axiosInstance.get<Blob>("download", {
+    params: { fileName },
+    responseType: "blob",
+    ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  });
+  return response.data;
+}
+
 const isDirectFileUrl = (value: string): boolean =>
   /^(https?:\/\/|blob:|data:)/i.test(value.trim());
 
 export async function fetchConvocationAttachmentBlob(
   attachment: ConvocationQueryAttachment,
   token?: string,
+  mode: "preview" | "download" = "download",
 ): Promise<Blob> {
+  const guid = (attachment.attachment_name_guid || "").trim();
+  if (guid) {
+    return mode === "preview"
+      ? previewConvocationFile(guid, token)
+      : downloadConvocationFile(guid, token);
+  }
+
   const rawPath = (attachment.attachment_path || "").trim();
   if (!rawPath || !isDirectFileUrl(rawPath)) {
     throw new Error(
-      "Attachment download endpoint is not configured for this file path.",
+      "Attachment download identifier is unavailable for this file.",
     );
   }
 
@@ -790,7 +878,11 @@ const servicesApi = {
   getConvocationQueryById,
   getConvocationQueryComments,
   saveConvocationComment,
+  saveConvocationQuery,
   getConvocationLookup,
+  uploadConvocationFiles,
+  previewConvocationFile,
+  downloadConvocationFile,
   fetchConvocationAttachmentBlob,
   getStudentConvocation,
   getAuthPersonLog,

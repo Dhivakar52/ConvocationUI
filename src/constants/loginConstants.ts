@@ -41,6 +41,8 @@ export const KNOWN_SCREEN_ROUTE_OVERRIDES: Record<string, string> = {
 
 export const LOOKUP_IDS = {
   QUERY_CATEGORY: 9,
+  QUERY_STATUS: 10,
 } as const;
 
 export const QUERY_CATEGORY_LOOKUP_ID = LOOKUP_IDS.QUERY_CATEGORY;
+export const QUERY_STATUS_LOOKUP_ID = LOOKUP_IDS.QUERY_STATUS;

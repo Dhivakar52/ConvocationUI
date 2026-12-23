@@ -54,6 +54,10 @@ axiosInstance.interceptors.request.use(
       }
     }
 
+    if (config.data instanceof FormData) {
+      config.headers.delete("Content-Type");
+    }
+
     return config;
   },
   (error) => Promise.reject(error),
