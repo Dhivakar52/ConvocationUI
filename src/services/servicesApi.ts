@@ -74,6 +74,104 @@ export interface ConvocationLoginResponse {
   [key: string]: unknown;
 }
 
+export interface ConvocationQueryAttachment {
+  attachment_id: number;
+  query_id: number;
+  attachment_type_id: number | null;
+  upload_type_id: number | null;
+  original_attachment_name: string | null;
+  attachment_file_type: string | null;
+  attachment_size: number | null;
+  attachment_name_guid: string | null;
+  attachment_path: string | null;
+}
+
+export interface ConvocationQueryRecord {
+  total_count: number;
+  query_id: number;
+  ticket_id: string | null;
+  convocation_id: number | null;
+  student_id: number | null;
+  student_name: string | null;
+  category_id: number | null;
+  query_category: string | null;
+  subject: string | null;
+  description: string | null;
+  status_id: number | null;
+  query_status: string | null;
+  reply_count: number;
+  query_attachments: ConvocationQueryAttachment[] | null;
+}
+
+export interface ConvocationQueryListParams {
+  searchText?: string;
+  pageNo?: number;
+  recordCount?: number;
+  queryID?: number;
+  studentID?: number;
+  categoryID?: number;
+}
+
+export interface ConvocationQueryDetailParams {
+  studentID?: number;
+  categoryID?: number;
+}
+
+export interface ConvocationLookupItem {
+  lookup_id?: number;
+  lookup_ref_id?: number;
+  lookup_detail_id?: number;
+  lookup_name?: string;
+  lookup_value?: string;
+  lookup_text?: string;
+  lookup_code?: string;
+  category_id?: number;
+  id?: number;
+  name?: string;
+  label?: string;
+  description?: string;
+  [key: string]: unknown;
+}
+
+export interface SaveConvocationCommentAttachmentPayload {
+  query_id: number;
+  original_attachment_name: string;
+  attachment_file_type: string;
+  attachment_size: number;
+  attachment_name_guid: string;
+  attachment_path: string;
+  created_by: number;
+  updated_by: number;
+}
+
+export interface SaveConvocationCommentPayload {
+  comment_id: number;
+  parent_comment_id: number;
+  query_id: number;
+  commented_by: number;
+  comments_text: string;
+  created_by: number;
+  updated_by: number;
+  attachments: SaveConvocationCommentAttachmentPayload[];
+}
+
+export interface ConvocationQueryComment {
+  comment_id: number;
+  parent_comment_id: number | null;
+  query_id: number;
+  commented_by: number;
+  commented_by_name: string | null;
+  comments_text: string | null;
+  created_by: number;
+  commented_at: string | null;
+  comment_attachments: ConvocationQueryAttachment[] | null;
+}
+
+export interface ConvocationQueryCommentsParams {
+  queryid: number | string;
+  commentid?: number | string;
+}
+
 export type QueryParamValue = string | number | boolean | null | undefined;
 export type QueryParams = Record<string, QueryParamValue>;
 
@@ -375,6 +473,94 @@ export async function getConvocationStudents<T = ApiResponse>(
   );
 }
 
+export async function getConvocationQueries(
+  params?: ConvocationQueryListParams,
+  token?: string,
+): Promise<ConvocationQueryRecord[]> {
+  const query: QueryParams = {
+    searchText: params?.searchText ?? "",
+    pageNo: params?.pageNo ?? 1,
+    recordCount: params?.recordCount ?? 10,
+  };
+  if (params?.queryID !== undefined) query.queryID = params.queryID;
+  if (params?.studentID !== undefined) query.studentID = params.studentID;
+  if (params?.categoryID !== undefined) query.categoryID = params.categoryID;
+
+  return getRequest<ConvocationQueryRecord[]>("convocationquery", query, token);
+}
+
+export async function getConvocationQueryById(
+  queryID: number | string,
+  params?: ConvocationQueryDetailParams,
+  token?: string,
+): Promise<ConvocationQueryRecord[]> {
+  const query: QueryParams = {};
+  if (params?.studentID !== undefined) query.studentID = params.studentID;
+  if (params?.categoryID !== undefined) query.categoryID = params.categoryID;
+
+  return getRequest<ConvocationQueryRecord[]>(
+    `convocationquerybyid/${queryID}`,
+    Object.keys(query).length > 0 ? query : undefined,
+    token,
+  );
+}
+
+export async function getConvocationQueryComments(
+  params: ConvocationQueryCommentsParams,
+  token?: string,
+): Promise<ConvocationQueryComment[]> {
+  const query: QueryParams = {
+    queryid: String(params.queryid),
+  };
+  if (params.commentid !== undefined && params.commentid !== "") {
+    query.commentid = String(params.commentid);
+  }
+  return getRequest<ConvocationQueryComment[]>(
+    "convocationquerycomments",
+    query,
+    token,
+  );
+}
+
+export async function saveConvocationComment<T = ApiResponse>(
+  payload: SaveConvocationCommentPayload,
+  token?: string,
+): Promise<T> {
+  return postRequest<T>("saveconvocationcomments", payload, token);
+}
+
+export async function getConvocationLookup(
+  lookupRefId: number,
+  token?: string,
+): Promise<ConvocationLookupItem[]> {
+  return getRequest<ConvocationLookupItem[]>(
+    "convocationlookup",
+    { lookupRefId },
+    token,
+  );
+}
+
+const isDirectFileUrl = (value: string): boolean =>
+  /^(https?:\/\/|blob:|data:)/i.test(value.trim());
+
+export async function fetchConvocationAttachmentBlob(
+  attachment: ConvocationQueryAttachment,
+  token?: string,
+): Promise<Blob> {
+  const rawPath = (attachment.attachment_path || "").trim();
+  if (!rawPath || !isDirectFileUrl(rawPath)) {
+    throw new Error(
+      "Attachment download endpoint is not configured for this file path.",
+    );
+  }
+
+  const response = await axiosInstance.get<Blob>(rawPath, {
+    responseType: "blob",
+    ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  });
+  return response.data;
+}
+
 export async function getStudentConvocation<T = ApiResponse>(
   userId: string | number = 15,
   token?: string,
@@ -451,6 +637,12 @@ const servicesApi = {
   getCampuses,
   getConvocationDashboard,
   getConvocationStudents,
+  getConvocationQueries,
+  getConvocationQueryById,
+  getConvocationQueryComments,
+  saveConvocationComment,
+  getConvocationLookup,
+  fetchConvocationAttachmentBlob,
   getStudentConvocation,
   getAuthPersonLog,
   updateEnrollmentStatus,

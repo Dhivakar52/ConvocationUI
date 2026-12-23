@@ -1,12 +1,18 @@
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useSelector } from 'react-redux'
+import { Modal } from 'antd'
 import {
   ArrowRight,
   ChevronLeft,
   Clock3,
+  Download,
+  Eye,
+  FileSpreadsheet,
   FileText,
   Headphones,
+  Image as ImageIcon,
+  Loader2,
   Mail,
   Paperclip,
   Plus,
@@ -16,48 +22,194 @@ import {
   CheckCircle2,
 } from 'lucide-react'
 import type { RootState } from '../../../redux/store'
-import type { Student, SupportTicket, TicketAttachment, TicketStatus } from '../../types'
-import { students as mockStudents } from '../../data/mockData'
+import type { TicketAttachment } from '../../types'
 import {
-  loadSupportTickets,
-  addReplyToTicket,
-  createSupportTicket,
-  updateTicketStatus,
-} from '../../data/supportTicketsData'
+  fetchConvocationAttachmentBlob,
+  getConvocationLookup,
+  getConvocationQueries,
+  getConvocationQueryById,
+  getConvocationQueryComments,
+  saveConvocationComment,
+  type ConvocationLookupItem,
+  type ConvocationQueryAttachment,
+  type ConvocationQueryComment,
+  type ConvocationQueryRecord,
+  type SaveConvocationCommentAttachmentPayload,
+} from '../../../services/servicesApi'
+import { LOOKUP_IDS } from '../../../constants/loginConstants'
 import { StandardModuleTable, type ModuleFilterField } from '../../../common/StandardModuleTable'
 import type { ColumnDef } from '../../../common/Datatable'
 import { ActionMenu } from '../../../common/ActionMenu'
 import { exportToCSV } from '../../utils'
 
-const QUERY_CATEGORIES = ['Registration', 'Payment', 'ID Verification', 'Guest Pass', 'Seating', 'Convocation Pass', 'Other']
+interface QueryCategoryOption {
+  id: string
+  label: string
+}
+
+const normalizeLookupOption = (item: ConvocationLookupItem): QueryCategoryOption | null => {
+  const rawId =
+    item.lookup_id ??
+    item.lookup_detail_id ??
+    item.category_id ??
+    item.id ??
+    item.lookup_code
+  const rawLabel =
+    item.lookup_name ??
+    item.lookup_value ??
+    item.lookup_text ??
+    item.name ??
+    item.label ??
+    item.description
+
+  const id = rawId != null ? String(rawId).trim() : ''
+  const label = typeof rawLabel === 'string' ? rawLabel.trim() : ''
+  if (!id || !label) return null
+  return { id, label }
+}
+
+const extractCommentRows = (response: unknown): ConvocationQueryComment[] => {
+  if (Array.isArray(response)) return response as ConvocationQueryComment[]
+  if (response && typeof response === 'object') {
+    const body = response as Record<string, unknown>
+    for (const key of ['data', 'result', 'records', 'comments']) {
+      if (Array.isArray(body[key])) return body[key] as ConvocationQueryComment[]
+    }
+  }
+  return []
+}
+
+const parseCommentTimestamp = (value?: string | null): number => {
+  if (!value) return 0
+  const trimmed = value.trim()
+  const match = /^(\d{2})-(\d{2})-(\d{4})\s+(\d{2}):(\d{2}):(\d{2})$/.exec(trimmed)
+  if (match) {
+    const [, dd, mm, yyyy, hh, min, ss] = match
+    return new Date(
+      Number(yyyy),
+      Number(mm) - 1,
+      Number(dd),
+      Number(hh),
+      Number(min),
+      Number(ss),
+    ).getTime()
+  }
+  const parsed = Date.parse(trimmed)
+  return Number.isNaN(parsed) ? 0 : parsed
+}
+
+const extractLookupRows = (response: unknown): ConvocationLookupItem[] => {
+  if (Array.isArray(response)) return response as ConvocationLookupItem[]
+  if (response && typeof response === 'object') {
+    const body = response as Record<string, unknown>
+    for (const key of ['data', 'result', 'records', 'items']) {
+      if (Array.isArray(body[key])) return body[key] as ConvocationLookupItem[]
+    }
+  }
+  return []
+}
+
+const formatFileSize = (bytes: number | null | undefined): string => {
+  if (!bytes || !Number.isFinite(bytes) || bytes <= 0) return ''
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+  return `${(bytes / 1024).toFixed(1)} KB`
+}
+
+const getFileExtension = (fileName?: string | null): string => {
+  const safeName = (fileName ?? '').trim()
+  const parts = safeName.split('.')
+  if (parts.length < 2) return ''
+  return parts[parts.length - 1].toLowerCase()
+}
+
+type AttachmentKind = 'image' | 'pdf' | 'spreadsheet' | 'document' | 'other'
+
+const getAttachmentKind = (fileName?: string | null): AttachmentKind => {
+  const ext = getFileExtension(fileName)
+  if (['png', 'jpg', 'jpeg', 'gif', 'webp'].includes(ext)) return 'image'
+  if (ext === 'pdf') return 'pdf'
+  if (['xls', 'xlsx', 'csv'].includes(ext)) return 'spreadsheet'
+  if (['doc', 'docx', 'ppt', 'pptx'].includes(ext)) return 'document'
+  return 'other'
+}
+
+const renderAttachmentIcon = (fileName?: string | null) => {
+  const kind = getAttachmentKind(fileName)
+  if (kind === 'image') return <ImageIcon size={16} className="text-[#0284C7] shrink-0" />
+  if (kind === 'spreadsheet') return <FileSpreadsheet size={16} className="text-[#16A34A] shrink-0" />
+  if (kind === 'pdf') return <FileText size={16} className="text-[#DC2626] shrink-0" />
+  if (kind === 'document') return <FileText size={16} className="text-[#2459D6] shrink-0" />
+  return <Paperclip size={16} className="text-[#64748B] shrink-0" />
+}
+
+const getAttachmentDisplayName = (att: ConvocationQueryAttachment): string =>
+  (att.original_attachment_name ?? '').trim() ||
+  (att.attachment_name_guid ?? '').trim() ||
+  `attachment-${att.attachment_id}`
+
+const extractQueryRows = (response: unknown): ConvocationQueryRecord[] => {
+  if (Array.isArray(response)) return response as ConvocationQueryRecord[]
+  if (response && typeof response === 'object') {
+    const body = response as Record<string, unknown>
+    for (const key of ['data', 'result', 'records']) {
+      if (Array.isArray(body[key])) return body[key] as ConvocationQueryRecord[]
+    }
+  }
+  return []
+}
 
 export function QueriesSupportPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const ticketIdFromUrl = searchParams.get('ticket') || searchParams.get('ticketId')
 
-  const [tickets, setTickets] = useState<SupportTicket[]>(() => loadSupportTickets())
-  const [selectedTicketId, setSelectedTicketId] = useState<string | null>(ticketIdFromUrl)
+  const { token, userDetails, userid, first_name, last_name, username } = useSelector(
+    (state: RootState) => state.authSlice,
+  )
+  const authenticatedUserId = userDetails?.userId ?? userid ?? 0
 
-  // Reply form state
+  const [queries, setQueries] = useState<ConvocationQueryRecord[]>([])
+  const [totalCount, setTotalCount] = useState<number>(0)
+  const [currentPage, setCurrentPage] = useState<number>(1)
+  const [pageSize, setPageSize] = useState<number>(10)
+  const [searchText, setSearchText] = useState<string>('')
+  const [isLoadingList, setIsLoadingList] = useState<boolean>(false)
+  const [listError, setListError] = useState<string | null>(null)
+  const [reloadTick, setReloadTick] = useState<number>(0)
+
+  const [selectedQueryId, setSelectedQueryId] = useState<string | null>(ticketIdFromUrl)
+  const [selectedQueryDetail, setSelectedQueryDetail] = useState<ConvocationQueryRecord | null>(null)
+  const [detailError, setDetailError] = useState<string | null>(null)
+
+  const [queryComments, setQueryComments] = useState<ConvocationQueryComment[]>([])
+  const [commentsError, setCommentsError] = useState<string | null>(null)
+  const [replyingToComment, setReplyingToComment] = useState<ConvocationQueryComment | null>(null)
   const [replyText, setReplyText] = useState('')
   const [attachments, setAttachments] = useState<TicketAttachment[]>([])
   const [replyChannel, setReplyChannel] = useState<'Email' | 'Portal'>('Email')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
+  const [previewAttachment, setPreviewAttachment] = useState<ConvocationQueryAttachment | null>(null)
+  const [previewObjectUrl, setPreviewObjectUrl] = useState<string | null>(null)
+  const [isLoadingPreview, setIsLoadingPreview] = useState(false)
+  const [previewError, setPreviewError] = useState<string | null>(null)
+  const [downloadingAttachmentId, setDownloadingAttachmentId] = useState<number | null>(null)
+
   const [showQueryForm, setShowQueryForm] = useState(false)
-  const [newCategory, setNewCategory] = useState(QUERY_CATEGORIES[0])
+  const [categoryOptions, setCategoryOptions] = useState<QueryCategoryOption[]>([])
+  const [isLoadingCategories, setIsLoadingCategories] = useState(false)
+  const [categoriesError, setCategoriesError] = useState<string | null>(null)
+  const [newCategoryId, setNewCategoryId] = useState('')
   const [newRegistrationNumber, setNewRegistrationNumber] = useState('')
-  const [matchedStudent, setMatchedStudent] = useState<Student | null>(null)
-  const [studentLookupState, setStudentLookupState] = useState<'idle' | 'loading' | 'found' | 'not-found'>('idle')
   const [newSubject, setNewSubject] = useState('')
   const [newMessage, setNewMessage] = useState('')
   const [newAttachment, setNewAttachment] = useState<TicketAttachment | null>(null)
 
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const newQueryFileInputRef = useRef<HTMLInputElement | null>(null)
+  const conversationScrollRef = useRef<HTMLDivElement | null>(null)
+  const categoriesFetchedRef = useRef(false)
+  const lastFetchedDetailIdRef = useRef<string | null>(null)
 
-  // Get admin initials from auth state
-  const { first_name, last_name, username } = useSelector((state: RootState) => state.authSlice)
   const adminInitials = useMemo(() => {
     if (first_name && last_name) {
       return `${first_name[0]}${last_name[0]}`.toUpperCase()
@@ -65,51 +217,177 @@ export function QueriesSupportPage() {
     if (username) {
       return username.slice(0, 2).toUpperCase()
     }
-    return 'AM' // Match image 3 exact avatar initials
+    return 'AM'
   }, [first_name, last_name, username])
 
-  // Sync URL param with selected ticket
   useEffect(() => {
-    if (ticketIdFromUrl && ticketIdFromUrl !== selectedTicketId) {
-      setSelectedTicketId(ticketIdFromUrl)
-    } else if (!ticketIdFromUrl && selectedTicketId) {
-      setSelectedTicketId(null)
+    if (ticketIdFromUrl && ticketIdFromUrl !== selectedQueryId) {
+      setSelectedQueryId(ticketIdFromUrl)
+    } else if (!ticketIdFromUrl && selectedQueryId) {
+      setSelectedQueryId(null)
     }
-  }, [ticketIdFromUrl])
+  }, [ticketIdFromUrl, selectedQueryId])
 
   useEffect(() => {
-    const registrationNumber = newRegistrationNumber.trim().toUpperCase()
-    if (!showQueryForm || !registrationNumber) {
-      setMatchedStudent(null)
-      setStudentLookupState('idle')
+    let active = true
+    const fetchQueries = async () => {
+      setIsLoadingList(true)
+      setListError(null)
+      try {
+        const response = await getConvocationQueries(
+          {
+            searchText: searchText.trim(),
+            pageNo: currentPage,
+            recordCount: pageSize,
+          },
+          token || undefined,
+        )
+        if (!active) return
+        const rows = extractQueryRows(response)
+        setQueries(rows)
+        setTotalCount(
+          rows.length > 0 && Number.isFinite(Number(rows[0].total_count))
+            ? Number(rows[0].total_count)
+            : rows.length,
+        )
+      } catch (err) {
+        if (!active) return
+        setQueries([])
+        setTotalCount(0)
+        setListError(
+          err instanceof Error ? err.message : 'Failed to load queries from the server.',
+        )
+      } finally {
+        if (active) setIsLoadingList(false)
+      }
+    }
+
+    fetchQueries()
+    return () => {
+      active = false
+    }
+  }, [searchText, currentPage, pageSize, token, reloadTick])
+
+  const fetchQueryCategories = useCallback(async (force = false) => {
+    if (!force && categoriesFetchedRef.current) return
+    categoriesFetchedRef.current = true
+    setIsLoadingCategories(true)
+    setCategoriesError(null)
+    try {
+      const response = await getConvocationLookup(
+        LOOKUP_IDS.QUERY_CATEGORY,
+        token || undefined,
+      )
+      const options = extractLookupRows(response)
+        .map(normalizeLookupOption)
+        .filter((item): item is QueryCategoryOption => item !== null)
+      setCategoryOptions(options)
+      setNewCategoryId((prev) =>
+        prev && options.some((opt) => opt.id === prev) ? prev : '',
+      )
+    } catch (err) {
+      categoriesFetchedRef.current = false
+      setCategoryOptions([])
+      setCategoriesError(
+        err instanceof Error ? err.message : 'Failed to load query categories.',
+      )
+    } finally {
+      setIsLoadingCategories(false)
+    }
+  }, [token])
+
+  useEffect(() => {
+    if (showQueryForm) {
+      fetchQueryCategories()
+    }
+  }, [showQueryForm, fetchQueryCategories])
+
+  const fetchCommentsForQuery = useCallback(async (queryId: string | number) => {
+    setCommentsError(null)
+    try {
+      const response = await getConvocationQueryComments(
+        { queryid: queryId },
+        token || undefined,
+      )
+      setQueryComments(extractCommentRows(response))
+    } catch (err) {
+      setCommentsError(
+        err instanceof Error ? err.message : 'Failed to load comments.',
+      )
+    }
+  }, [token])
+
+  useEffect(() => {
+    if (!selectedQueryId) {
+      lastFetchedDetailIdRef.current = null
+      setSelectedQueryDetail(null)
+      setDetailError(null)
+      setQueryComments([])
+      setCommentsError(null)
+      setReplyingToComment(null)
       return
     }
 
-    const matchStudent = (student: Student) => {
-      const studentReg = (student.registrationNumber || student.id || '').trim().toUpperCase()
-      const studentId = (student.id || '').trim().toUpperCase()
-      if (!studentReg && !studentId) return false
-      if (studentReg === registrationNumber || studentId === registrationNumber) return true
-      // Support EA/RA prefix interchangeability (e.g. EA22110030101610 <-> RA22110030101610)
-      const coreReg = studentReg.replace(/^(EA|RA)/, '')
-      const coreQuery = registrationNumber.replace(/^(EA|RA)/, '')
-      return Boolean(coreReg && coreQuery && coreReg === coreQuery)
-    }
-
-    // Check mock/prototype students immediately
-    const immediateMatch = mockStudents.find(matchStudent)
-    if (immediateMatch) {
-      setMatchedStudent(immediateMatch)
-      setStudentLookupState('found')
+    if (lastFetchedDetailIdRef.current === selectedQueryId) {
       return
     }
+    lastFetchedDetailIdRef.current = selectedQueryId
 
-    setMatchedStudent(null)
-    setStudentLookupState('not-found')
-  }, [newRegistrationNumber, showQueryForm])
+    let active = true
+    const fetchDetailAndComments = async () => {
+      setDetailError(null)
+      setCommentsError(null)
+      try {
+        const [detailRes, commentsRes] = await Promise.all([
+          getConvocationQueryById(selectedQueryId, undefined, token || undefined),
+          getConvocationQueryComments({ queryid: selectedQueryId }, token || undefined).catch(() => null),
+        ])
+        if (!active) return
+        const rows = extractQueryRows(detailRes)
+        if (rows.length === 0) {
+          setSelectedQueryDetail((prev) =>
+            prev && String(prev.query_id) === String(selectedQueryId) ? prev : null,
+          )
+          setDetailError('Query details not found.')
+        } else {
+          setSelectedQueryDetail(rows[0])
+        }
+        if (commentsRes !== null) {
+          setQueryComments(extractCommentRows(commentsRes))
+        }
+      } catch (err) {
+        if (!active) return
+        setDetailError(
+          err instanceof Error ? err.message : 'Failed to load query details.',
+        )
+      }
+    }
 
-  const selectTicket = useCallback((id: string | null) => {
-    setSelectedTicketId(id)
+    fetchDetailAndComments()
+    return () => {
+      active = false
+    }
+  }, [selectedQueryId, token])
+
+  const selectQuery = useCallback((id: string | null) => {
+    if (id) {
+      const cachedRow = queries.find((item) => String(item.query_id) === String(id)) ?? null
+      setSelectedQueryDetail(cachedRow)
+      setDetailError(null)
+      setQueryComments([])
+      setCommentsError(null)
+      setReplyingToComment(null)
+      lastFetchedDetailIdRef.current = null
+    } else {
+      setSelectedQueryDetail(null)
+      setDetailError(null)
+      setQueryComments([])
+      setCommentsError(null)
+      setReplyingToComment(null)
+      lastFetchedDetailIdRef.current = null
+    }
+
+    setSelectedQueryId(id)
     const nextParams = new URLSearchParams(searchParams)
     if (id) {
       nextParams.set('ticket', id)
@@ -118,66 +396,115 @@ export function QueriesSupportPage() {
       nextParams.delete('ticketId')
     }
     setSearchParams(nextParams)
-    // Clear reply draft when changing tickets
     setReplyText('')
     setAttachments([])
     setNotification(null)
-  }, [searchParams, setSearchParams])
-
-  const currentTicket = useMemo(() => {
-    if (!selectedTicketId) return null
-    return tickets.find((t) => t.id === selectedTicketId) || null
-  }, [tickets, selectedTicketId])
-
-  // Filtered tickets for the table
-  const filteredTickets = useMemo(() => {
-    return tickets.filter(
-      (t) =>
-        t.id !== 'RA2211003010271' &&
-        t.student?.regNo !== 'RA2211003010271'
-    )
-  }, [tickets])
+  }, [queries, searchParams, setSearchParams])
 
   const handleExportCSV = useCallback(() => {
     const headers = [
       'S.No.',
-      'Ticket ID',
-      'Subject',
-      'Category',
+      'Query ID',
       'Student Name',
-      'Reg No',
-      'Raised',
+      'Student ID',
+      'Category',
+      'Subject',
       'Status',
       'Replies',
     ]
 
-    const rows = filteredTickets.map((ticket, index) => [
-      index + 1,
-      ticket.id,
-      ticket.subject,
-      ticket.category,
-      ticket.student?.name || '—',
-      ticket.student?.regNo || '—',
-      ticket.raised,
-      ticket.status,
-      ticket.replies,
+    const rows = queries.map((item, index) => [
+      (currentPage - 1) * pageSize + index + 1,
+      item.query_id,
+      item.student_name || '—',
+      item.student_id ?? '—',
+      item.query_category || '—',
+      item.subject || '—',
+      item.query_status || '—',
+      item.reply_count ?? 0,
     ])
 
     exportToCSV(`srm_convocation_queries_${Date.now()}`, headers, rows)
-  }, [filteredTickets])
+  }, [queries, currentPage, pageSize])
 
-  // File attach handler
+  const closePreviewModal = useCallback(() => {
+    if (previewObjectUrl) {
+      URL.revokeObjectURL(previewObjectUrl)
+    }
+    setPreviewObjectUrl(null)
+    setPreviewError(null)
+    setIsLoadingPreview(false)
+    setPreviewAttachment(null)
+  }, [previewObjectUrl])
+
+  useEffect(() => {
+    return () => {
+      if (previewObjectUrl) {
+        URL.revokeObjectURL(previewObjectUrl)
+      }
+    }
+  }, [previewObjectUrl])
+
+  const handlePreviewAttachment = useCallback(async (att: ConvocationQueryAttachment) => {
+    if (previewObjectUrl) {
+      URL.revokeObjectURL(previewObjectUrl)
+      setPreviewObjectUrl(null)
+    }
+    setPreviewAttachment(att)
+    setPreviewError(null)
+
+    const kind = getAttachmentKind(att.original_attachment_name)
+    if (kind !== 'image' && kind !== 'pdf') {
+      setIsLoadingPreview(false)
+      return
+    }
+
+    setIsLoadingPreview(true)
+    try {
+      const blob = await fetchConvocationAttachmentBlob(att, token || undefined)
+      setPreviewObjectUrl(URL.createObjectURL(blob))
+    } catch (err) {
+      setPreviewError(
+        err instanceof Error ? err.message : 'Unable to preview this attachment.',
+      )
+    } finally {
+      setIsLoadingPreview(false)
+    }
+  }, [previewObjectUrl, token])
+
+  const handleDownloadAttachment = useCallback(async (att: ConvocationQueryAttachment) => {
+    setDownloadingAttachmentId(att.attachment_id)
+    try {
+      const blob = await fetchConvocationAttachmentBlob(att, token || undefined)
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = att.original_attachment_name || `attachment-${att.attachment_id}`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(url)
+    } catch (err) {
+      setNotification({
+        type: 'error',
+        message:
+          err instanceof Error
+            ? err.message
+            : 'Failed to download attachment.',
+      })
+      setTimeout(() => setNotification(null), 5000)
+    } finally {
+      setDownloadingAttachmentId(null)
+    }
+  }, [token])
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files || e.target.files.length === 0) return
-    const newFiles: TicketAttachment[] = Array.from(e.target.files).map((file) => {
-      const sizeKB = (file.size / 1024).toFixed(1)
-      const sizeStr = file.size > 1024 * 1024 ? `${(file.size / (1024 * 1024)).toFixed(1)} MB` : `${sizeKB} KB`
-      return {
-        name: file.name,
-        size: sizeStr,
-        type: file.type,
-      }
-    })
+    const newFiles: TicketAttachment[] = Array.from(e.target.files).map((file) => ({
+      name: file.name,
+      size: formatFileSize(file.size),
+      type: file.type,
+    }))
     setAttachments((prev) => [...prev, ...newFiles])
     if (fileInputRef.current) {
       fileInputRef.current.value = ''
@@ -189,10 +516,8 @@ export function QueriesSupportPage() {
   }
 
   const resetNewQueryForm = () => {
-    setNewCategory(QUERY_CATEGORIES[0])
+    setNewCategoryId('')
     setNewRegistrationNumber('')
-    setMatchedStudent(null)
-    setStudentLookupState('idle')
     setNewSubject('')
     setNewMessage('')
     setNewAttachment(null)
@@ -207,165 +532,209 @@ export function QueriesSupportPage() {
     }
     setNewAttachment({
       name: file.name,
-      size: file.size > 1024 * 1024
-        ? `${(file.size / (1024 * 1024)).toFixed(1)} MB`
-        : `${(file.size / 1024).toFixed(1)} KB`,
+      size: formatFileSize(file.size),
       type: file.type,
     })
   }
 
   const handleCreateQuery = () => {
-    if (!matchedStudent || !newSubject.trim() || !newMessage.trim()) return
-    setIsSubmitting(true)
-    try {
-      const updatedTickets = createSupportTicket({
-        category: newCategory,
-        subject: newSubject,
-        message: newMessage,
-        attachment: newAttachment || undefined,
-        senderRole: 'Administrator',
-        senderName: [first_name, last_name].filter(Boolean).join(' ') || 'Administrator',
-        student: {
-          name: matchedStudent.name,
-          email: matchedStudent.personalEmail || matchedStudent.officialEmail || matchedStudent.email,
-          regNo: matchedStudent.registrationNumber || matchedStudent.id,
-          phone: matchedStudent.mobileNumber,
-        },
-      })
-      setTickets(updatedTickets)
-      resetNewQueryForm()
-      setShowQueryForm(false)
-      setNotification({
-        type: 'success',
-        message: `Query sent successfully to ${matchedStudent.name}.`,
-      })
-      setTimeout(() => setNotification(null), 5000)
-    } catch (error) {
-      console.error(error)
-      setNotification({ type: 'error', message: 'Failed to submit the query. Please try again.' })
-    } finally {
-      setIsSubmitting(false)
-    }
+    if (!newCategoryId || !newRegistrationNumber.trim() || !newSubject.trim() || !newMessage.trim()) return
+    setNotification({
+      type: 'error',
+      message: 'Query creation API is not connected yet.',
+    })
+    setTimeout(() => setNotification(null), 4000)
   }
 
-  // Handle Send Reply
-  const handleSendReply = () => {
-    if (!currentTicket) return
-    if (!replyText.trim() && attachments.length === 0) return
+  const handleSendReply = async () => {
+    if (isSubmitting) return
 
-    setIsSubmitting(true)
-    try {
-      const updatedList = addReplyToTicket(currentTicket.id, {
-        message: replyText.trim(),
-        senderName: 'Administrator',
-        channel: replyChannel,
-        attachments: attachments.length > 0 ? attachments : undefined,
-      })
-      setTickets(updatedList)
-      setReplyText('')
-      setAttachments([])
-      setNotification({
-        type: 'success',
-        message: `Reply posted successfully and responses sent to ${currentTicket.student.email}`,
-      })
-      // Clear alert after 5s
-      setTimeout(() => {
-        setNotification(null)
-      }, 5000)
-    } catch (err) {
-      console.error(err)
+    const activeQueryId = Number(currentDetail?.query_id ?? 0)
+    const commentText = replyText.trim()
+
+    if (!activeQueryId) {
       setNotification({
         type: 'error',
-        message: 'Failed to post reply. Please try again.',
+        message: 'Query ID is unavailable. Please reopen the query.',
       })
+      setTimeout(() => setNotification(null), 4000)
+      return
+    }
+
+    if (!authenticatedUserId) {
+      setNotification({
+        type: 'error',
+        message: 'Authenticated user information is unavailable. Please log in again.',
+      })
+      setTimeout(() => setNotification(null), 4000)
+      return
+    }
+
+    if (!commentText) {
+      setNotification({
+        type: 'error',
+        message: 'Please enter a comment before submitting.',
+      })
+      setTimeout(() => setNotification(null), 4000)
+      return
+    }
+
+    if (attachments.length > 0) {
+      setNotification({
+        type: 'error',
+        message: 'Attachment upload API is not configured yet. Please remove attached files to submit the comment.',
+      })
+      setTimeout(() => setNotification(null), 5000)
+      return
+    }
+
+    const attachmentPayloads: SaveConvocationCommentAttachmentPayload[] = []
+
+    setIsSubmitting(true)
+    try {
+      await saveConvocationComment(
+        {
+          comment_id: 0,
+          parent_comment_id: replyingToComment?.comment_id ?? 0,
+          query_id: activeQueryId,
+          commented_by: authenticatedUserId,
+          comments_text: commentText,
+          created_by: authenticatedUserId,
+          updated_by: authenticatedUserId,
+          attachments: attachmentPayloads,
+        },
+        token || undefined,
+      )
+
+      const [commentsRes, refreshedDetailRes] = await Promise.all([
+        getConvocationQueryComments({ queryid: activeQueryId }, token || undefined),
+        getConvocationQueryById(activeQueryId, undefined, token || undefined).catch(() => null),
+      ])
+
+      setQueryComments(extractCommentRows(commentsRes))
+
+      if (refreshedDetailRes) {
+        const refreshedRows = extractQueryRows(refreshedDetailRes)
+        if (refreshedRows.length > 0) {
+          setSelectedQueryDetail(refreshedRows[0])
+          setQueries((prev) =>
+            prev.map((row) =>
+              row.query_id === refreshedRows[0].query_id ? refreshedRows[0] : row,
+            ),
+          )
+        }
+      }
+
+      setReplyText('')
+      setAttachments([])
+      setReplyingToComment(null)
+      setNotification({
+        type: 'success',
+        message: 'Reply posted successfully.',
+      })
+      setTimeout(() => setNotification(null), 4000)
+    } catch (err) {
+      setNotification({
+        type: 'error',
+        message:
+          err instanceof Error ? err.message : 'Failed to post reply. Please try again.',
+      })
+      setTimeout(() => setNotification(null), 5000)
     } finally {
       setIsSubmitting(false)
     }
   }
 
-  // Status toggle/change
-  const handleStatusChange = (newStatus: TicketStatus) => {
-    if (!currentTicket) return
-    const updated = updateTicketStatus(currentTicket.id, newStatus)
-    setTickets(updated)
-    setNotification({
-      type: 'success',
-      message: `Ticket status updated to ${newStatus}`,
-    })
-    setTimeout(() => setNotification(null), 3000)
-  }
-
-  // Status Badge Component
-  const renderStatusBadge = useCallback((status: TicketStatus) => {
-    switch (status) {
-      case 'Responded':
+  const renderStatusBadge = useCallback((status: string | null | undefined) => {
+    const value = (status || '').trim()
+    switch (value.toLowerCase()) {
+      case 'responded':
         return (
           <span className="inline-flex items-center px-3 py-0.5 rounded-[4px] text-[11px] font-semibold bg-[#E0F2FE] text-[#0284C7]">
-            Responded
+            {value}
           </span>
         )
-      case 'Resolved':
+      case 'resolved':
         return (
           <span className="inline-flex items-center px-3 py-0.5 rounded-[4px] text-[11px] font-semibold bg-[#DCFCE7] text-[#16A34A]">
-            Resolved
+            {value}
           </span>
         )
-      case 'Pending':
+      case 'pending':
         return (
           <span className="inline-flex items-center px-3 py-0.5 rounded-[4px] text-[11px] font-semibold bg-[#FEF3C7] text-[#D97706]">
-            Pending
+            {value}
           </span>
         )
-      case 'Open':
       default:
         return (
           <span className="inline-flex items-center px-3 py-0.5 rounded-[4px] text-[11px] font-semibold bg-[#FEF3C7] text-[#B45309]">
-            Open
+            {value || 'Open'}
           </span>
         )
     }
   }, [])
 
-  const queryFilterFields = useMemo<ModuleFilterField[]>(() => [
-    {
-      label: 'Category',
-      key: 'category',
-      type: 'select',
-      options: QUERY_CATEGORIES,
-    },
-    {
-      label: 'Status',
-      key: 'status',
-      type: 'select',
-      options: Array.from(new Set(filteredTickets.map((t) => t.status))),
-    },
-  ], [filteredTickets])
+  const queryFilterFields = useMemo<ModuleFilterField[]>(() => {
+    const categories = Array.from(
+      new Set(queries.map((q) => q.query_category).filter(Boolean) as string[]),
+    )
+    const statuses = Array.from(
+      new Set(queries.map((q) => q.query_status).filter(Boolean) as string[]),
+    )
+    return [
+      ...(categories.length > 0
+        ? [{ label: 'Category', key: 'query_category', type: 'select' as const, options: categories }]
+        : []),
+      ...(statuses.length > 0
+        ? [{ label: 'Status', key: 'query_status', type: 'select' as const, options: statuses }]
+        : []),
+    ]
+  }, [queries])
 
-  const queryColumns = useMemo<ColumnDef<SupportTicket>[]>(() => [
+  const queryColumns = useMemo<ColumnDef<ConvocationQueryRecord>[]>(() => [
     {
       id: 'sno',
       header: 'S.No.',
       enableSorting: false,
       enableHiding: false,
       width: 68,
-      render: (_val, _ticket, index) => <span className="table-sno">{index + 1}</span>,
+      render: (_val, _record, index) => <span className="table-sno">{index + 1}</span>,
     },
     {
-      id: 'id',
-      accessorKey: 'id',
-      header: 'Ticket ID',
+      id: 'query_id',
+      accessorKey: 'query_id',
+      header: 'Query ID',
       enableHiding: false,
-      render: (_val, ticket) => (
+      render: (_val, record) => (
         <button
           type="button"
           onClick={(e) => {
             e.stopPropagation()
-            selectTicket(ticket.id)
+            selectQuery(String(record.query_id))
           }}
-          className="font-semibold text-[#2459D6] text-[13px] hover:underline cursor-pointer whitespace-nowrap"
+          className="font-semibold text-[#2459D6] text-[13px] hover:underline cursor-pointer whitespace-nowrap bg-transparent border-0 p-0"
         >
-          {ticket.id}
+          {record.query_id}
         </button>
+      ),
+    },
+    {
+      id: 'student_name',
+      accessorKey: 'student_name',
+      header: 'Student Name',
+      render: (_val, record) => (
+        <strong className="table-student-name">{record.student_name || '—'}</strong>
+      ),
+    },
+    {
+      id: 'student_id',
+      accessorKey: 'student_id',
+      header: 'Student ID',
+      render: (_val, record) => (
+        <span className="whitespace-nowrap text-[12.5px] text-[#334155]">
+          {record.student_id ?? '—'}
+        </span>
       ),
     },
     {
@@ -373,44 +742,34 @@ export function QueriesSupportPage() {
       accessorKey: 'subject',
       header: 'Subject',
       enableHiding: false,
-      render: (_val, ticket) => (
-        <strong className="table-student-name block max-w-[340px] truncate">
-          {ticket.subject}
-        </strong>
-      ),
-    },
-    {
-      id: 'category',
-      accessorKey: 'category',
-      header: 'Category',
-      render: (_val, ticket) => (
-        <span className="table-course-badge">{ticket.category}</span>
-      ),
-    },
-    {
-      id: 'raised',
-      accessorKey: 'raised',
-      header: 'Raised',
-      render: (_val, ticket) => (
-        <span className="whitespace-nowrap text-[12px] text-[#64748B]">
-          {ticket.raised}
+      render: (_val, record) => (
+        <span className="block max-w-[300px] truncate font-medium text-[#0F172A]">
+          {record.subject || '—'}
         </span>
       ),
     },
     {
-      id: 'status',
-      accessorKey: 'status',
-      header: 'Status',
-      render: (_val, ticket) => renderStatusBadge(ticket.status),
+      id: 'query_category',
+      accessorKey: 'query_category',
+      header: 'Category',
+      render: (_val, record) => (
+        <span className="table-course-badge">{record.query_category || '—'}</span>
+      ),
     },
     {
-      id: 'replies',
-      accessorKey: 'replies',
+      id: 'query_status',
+      accessorKey: 'query_status',
+      header: 'Status',
+      render: (_val, record) => renderStatusBadge(record.query_status),
+    },
+    {
+      id: 'reply_count',
+      accessorKey: 'reply_count',
       header: 'Replies',
       align: 'center',
-      render: (_val, ticket) => (
+      render: (_val, record) => (
         <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#EBF5FF] text-[11.5px] font-semibold text-[#2459D6]">
-          {ticket.replies}
+          {record.reply_count ?? 0}
         </span>
       ),
     },
@@ -421,18 +780,125 @@ export function QueriesSupportPage() {
       enableHiding: false,
       meta: { type: 'actions', sticky: 'right' },
       width: 76,
-      render: (_val, ticket) => (
-        <ActionMenu<SupportTicket>
-          item={ticket}
-          onView={(item) => selectTicket(item.id)}
+      render: (_val, record) => (
+        <ActionMenu<ConvocationQueryRecord>
+          item={record}
+          onView={(item) => selectQuery(String(item.query_id))}
         />
       ),
     },
-  ], [renderStatusBadge, selectTicket])
+  ], [renderStatusBadge, selectQuery])
+
+  const currentDetail =
+    selectedQueryDetail && String(selectedQueryDetail.query_id) === String(selectedQueryId)
+      ? selectedQueryDetail
+      : queries.find((item) => String(item.query_id) === String(selectedQueryId)) ?? null
+
+  const threadedComments = useMemo(() => {
+    const sorted = [...queryComments].sort(
+      (a, b) => parseCommentTimestamp(a.commented_at) - parseCommentTimestamp(b.commented_at),
+    )
+    const commentIds = new Set(sorted.map((c) => c.comment_id))
+    const repliesByParent = new Map<number, ConvocationQueryComment[]>()
+    const topLevel: ConvocationQueryComment[] = []
+
+    for (const comment of sorted) {
+      const parentId = comment.parent_comment_id
+      if (parentId != null && parentId > 0 && commentIds.has(parentId) && parentId !== comment.comment_id) {
+        const existing = repliesByParent.get(parentId) ?? []
+        existing.push(comment)
+        repliesByParent.set(parentId, existing)
+      } else {
+        topLevel.push(comment)
+      }
+    }
+
+    return topLevel.map((parent) => ({
+      parent,
+      replies: repliesByParent.get(parent.comment_id) ?? [],
+    }))
+  }, [queryComments])
+
+  const totalDisplayedReplies =
+    queryComments.length > 0 ? queryComments.length : currentDetail?.reply_count ?? 0
+
+  const renderAttachmentCards = useCallback(
+    (items: ConvocationQueryAttachment[] | null | undefined, heading?: string) => {
+      if (!Array.isArray(items) || items.length === 0) return null
+      return (
+        <div className="mt-3 pt-3 border-t border-[#E2E8F0]/60">
+          {heading && (
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
+              {heading} ({items.length})
+            </p>
+          )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {items.map((att) => {
+              const displayName = getAttachmentDisplayName(att)
+              const ext = getFileExtension(displayName)
+              const kind = getAttachmentKind(displayName)
+              const canPreview = kind === 'image' || kind === 'pdf'
+              const isDownloading = downloadingAttachmentId === att.attachment_id
+              return (
+                <div
+                  key={att.attachment_id}
+                  className="flex items-center justify-between gap-2.5 rounded-lg border border-[#E2E8F0] bg-white px-3 py-2.5 shadow-2xs"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
+                      {renderAttachmentIcon(displayName)}
+                    </span>
+                    <div className="min-w-0">
+                      <p
+                        className="m-0 truncate text-[12px] font-semibold text-[#0F172A]"
+                        title={displayName}
+                      >
+                        {displayName}
+                      </p>
+                      <p className="m-0 text-[10.5px] text-[#64748B]">
+                        {ext ? ext.toUpperCase() : 'FILE'}
+                        {att.attachment_size ? ` · ${formatFileSize(att.attachment_size)}` : ''}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handlePreviewAttachment(att)}
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[#E2E8F0] bg-white text-[#2459D6] hover:bg-[#EFF6FF] transition cursor-pointer"
+                      title={canPreview ? 'Preview attachment' : 'Preview info'}
+                      aria-label={`Preview ${displayName}`}
+                    >
+                      <Eye size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isDownloading}
+                      onClick={() => handleDownloadAttachment(att)}
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[#E2E8F0] bg-white text-[#334155] hover:bg-[#F1F5F9] transition cursor-pointer disabled:opacity-50"
+                      title="Download attachment"
+                      aria-label={`Download ${displayName}`}
+                    >
+                      {isDownloading ? (
+                        <Loader2 size={14} className="animate-spin" />
+                      ) : (
+                        <Download size={14} />
+                      )}
+                    </button>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )
+    },
+    [downloadingAttachmentId, handleDownloadAttachment, handlePreviewAttachment],
+  )
 
   return (
-    <div className="w-full min-h-full bg-[#f6f7fc] pt-8 font-sans">
-      {/* Toast Notification */}
+    <div className="w-full min-h-full bg-[#f6f7fc] pt-3 font-sans">
       {notification && (
         <div
           className={`fixed top-5 right-5 z-50 flex items-center gap-2.5 rounded-lg px-4 py-3 text-[13px] font-medium shadow-lg transition-all ${notification.type === 'success'
@@ -452,333 +918,385 @@ export function QueriesSupportPage() {
         </div>
       )}
 
-      {/* SCREEN 2: TICKET DETAIL & ADMIN REPLY VIEW */}
-      {currentTicket ? (
-        <div className="w-full ">
-          {/* Top Bar above Card */}
-          <div className="mb-4 flex items-center justify-between">
-            <button
-              type="button"
-              onClick={() => selectTicket(null)}
-              className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#2459D6] hover:text-[#1748B8] transition"
-            >
-              <ChevronLeft size={17} strokeWidth={2.4} />
-              Back to Support History
-            </button>
+      {selectedQueryId ? (
+        <div className="w-full">
+          <div className="flex min-h-0 flex-col rounded-[16px] border border-[#E5E7EB] bg-white px-6 py-5 shadow-xs">
+            <div className="mb-4 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => selectQuery(null)}
+                className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#2459D6] hover:text-[#1748B8] transition cursor-pointer"
+              >
+                <ChevronLeft size={17} strokeWidth={2.4} />
+                Back to Support History
+              </button>
 
-            {/* Quick Status Switcher */}
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] text-[#64748B] font-medium hidden sm:inline">Status:</span>
-              <div className="relative inline-block">
-                <select
-                  value={currentTicket.status}
-                  onChange={(e) => handleStatusChange(e.target.value as TicketStatus)}
-                  className={`h-[28px] rounded-full px-3 text-[11px] font-semibold outline-none border cursor-pointer ${currentTicket.status === 'Responded'
-                    ? 'bg-[#E0F2FE] text-[#0284C7] border-[#BAE6FD]'
-                    : currentTicket.status === 'Resolved'
-                      ? 'bg-[#DCFCE7] text-[#16A34A] border-[#BBF7D0]'
-                      : 'bg-[#FEF3C7] text-[#D97706] border-[#FDE68A]'
-                    }`}
-                >
-                  <option value="Responded">Responded</option>
-                  <option value="Resolved">Resolved</option>
-                  <option value="Pending">Pending</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          {/* Main Card */}
-          <div className="flex min-h-0 flex-col rounded-[16px] border border-[#E5E7EB] bg-white p-6 sm:p-8 shadow-xs">
-            <div className="shrink-0">
-              {/* Header / Meta Line */}
-              <div className="flex items-center justify-between mb-2">
+              {currentDetail && (
                 <div className="flex items-center gap-2">
-                  <span className="font-bold text-[#2459D6] text-[13px]">
-                    {currentTicket.id}
+                  <span className="text-[11px] text-[#64748B] font-medium hidden sm:inline">
+                    Status:
                   </span>
-                  <span className="rounded-[4px] bg-[#F1F5F9] px-2.5 py-0.5 text-[11px] font-medium text-[#475569]">
-                    {currentTicket.category}
-                  </span>
+                  {renderStatusBadge(currentDetail.query_status)}
                 </div>
-                <span className="text-[13px] text-[#64748B]">
-                  {currentTicket.comments.length} comments
-                </span>
-              </div>
-
-              {/* Title */}
-              <h1 className="text-[22px] font-bold text-[#0F172A] tracking-tight mb-1">
-                {currentTicket.subject}
-              </h1>
-
-              {/* Subtitle */}
-              <p className="text-[12px] text-[#64748B] mb-6">
-                Raised {currentTicket.raised} · Responses sent to{' '}
-                <span className="text-[#334155] font-medium">{currentTicket.student.email}</span>
-              </p>
-
-              {/* Divider / Section Header */}
-              <div className="border-t border-[#F1F3F7] pt-4 mb-4">
-                <h3 className="text-[13px] font-bold text-[#334155]">
-                  Conversation · {currentTicket.comments.length} comments
-                </h3>
-              </div>
+              )}
             </div>
 
-            {/* Conversation Thread */}
-            <div className="min-h-0 max-h-[min(380px,42dvh)] space-y-3.5 overflow-y-auto overflow-x-hidden pr-1.5 mb-6 filter-section-scroll">
-              {currentTicket.comments.map((comment) => {
-                const isStudent = comment.senderRole === 'Student'
-                return (
-                  <div
-                    key={comment.id}
-                    className="rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0]/70 p-4 transition"
-                  >
-                    <div className="flex items-start gap-3">
-                      {/* Avatar */}
-                      {isStudent ? (
-                        <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#E2E8F0] text-[#64748B]">
-                          <User size={18} />
-                        </div>
-                      ) : (
-                        <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#EBF5FF] text-[#2459D6]">
-                          <Shield size={18} />
-                        </div>
-                      )}
+            {detailError && !currentDetail ? (
+              <div className="py-12 text-center">
+                <p className="text-sm font-medium text-rose-600">
+                  {detailError}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => selectQuery(null)}
+                  className="mt-4 rounded-lg bg-[#00458f] px-4 py-2 text-xs font-semibold text-white hover:opacity-90 cursor-pointer"
+                >
+                  Back to Queries &amp; Support
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="shrink-0">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-[#2459D6] text-[13px]">
+                        Query #{currentDetail?.query_id ?? selectedQueryId}
+                      </span>
+                      <span className="rounded-[4px] bg-[#F1F5F9] px-2.5 py-0.5 text-[11px] font-medium text-[#475569]">
+                        {currentDetail?.query_category || 'General'}
+                      </span>
+                    </div>
+                    <span className="text-[13px] text-[#64748B]">
+                      {totalDisplayedReplies} replies
+                    </span>
+                  </div>
 
-                      {/* Content */}
+                  <h1 className="text-[22px] font-bold text-[#0F172A] tracking-tight mb-1">
+                    {currentDetail?.subject || '—'}
+                  </h1>
+
+                  <p className="text-[12px] text-[#64748B] mb-6">
+                    Student:{' '}
+                    <span className="text-[#334155] font-medium">
+                      {currentDetail?.student_name || '—'}
+                    </span>{' '}
+                    · Student ID:{' '}
+                    <span className="text-[#334155] font-medium">
+                      {currentDetail?.student_id ?? '—'}
+                    </span>
+                  </p>
+
+                  <div className="border-t border-[#F1F3F7] pt-4 mb-4">
+                    <h3 className="text-[13px] font-bold text-[#334155]">
+                      Conversation · {totalDisplayedReplies} replies
+                    </h3>
+                  </div>
+                </div>
+
+                <div
+                  ref={conversationScrollRef}
+                  className="min-h-0 max-h-[min(380px,42dvh)] space-y-3.5 overflow-y-auto overflow-x-hidden pr-1.5 mb-6 filter-section-scroll"
+                >
+                  <div className="rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0]/70 p-4 transition">
+                    <div className="flex items-start gap-3">
+                      <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#E2E8F0] text-[#64748B]">
+                        <User size={18} />
+                      </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[13px] font-semibold text-[#111827]">
-                            {comment.senderRole === 'Student'
-                              ? 'Student'
-                              : comment.senderName || 'Administrator'}
+                            {currentDetail?.student_name || 'Student'}
                           </span>
-                          <span className="flex shrink-0 items-center gap-1 text-[11px] text-[#64748B]">
-                            {comment.channel === 'Email' && <Mail size={12} className="text-[#64748B]" />}
-                            {comment.channel} · {comment.timestamp}
+                          <span className="text-[11px] text-[#64748B]">
+                            Student ID: {currentDetail?.student_id ?? '—'}
                           </span>
                         </div>
                         <p className="mt-1.5 text-[13px] leading-relaxed text-[#334155] break-words">
-                          {comment.message}
+                          {currentDetail?.description || 'No description provided.'}
                         </p>
-
-                        {/* Attachments if any */}
-                        {comment.attachments && comment.attachments.length > 0 && (
-                          <div className="mt-3 flex flex-wrap gap-2 pt-1 border-t border-[#E2E8F0]/60">
-                            {comment.attachments.map((att, attIdx) => (
-                              <div
-                                key={attIdx}
-                                className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-medium text-[#2459D6]"
-                              >
-                                <Paperclip size={12} />
-                                <span>{att.name}</span>
-                                <span className="text-[10px] text-[#64748B]">({att.size})</span>
-                              </div>
-                            ))}
-                          </div>
-                        )}
+                        {renderAttachmentCards(currentDetail?.query_attachments, 'Attachments')}
                       </div>
                     </div>
                   </div>
-                )
-              })}
-            </div>
 
-            {/* Admin Reply Section */}
-            <div className="shrink-0 pt-2">
-              <div className="flex items-start gap-3">
-                {/* Admin Avatar */}
-                <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#0B192C] text-[12px] font-bold text-white shadow-2xs">
-                  {adminInitials}
-                </div>
-
-                {/* Reply Box Container */}
-                <div className="min-w-0 flex-1 rounded-[10px] border border-[#CCD3E1] bg-white p-3.5 focus-within:border-[#2459D6] focus-within:ring-1 focus-within:ring-[#2459D6] transition">
-                  <textarea
-                    rows={3}
-                    value={replyText}
-                    onChange={(e) => setReplyText(e.target.value)}
-                    placeholder="Add a reply..."
-                    className="w-full resize-none border-none bg-transparent text-[13px] text-[#111827] outline-none placeholder:text-[#94A3B8]"
-                  />
-
-                  {/* Attached files chips */}
-                  {attachments.length > 0 && (
-                    <div className="mb-2 flex flex-wrap gap-2 pt-2 border-t border-[#F1F3F7]">
-                      {attachments.map((file, fIdx) => (
-                        <span
-                          key={fIdx}
-                          className="inline-flex items-center gap-1.5 rounded-[4px] bg-[#F1F5F9] px-2.5 py-1 text-[11px] font-medium text-[#334155]"
-                        >
-                          <FileText size={12} className="text-[#2459D6]" />
-                          <span className="truncate max-w-[180px]">{file.name}</span>
-                          <span className="text-[10px] text-[#64748B]">({file.size})</span>
-                          <button
-                            type="button"
-                            onClick={() => removeAttachment(fIdx)}
-                            className="ml-1 text-[#94A3B8] hover:text-[#EF4444]"
-                          >
-                            <X size={12} />
-                          </button>
-                        </span>
-                      ))}
+                  {commentsError && (
+                    <div className="flex items-center justify-between gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                      <span>{commentsError}</span>
+                      <button
+                        type="button"
+                        onClick={() => selectedQueryId && fetchCommentsForQuery(selectedQueryId)}
+                        className="font-semibold underline cursor-pointer"
+                      >
+                        Retry
+                      </button>
                     </div>
                   )}
 
-                  {/* Bottom Action Bar */}
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#F1F3F7] pt-3">
-                    <div className="flex items-center gap-2">
-                      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#334155] hover:bg-[#F8FAFC] transition">
-                        <FileText size={14} className="text-[#2459D6]" />
-                        Attach photo or file
-                        <input
-                          ref={fileInputRef}
-                          type="file"
-                          multiple
-                          className="hidden"
-                          onChange={handleFileChange}
-                        />
-                      </label>
-
-                      <div className="hidden sm:flex items-center gap-1 text-[11px] text-[#64748B] pl-2 border-l border-[#E2E8F0]">
-                        <span>Send via:</span>
-                        <select
-                          value={replyChannel}
-                          onChange={(e) => setReplyChannel(e.target.value as 'Email' | 'Portal')}
-                          className="h-[26px] rounded-[5px] border border-[#CCD3E1] bg-white px-2 text-[11px] font-semibold text-[#334155] outline-none"
-                        >
-                          <option value="Email">Email</option>
-                          <option value="Portal">Portal</option>
-                        </select>
+                  {threadedComments.map(({ parent, replies }) => (
+                    <div key={parent.comment_id} className="space-y-2.5">
+                      <div className="rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0]/70 p-4 transition">
+                        <div className="flex items-start gap-3">
+                          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#EBF5FF] text-[#2459D6]">
+                            <Shield size={18} />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[13px] font-semibold text-[#111827]">
+                                {parent.commented_by_name || `User #${parent.commented_by}`}
+                              </span>
+                              <span className="flex shrink-0 items-center gap-2 text-[11px] text-[#64748B]">
+                                <span>{parent.commented_at || ''}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => setReplyingToComment(parent)}
+                                  className="font-semibold text-[#2459D6] hover:underline cursor-pointer"
+                                >
+                                  Reply
+                                </button>
+                              </span>
+                            </div>
+                            <p className="mt-1.5 text-[13px] leading-relaxed text-[#334155] break-words">
+                              {parent.comments_text || ''}
+                            </p>
+                            {renderAttachmentCards(parent.comment_attachments)}
+                          </div>
+                        </div>
                       </div>
+
+                      {replies.length > 0 && (
+                        <div className="ml-6 sm:ml-10 space-y-2 border-l-2 border-[#E2E8F0] pl-3.5">
+                          {replies.map((reply) => (
+                            <div
+                              key={reply.comment_id}
+                              className="rounded-[8px] bg-white border border-[#E2E8F0] p-3.5 transition"
+                            >
+                              <div className="flex items-start gap-2.5">
+                                <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#EBF5FF] text-[#2459D6]">
+                                  <User size={15} />
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="text-[12.5px] font-semibold text-[#111827]">
+                                      {reply.commented_by_name || `User #${reply.commented_by}`}
+                                    </span>
+                                    <span className="text-[11px] text-[#64748B] shrink-0">
+                                      {reply.commented_at || ''}
+                                    </span>
+                                  </div>
+                                  <p className="mt-1 text-[12.5px] leading-relaxed text-[#334155] break-words">
+                                    {reply.comments_text || ''}
+                                  </p>
+                                  {renderAttachmentCards(reply.comment_attachments)}
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                <div className="shrink-0 pt-2">
+                  <div className="flex items-start gap-3">
+                    <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#0B192C] text-[12px] font-bold text-white shadow-2xs">
+                      {adminInitials}
                     </div>
 
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setReplyText('')
-                          setAttachments([])
-                        }}
-                        className="px-4 py-1.5 text-[12px] font-semibold text-[#64748B] hover:text-[#111827] transition"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleSendReply}
-                        disabled={isSubmitting || (!replyText.trim() && attachments.length === 0)}
-                        className="rounded-[6px] bg-[#2459D6] px-5 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1748B8] transition disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        {isSubmitting ? 'Replying...' : 'Reply'}
-                      </button>
+                    <div className="min-w-0 flex-1 rounded-[10px] border border-[#CCD3E1] bg-white p-3.5 focus-within:border-[#2459D6] focus-within:ring-1 focus-within:ring-[#2459D6] transition">
+                      {replyingToComment && (
+                        <div className="mb-2 flex items-center justify-between gap-2 rounded-md bg-[#EFF6FF] px-2.5 py-1.5 text-[11px] font-medium text-[#00458F]">
+                          <span className="truncate">
+                            Replying to{' '}
+                            <strong>
+                              {replyingToComment.commented_by_name ||
+                                `User #${replyingToComment.commented_by}`}
+                            </strong>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setReplyingToComment(null)}
+                            className="text-[#00458F] hover:opacity-70 cursor-pointer"
+                            aria-label="Cancel reply target"
+                          >
+                            <X size={13} />
+                          </button>
+                        </div>
+                      )}
+                      <textarea
+                        rows={3}
+                        value={replyText}
+                        onChange={(e) => setReplyText(e.target.value)}
+                        placeholder="Add a reply..."
+                        className="w-full resize-none border-none bg-transparent text-[13px] text-[#111827] outline-none placeholder:text-[#94A3B8]"
+                      />
+
+                      {attachments.length > 0 && (
+                        <div className="mb-2 flex flex-wrap gap-2 pt-2 border-t border-[#F1F3F7]">
+                          {attachments.map((file, fIdx) => (
+                            <span
+                              key={fIdx}
+                              className="inline-flex items-center gap-1.5 rounded-[4px] bg-[#F1F5F9] px-2.5 py-1 text-[11px] font-medium text-[#334155]"
+                            >
+                              <FileText size={12} className="text-[#2459D6]" />
+                              <span className="truncate max-w-[180px]">{file.name}</span>
+                              <span className="text-[10px] text-[#64748B]">({file.size})</span>
+                              <button
+                                type="button"
+                                onClick={() => removeAttachment(fIdx)}
+                                className="ml-1 text-[#94A3B8] hover:text-[#EF4444]"
+                              >
+                                <X size={12} />
+                              </button>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#F1F3F7] pt-3">
+                        <div className="flex items-center gap-2">
+                          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#334155] hover:bg-[#F8FAFC] transition">
+                            <FileText size={14} className="text-[#2459D6]" />
+                            Attach photo or file
+                            <input
+                              ref={fileInputRef}
+                              type="file"
+                              multiple
+                              className="hidden"
+                              onChange={handleFileChange}
+                            />
+                          </label>
+
+                          <div className="hidden sm:flex items-center gap-1 text-[11px] text-[#64748B] pl-2 border-l border-[#E2E8F0]">
+                            <span>Send via:</span>
+                            <select
+                              value={replyChannel}
+                              onChange={(e) => setReplyChannel(e.target.value as 'Email' | 'Portal')}
+                              className="h-[26px] rounded-[5px] border border-[#CCD3E1] bg-white px-2 text-[11px] font-semibold text-[#334155] outline-none"
+                            >
+                              <option value="Email">Email</option>
+                              <option value="Portal">Portal</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setReplyText('')
+                              setAttachments([])
+                            }}
+                            className="px-4 py-1.5 text-[12px] font-semibold text-[#64748B] hover:text-[#111827] transition"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleSendReply}
+                            disabled={isSubmitting || (!replyText.trim() && attachments.length === 0)}
+                            className="rounded-[6px] bg-[#2459D6] px-5 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1748B8] transition disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            {isSubmitting ? 'Replying...' : 'Reply'}
+                          </button>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            </div>
+              </>
+            )}
           </div>
         </div>
       ) : showQueryForm ? (
-        /* SCREEN 2: RAISE A NEW QUERY */
-        <div className="w-full ">
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                resetNewQueryForm()
-                setShowQueryForm(false)
-              }}
-              className="inline-flex items-center gap-1 text-[14px] font-semibold text-[#2459D6] transition hover:text-[#1748B8]"
-            >
-              <ChevronLeft size={17} strokeWidth={2.4} />
-              Back to Support History
-            </button>
-            <span className="inline-flex items-center gap-2 rounded-[7px] bg-[#F1F5F9] px-3 py-2 text-[13px] font-semibold text-[#5B6677]">
-              <Clock3 size={15} /> Response within 1 working day
-            </span>
-          </div>
+        <div className="w-full">
+          <section className="rounded-[16px] border border-[#E5E7EB] bg-white px-6 py-3 shadow-xs">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  resetNewQueryForm()
+                  setShowQueryForm(false)
+                }}
+                className="inline-flex items-center gap-1 text-[14px] font-semibold text-[#2459D6] transition hover:text-[#1748B8]"
+              >
+                <ChevronLeft size={17} strokeWidth={2.4} />
+                Back to Support History
+              </button>
+              <span className="inline-flex items-center gap-2 rounded-[7px] bg-[#F1F5F9] px-3 py-2 text-[13px] font-semibold text-[#5B6677]">
+                <Clock3 size={15} /> Response within 1 working day
+              </span>
+            </div>
 
-          <section className="rounded-[16px] border border-[#E5E7EB] bg-white p-6 shadow-xs sm:p-8">
             <div>
-              <p className="m-0 text-[12px] font-extrabold uppercase tracking-[0.14em] text-[#2459D6]">NEW QUERY</p>
-              <h2 className="mt-1 text-[22px] font-bold tracking-tight text-[#0F172A]">Queries &amp; Support</h2>
+              <p className="m-0 text-[12px] font-extrabold uppercase tracking-[0.14em] text-[#2459D6]">
+                NEW QUERY
+              </p>
+              <h2 className="mt-1 text-[22px] font-bold tracking-tight text-[#0F172A]">
+                Queries &amp; Support
+              </h2>
             </div>
 
             <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2">
               <label className="grid content-start gap-2">
-                <span className="text-[14px] font-semibold text-[#344054]">Registration number (EA...)</span>
+                <span className="text-[14px] font-semibold text-[#344054]">
+                  Student ID / Registration Number
+                </span>
                 <input
                   value={newRegistrationNumber}
-                  onChange={(event) => {
-                    let val = event.target.value.toUpperCase()
-                    if (val.startsWith('RA')) {
-                      val = 'EA' + val.slice(2)
-                    }
-                    setNewRegistrationNumber(val)
-                  }}
-                  placeholder="Enter student registration number (starts with EA...)"
+                  onChange={(event) => setNewRegistrationNumber(event.target.value)}
+                  placeholder="Enter student ID or registration number"
                   autoComplete="off"
-                  className={`h-[44px] w-full rounded-[8px] border bg-white px-3 text-[14px] font-semibold uppercase text-[#253044] outline-none transition placeholder:font-normal placeholder:normal-case placeholder:text-[#98A2B3] focus:ring-2 focus:ring-[#1769E8]/10 ${studentLookupState === 'not-found'
-                    ? 'border-[#EF4444] focus:border-[#EF4444]'
-                    : studentLookupState === 'found'
-                      ? 'border-[#22C55E] focus:border-[#22C55E]'
-                      : 'border-[#D5DEE9] focus:border-[#1769E8]'
-                    }`}
+                  className="h-[44px] w-full rounded-[8px] border border-[#D5DEE9] bg-white px-3 text-[14px] font-semibold text-[#253044] outline-none transition placeholder:font-normal placeholder:text-[#98A2B3] focus:border-[#1769E8] focus:ring-2 focus:ring-[#1769E8]/10"
                 />
-                <span className={`min-h-[18px] text-[12px] ${studentLookupState === 'not-found'
-                  ? 'text-[#DC2626]'
-                  : studentLookupState === 'found'
-                    ? 'text-[#16A34A] font-semibold'
-                    : 'text-[#64748B]'
-                  }`}>
-                  {studentLookupState === 'loading' && 'Finding student…'}
-                  {studentLookupState === 'found' && `✓ Detected: ${matchedStudent?.name} (${matchedStudent?.department || matchedStudent?.program || 'Verified'})`}
-                  {studentLookupState === 'not-found' && 'No student found for this EA registration number.'}
-                  {studentLookupState === 'idle' && 'Enter EA registration number to auto-detect student record.'}
-                </span>
-              </label>
-
-              <label className="grid content-start gap-2">
-                <span className="text-[14px] font-semibold text-[#344054]">Student name</span>
-                <input
-                  value={matchedStudent?.name || ''}
-                  disabled
-                  placeholder="Student name will appear automatically"
-                  className="h-[44px] w-full cursor-not-allowed rounded-[8px] border border-[#D5DEE9] bg-[#F1F5F9] px-3 text-[14px] font-semibold text-[#475569] outline-none placeholder:font-normal placeholder:text-[#98A2B3] disabled:opacity-100"
-                />
-                <div className="min-h-[18px] text-[12px] text-[#64748B]">
-                  {matchedStudent ? (
-                    <span className="inline-flex flex-wrap items-center gap-2">
-                      <span className="rounded bg-[#E2E8F0] px-1.5 py-0.5 text-[11px] font-semibold text-[#334155]">
-                        {matchedStudent.department}
-                      </span>
-                      <span>{matchedStudent.officialEmail || matchedStudent.personalEmail || matchedStudent.email}</span>
-                      {matchedStudent.mobileNumber && <span>• {matchedStudent.mobileNumber}</span>}
-                    </span>
-                  ) : (
-                    'This field is filled from the student record and cannot be edited.'
-                  )}
-                </div>
               </label>
 
               <label className="grid gap-2">
                 <span className="text-[14px] font-semibold text-[#344054]">Query category</span>
                 <select
-                  value={newCategory}
-                  onChange={(event) => setNewCategory(event.target.value)}
-                  className="h-[44px] w-full rounded-[8px] border border-[#D5DEE9] bg-white px-3 text-[14px] text-[#253044] outline-none transition focus:border-[#1769E8] focus:ring-2 focus:ring-[#1769E8]/10"
+                  value={newCategoryId}
+                  disabled={isLoadingCategories}
+                  onChange={(event) => setNewCategoryId(event.target.value)}
+                  className="h-[44px] w-full rounded-[8px] border border-[#D5DEE9] bg-white px-3 text-[14px] text-[#253044] outline-none transition focus:border-[#1769E8] focus:ring-2 focus:ring-[#1769E8]/10 disabled:cursor-not-allowed disabled:bg-[#F8FAFC] disabled:text-[#64748B]"
                 >
-                  {QUERY_CATEGORIES.map((category) => <option key={category}>{category}</option>)}
+                  <option value="">
+                    {isLoadingCategories
+                      ? 'Loading categories...'
+                      : categoriesError
+                        ? 'Failed to load categories'
+                        : categoryOptions.length === 0
+                          ? 'No categories available'
+                          : 'Select query category'}
+                  </option>
+                  {categoryOptions.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.label}
+                    </option>
+                  ))}
                 </select>
+                {categoriesError && (
+                  <div className="flex items-center justify-between gap-2 text-xs text-rose-600">
+                    <span>{categoriesError}</span>
+                    <button
+                      type="button"
+                      onClick={() => fetchQueryCategories(true)}
+                      className="font-semibold underline cursor-pointer"
+                    >
+                      Retry
+                    </button>
+                  </div>
+                )}
               </label>
 
-              <label className="grid gap-2">
-                <span className="text-[14px] font-semibold text-[#344054]">Attach photo or file (optional)</span>
+              <label className="grid gap-2 md:col-span-2">
+                <span className="text-[14px] font-semibold text-[#344054]">
+                  Attach photo or file (optional)
+                </span>
                 <span className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[8px] border border-[#D5DEE9] bg-white px-3 text-[13px] text-[#667085] transition focus-within:border-[#1769E8] focus-within:ring-2 focus-within:ring-[#1769E8]/10">
                   <FileText size={17} className="shrink-0 text-[#2459D6]" />
-                  <span className="min-w-0 flex-1 truncate">{newAttachment?.name || 'Choose photo or file'}</span>
+                  <span className="min-w-0 flex-1 truncate">
+                    {newAttachment?.name || 'Choose photo or file'}
+                  </span>
                   <input
                     ref={newQueryFileInputRef}
                     type="file"
@@ -820,58 +1338,181 @@ export function QueriesSupportPage() {
               </p>
               <button
                 type="button"
-                disabled={isSubmitting || !matchedStudent || !newSubject.trim() || !newMessage.trim()}
+                disabled={
+                  !newCategoryId || !newRegistrationNumber.trim() || !newSubject.trim() || !newMessage.trim()
+                }
                 onClick={handleCreateQuery}
                 className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 rounded-[8px] bg-[#1769E8] px-5 text-[14px] font-bold text-white shadow-[0_7px_15px_rgba(23,105,232,.2)] transition hover:bg-[#125BC9] disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none"
               >
-                {isSubmitting ? 'Submitting…' : 'Submit query'} <ArrowRight size={16} />
+                Submit query <ArrowRight size={16} />
               </button>
             </div>
           </section>
         </div>
       ) : (
-        /* SCREEN 1: SUPPORT HISTORY TABLE */
         <div className="w-full space-y-5">
-          <StandardModuleTable<SupportTicket>
+          {listError && (
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
+              <span>{listError}</span>
+              <button
+                type="button"
+                onClick={() => setReloadTick((prev) => prev + 1)}
+                className="rounded-md border border-rose-300 bg-white px-2.5 py-1 font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
+          <StandardModuleTable<ConvocationQueryRecord>
             eyebrow="Convocation Operations"
             title="Queries & Support"
             icon={Headphones}
             columns={queryColumns}
-            data={filteredTickets}
-            rowKey="id"
-            searchField={(ticket) =>
-              [
-                ticket.id,
-                ticket.subject,
-                ticket.category,
-                ticket.raised,
-                ticket.status,
-                ticket.student?.name,
-                ticket.student?.regNo,
-                ticket.student?.email,
-              ]
-                .filter(Boolean)
-                .join(' ')
-            }
-            searchPlaceholder="Search ticket ID, subject, category..."
+            data={queries}
+            rowKey="query_id"
+            isLoading={isLoadingList}
+            searchPlaceholder="Search query ID, subject, student..."
+            serverSearch={{
+              value: searchText,
+              onChange: (val) => {
+                setSearchText(val)
+                setCurrentPage(1)
+              },
+            }}
+            serverPagination={{
+              totalRecords: totalCount,
+              page: currentPage,
+              pageSize,
+              onPageChange: setCurrentPage,
+              onPageSizeChange: (nextSize) => {
+                setPageSize(nextSize)
+                setCurrentPage(1)
+              },
+            }}
             filterFields={queryFilterFields}
-            itemLabel="tickets"
-            emptyMessage="No queries found matching your criteria."
+            itemLabel="queries"
+            emptyMessage="No queries found."
             onExport={handleExportCSV}
-            onRowClick={(ticket) => selectTicket(ticket.id)}
+            onRowClick={(record) => selectQuery(String(record.query_id))}
             headerExtra={
               <button
                 type="button"
                 onClick={() => setShowQueryForm(true)}
                 className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-[#1769E8] px-3.5 text-[12.5px] font-semibold text-white shadow-xs transition hover:bg-[#125BC9]"
+                title="New Query"
+                aria-label="New Query"
               >
                 <Plus size={15} strokeWidth={2.2} />
-                {/* Raise New Query */}
               </button>
             }
           />
         </div>
       )}
+
+      <Modal
+        open={Boolean(previewAttachment)}
+        onCancel={closePreviewModal}
+        centered
+        width={820}
+        title={
+          previewAttachment ? (
+            <div className="flex items-center gap-2 pr-6 min-w-0">
+              {renderAttachmentIcon(getAttachmentDisplayName(previewAttachment))}
+              <span className="truncate text-sm font-semibold text-[#0F172A]">
+                {getAttachmentDisplayName(previewAttachment)}
+              </span>
+            </div>
+          ) : null
+        }
+        footer={
+          previewAttachment ? (
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={closePreviewModal}
+                className="rounded-lg border border-slate-300 bg-white px-4 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                disabled={downloadingAttachmentId === previewAttachment.attachment_id}
+                onClick={() => handleDownloadAttachment(previewAttachment)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#00458F] px-4 py-1.5 text-xs font-semibold text-white hover:opacity-90 cursor-pointer disabled:opacity-50"
+              >
+                {downloadingAttachmentId === previewAttachment.attachment_id ? (
+                  <Loader2 size={14} className="animate-spin" />
+                ) : (
+                  <Download size={14} />
+                )}
+                Download
+              </button>
+            </div>
+          ) : null
+        }
+      >
+        {previewAttachment && (() => {
+          const kind = getAttachmentKind(previewAttachment.original_attachment_name)
+          if (kind !== 'image' && kind !== 'pdf') {
+            return (
+              <div className="py-10 text-center">
+                <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-full bg-slate-100">
+                  {renderAttachmentIcon(previewAttachment.original_attachment_name)}
+                </div>
+                <p className="text-sm font-semibold text-slate-800">
+                  Preview is not supported for this file type.
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  Please download the document to view it on your device.
+                </p>
+              </div>
+            )
+          }
+
+          if (isLoadingPreview) {
+            return (
+              <div className="flex min-h-[260px] flex-col items-center justify-center gap-2 text-slate-500">
+                <Loader2 size={24} className="animate-spin text-[#00458F]" />
+                <span className="text-xs font-medium">Loading preview...</span>
+              </div>
+            )
+          }
+
+          if (previewError || !previewObjectUrl) {
+            return (
+              <div className="py-10 text-center">
+                <p className="text-sm font-semibold text-rose-600">
+                  {previewError || 'Unable to load attachment preview.'}
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  You can download the file once the attachment download endpoint is configured.
+                </p>
+              </div>
+            )
+          }
+
+          if (kind === 'image') {
+            return (
+              <div className="flex max-h-[65dvh] items-center justify-center overflow-auto rounded-lg bg-slate-50 p-2">
+                <img
+                  src={previewObjectUrl}
+                  alt={getAttachmentDisplayName(previewAttachment)}
+                  className="max-h-[62dvh] max-w-full rounded object-contain"
+                />
+              </div>
+            )
+          }
+
+          return (
+            <iframe
+              title={getAttachmentDisplayName(previewAttachment)}
+              src={previewObjectUrl}
+              className="h-[65dvh] w-full rounded-lg border border-slate-200"
+            />
+          )
+        })()}
+      </Modal>
     </div>
   )
 }

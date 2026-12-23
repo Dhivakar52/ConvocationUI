@@ -38,3 +38,9 @@ export const KNOWN_SCREEN_ROUTE_OVERRIDES: Record<string, string> = {
   "convocation/staff/counter": "/staff/counter",
   "convocation/staff/seating": "/staff/seating",
 };
+
+export const LOOKUP_IDS = {
+  QUERY_CATEGORY: 9,
+} as const;
+
+export const QUERY_CATEGORY_LOOKUP_ID = LOOKUP_IDS.QUERY_CATEGORY;
