@@ -119,6 +119,8 @@ export interface CertificateIssueModel {
   is_certificate_issued: boolean;
   is_coe_handover: boolean;
   updated_by: number;
+}
+
 export interface ConvocationQueryAttachment {
   attachment_id: number;
   query_id: number;
@@ -555,6 +557,10 @@ export async function getConvocationStudentList<T = unknown>(
     params instanceof URLSearchParams
       ? params
       : serializeParams(params as QueryParams | undefined),
+    token,
+  );
+}
+
 export async function getConvocationQueries(
   params?: ConvocationQueryListParams,
   token?: string,
@@ -596,6 +602,10 @@ export async function getConvocationStaffKitStatus<T = unknown>(
     params instanceof URLSearchParams
       ? params
       : serializeParams(params as QueryParams | undefined),
+    token,
+  );
+}
+
 export async function getConvocationQueryComments(
   params: ConvocationQueryCommentsParams,
   token?: string,
@@ -635,6 +645,10 @@ export async function getConvocationStaffNotification<T = unknown>(
     params instanceof URLSearchParams
       ? params
       : serializeParams(params as QueryParams | undefined),
+    token,
+  );
+}
+
 export async function saveConvocationComment<T = ApiResponse>(
   payload: SaveConvocationCommentPayload,
   token?: string,
@@ -666,6 +680,8 @@ export async function saveStaffCertificateIssue<T = number>(
       ? params
       : serializeParams(params as QueryParams | undefined),
   );
+}
+
 const isDirectFileUrl = (value: string): boolean =>
   /^(https?:\/\/|blob:|data:)/i.test(value.trim());
 
