@@ -29,6 +29,7 @@ import {
   getConvocationStudents,
   saveConvocationComment,
   saveConvocationQuery,
+  updateConvocationQuery,
   uploadConvocationFiles,
   type ConvocationLookupItem,
   type ConvocationQueryAttachment,
@@ -227,7 +228,7 @@ export function QueriesSupportPage() {
   const [replyText, setReplyText] = useState('')
   const [attachments, setAttachments] = useState<File[]>([])
   const [uploadedReplyFiles, setUploadedReplyFiles] = useState<ConvocationUploadFileResponse[]>([])
-  const [replyChannel, setReplyChannel] = useState<'Email' | 'Portal'>('Email')
+  // const [replyChannel, setReplyChannel] = useState<'Email' | 'Portal'>('Email')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
   const [previewAttachment, setPreviewAttachment] = useState<ConvocationQueryAttachment | null>(null)
@@ -1224,8 +1225,8 @@ export function QueriesSupportPage() {
     const matchedByLabel =
       currentStatusLabel
         ? statusOptions.find(
-            (opt) => opt.label.trim().toLowerCase() === currentStatusLabel.trim().toLowerCase(),
-          )?.id ?? ''
+          (opt) => opt.label.trim().toLowerCase() === currentStatusLabel.trim().toLowerCase(),
+        )?.id ?? ''
         : ''
     const idExistsInOptions =
       rawId !== '' && statusOptions.some((opt) => opt.id === rawId)
@@ -1261,14 +1262,15 @@ export function QueriesSupportPage() {
         attachment_size: att.attachment_size ?? 0,
         attachment_name_guid: att.attachment_name_guid ?? '',
         attachment_path: att.attachment_path ?? '',
-        created_by: authenticatedUserId,
+        created_by: currentDetail.created_by ?? authenticatedUserId,
         updated_by: authenticatedUserId,
       }))
       : []
 
     setIsSavingStatus(true)
     try {
-      await saveConvocationQuery(
+      await updateConvocationQuery(
+        currentDetail.query_id,
         {
           query_id: currentDetail.query_id,
           student_id: currentDetail.student_id ?? 0,
@@ -1276,8 +1278,8 @@ export function QueriesSupportPage() {
           subject: currentDetail.subject ?? '',
           description: currentDetail.description ?? '',
           status_id: nextStatusId,
-          is_admin_created: true,
-          created_by: authenticatedUserId,
+          is_admin_created: Boolean(currentDetail.is_admin_created ?? false),
+          created_by: currentDetail.created_by ?? authenticatedUserId,
           updated_by: authenticatedUserId,
           attachments: mappedAttachments,
         },
@@ -1294,31 +1296,61 @@ export function QueriesSupportPage() {
         query_status: updatedLabel,
       }
 
-      try {
-        const refreshed = await getConvocationQueryById(
+      const [refreshedDetailRes, refreshedListRes] = await Promise.all([
+        getConvocationQueryById(
           currentDetail.query_id,
           undefined,
           token || undefined,
-        )
-        const refreshedRows = extractQueryRows(refreshed)
+        ).catch(() => null),
+        getConvocationQueries(
+          {
+            searchText: searchText.trim(),
+            pageNo: currentPage,
+            recordCount: pageSize,
+          },
+          token || undefined,
+        ).catch(() => null),
+      ])
+
+      if (refreshedDetailRes) {
+        const refreshedRows = extractQueryRows(refreshedDetailRes)
         if (refreshedRows.length > 0) {
-          latestRecord = refreshedRows[0]
+          const serverRecord = refreshedRows[0]
+          latestRecord =
+            Number(serverRecord.status_id) === nextStatusId
+              ? serverRecord
+              : {
+                ...serverRecord,
+                status_id: nextStatusId,
+                query_status: updatedLabel,
+              }
         }
-      } catch {
-        // Fallback to updated record when background refresh fails
       }
 
       const persistedStatusId =
         latestRecord.status_id != null ? String(latestRecord.status_id) : String(nextStatusId)
+
       setSavedStatusId(persistedStatusId)
       setSelectedStatusId(persistedStatusId)
       setSelectedQueryDetail(latestRecord)
-      setQueries((prev) =>
-        prev.map((row) =>
+
+      if (refreshedListRes) {
+        const listRows = extractQueryRows(refreshedListRes).map((row) =>
           row.query_id === latestRecord.query_id ? latestRecord : row,
-        ),
-      )
-      setReloadTick((prev) => prev + 1)
+        )
+        setQueries(listRows)
+        setTotalCount(
+          listRows.length > 0 && Number.isFinite(Number(listRows[0].total_count))
+            ? Number(listRows[0].total_count)
+            : listRows.length,
+        )
+      } else {
+        setQueries((prev) =>
+          prev.map((row) =>
+            row.query_id === latestRecord.query_id ? latestRecord : row,
+          ),
+        )
+      }
 
       setNotification({
         type: 'success',
@@ -1609,18 +1641,14 @@ export function QueriesSupportPage() {
 
 
 
-                  <div className="border-t border-[#F1F3F7] pt-4 mb-4">
-                    <h3 className="text-[13px] font-bold text-[#334155]">
-                      Conversation · {totalDisplayedReplies} replies
-                    </h3>
-                  </div>
+
                 </div>
 
                 <div
                   ref={conversationScrollRef}
                   className="min-h-0 max-h-[min(380px,42dvh)] space-y-3.5 overflow-y-auto overflow-x-hidden pr-1.5 mb-6 filter-section-scroll"
                 >
-                  <div className="rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0]/70 p-4 transition">
+                  <div className="rounded-[8px] bg-[#cfdff0] border border-[#E2E8F0]/70 p-4 transition">
                     <div className="flex items-start gap-3">
                       <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#E2E8F0] text-[#64748B]">
                         <User size={18} />
@@ -1644,6 +1672,13 @@ export function QueriesSupportPage() {
                         )}
                       </div>
                     </div>
+                  </div>
+
+
+                  <div className="border-t border-[#F1F3F7] pt-4 mb-4">
+                    <h3 className="text-[13px] font-bold text-[#334155]">
+                      Conversation · {totalDisplayedReplies} replies
+                    </h3>
                   </div>
 
                   {commentsError && (
@@ -1795,7 +1830,7 @@ export function QueriesSupportPage() {
                             />
                           </label>
 
-                          <div className="hidden sm:flex items-center gap-1 text-[11px] text-[#64748B] pl-2 border-l border-[#E2E8F0]">
+                          {/* <div className="hidden sm:flex items-center gap-1 text-[11px] text-[#64748B] pl-2 border-l border-[#E2E8F0]">
                             <span>Send via:</span>
                             <select
                               value={replyChannel}
@@ -1805,7 +1840,7 @@ export function QueriesSupportPage() {
                               <option value="Email">Email</option>
                               <option value="Portal">Portal</option>
                             </select>
-                          </div>
+                          </div> */}
                         </div>
 
                         <div className="flex items-center gap-2">

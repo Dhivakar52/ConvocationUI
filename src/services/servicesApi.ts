@@ -146,6 +146,9 @@ export interface ConvocationQueryRecord {
   description: string | null;
   status_id: number | null;
   query_status: string | null;
+  is_admin_created?: boolean | null;
+  created_by?: number | null;
+  updated_by?: number | null;
   reply_count: number;
   query_attachments: ConvocationQueryAttachment[] | null;
 }
@@ -292,6 +295,20 @@ const postRequest = async <T = unknown>(
   params?: QueryParams | URLSearchParams,
 ): Promise<T> => {
   const response = await axiosInstance.post<T>(
+    endpoint,
+    payload,
+    getAuthConfig(token, params),
+  );
+  return response.data;
+};
+
+const putRequest = async <T = unknown>(
+  endpoint: string,
+  payload: unknown,
+  token?: string,
+  params?: QueryParams | URLSearchParams,
+): Promise<T> => {
+  const response = await axiosInstance.put<T>(
     endpoint,
     payload,
     getAuthConfig(token, params),
@@ -695,6 +712,18 @@ export async function saveConvocationQuery<T = number>(
   return postRequest<T>("saveconvocationquery", payload, token);
 }
 
+export async function updateConvocationQuery<T = number>(
+  queryId: number | string,
+  payload: SaveConvocationQueryPayload,
+  token?: string,
+): Promise<T> {
+  return putRequest<T>(
+    `updateconvocationquery/${encodeURIComponent(String(queryId))}`,
+    payload,
+    token,
+  );
+}
+
 export async function getConvocationLookup(
   lookupRefId: number,
   token?: string,
@@ -879,6 +908,7 @@ const servicesApi = {
   getConvocationQueryComments,
   saveConvocationComment,
   saveConvocationQuery,
+  updateConvocationQuery,
   getConvocationLookup,
   uploadConvocationFiles,
   previewConvocationFile,
