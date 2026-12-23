@@ -7,6 +7,7 @@ import type { RootState } from '../redux/store'
 import { setStaffCertificate } from '../redux/userSlice'
 import { DEFAULT_FACULTY, INITIAL_FACULTY_LIST } from './config/faculty'
 import { StaffPortalPage } from './pages/StaffPortalPage'
+import { parsePositiveInt } from '../convocation/api/convocationStaff'
 import { COLOR } from '../utils/colors'
 import appStyles from '../index.css?inline'
 import styles from './staff.css?inline'
@@ -40,6 +41,17 @@ export default function StaffDesk() {
   }, [])
 
   const faculty = resolveDesk(auth)
+  const empId =
+    parsePositiveInt(auth.emp_id) ??
+    parsePositiveInt(auth.profileDetails?.employeeId) ??
+    parsePositiveInt(auth.userDetails?.userRefId) ??
+    undefined
+  const updatedBy =
+    parsePositiveInt(auth.userid) ??
+    parsePositiveInt(auth.userDetails?.userId) ??
+    empId ??
+    0
+
   return (
     <div ref={attach}>
       {root && createPortal(
@@ -61,6 +73,9 @@ export default function StaffDesk() {
               <StaffPortalPage
                 key={faculty.employeeId}
                 faculty={faculty}
+                empId={empId}
+                updatedBy={updatedBy}
+                token={auth.token || undefined}
                 certificateStatuses={auth.staffCertificates}
                 onCertificateStatusChange={(number, status) =>
                   dispatch(setStaffCertificate({ number, status }))

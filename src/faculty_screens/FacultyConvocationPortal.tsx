@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
+import { useSelector } from "react-redux";
 import {
   CalendarDays,
   ChevronLeft,
@@ -13,10 +14,18 @@ import {
   UserRound,
   X,
 } from "lucide-react";
+import type { RootState } from "../redux/store";
 import {
-  FACULTY_CONVOCATION_STUDENTS,
-  type FacultyConvocationStudent,
-} from "./facultyConvocationData";
+  extractApiErrorMessage,
+  fetchConvocationStaffGraduateDetail,
+  fetchConvocationStaffGraduateList,
+  fetchConvocationStaffSeatMap,
+  mapApiRecordToFacultyStudent,
+  mergeFacultyGraduateDetails,
+  parsePositiveInt,
+  type FacultyGraduateRecord,
+} from "../convocation/api/convocationStaff";
+import type { SeatAllocation } from "../staffDesk/components/seating/SeatingLayout";
 import "./FacultyConvocationPortal.css";
 
 type ConvocationView = "students" | "seating" | "instructions";
@@ -67,9 +76,13 @@ function PageHeader({ view }: { view: ConvocationView }) {
 
 function StudentDrawer({
   student,
+  isLoading,
+  error,
   onClose,
 }: {
-  student: FacultyConvocationStudent;
+  student: FacultyGraduateRecord;
+  isLoading?: boolean;
+  error?: string | null;
   onClose: () => void;
 }) {
   return (
@@ -93,6 +106,16 @@ function StudentDrawer({
         </header>
 
         <div className="faculty-convocation-drawer-body">
+          {isLoading && (
+            <div className="rounded-lg border border-[#bfdbfe] bg-[#eff6ff] px-3 py-2 text-xs font-medium text-[#1d4ed8]">
+              Fetching latest graduate details…
+            </div>
+          )}
+          {error && (
+            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+              {error}
+            </div>
+          )}
           <div className="faculty-convocation-drawer-summary">
             <span className="faculty-convocation-avatar large">{initials(student.name)}</span>
             <div>
@@ -174,20 +197,95 @@ function StudentDrawer({
 }
 
 function StudentListView() {
+  const auth = useSelector((state: RootState) => state.authSlice);
+  const empId = useMemo(
+    () =>
+      parsePositiveInt(auth.emp_id) ??
+      parsePositiveInt(auth.profileDetails?.employeeId) ??
+      parsePositiveInt(auth.userDetails?.userRefId) ??
+      undefined,
+    [auth.emp_id, auth.profileDetails?.employeeId, auth.userDetails?.userRefId],
+  );
+  const [students, setStudents] = useState<FacultyGraduateRecord[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const [selected, setSelected] = useState<FacultyConvocationStudent | null>(null);
+  const [selected, setSelected] = useState<FacultyGraduateRecord | null>(null);
+  const [isLoadingDetail, setIsLoadingDetail] = useState(false);
+  const [detailError, setDetailError] = useState<string | null>(null);
+  const detailReqRef = useRef(0);
+
+  const loadGraduates = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const result = await fetchConvocationStaffGraduateList(
+        {
+          searchText: query.trim(),
+          pageNo: 0,
+          recordCount: 0,
+          ...(empId ? { empID: empId } : {}),
+        },
+        auth.token || undefined,
+      );
+      setStudents(result.items.map((item, idx) => mapApiRecordToFacultyStudent(item, idx)));
+    } catch (err) {
+      setStudents([]);
+      setError(extractApiErrorMessage(err, "Unable to load graduate list."));
+    } finally {
+      setIsLoading(false);
+    }
+  }, [auth.token, empId, query]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void loadGraduates();
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [loadGraduates]);
+
+  const handleOpenStudent = useCallback(
+    async (student: FacultyGraduateRecord) => {
+      setSelected(student);
+      setDetailError(null);
+      const numericId = parsePositiveInt(student.studentId ?? student.id);
+      if (!numericId) {
+        setIsLoadingDetail(false);
+        return;
+      }
+      const reqId = ++detailReqRef.current;
+      setIsLoadingDetail(true);
+      try {
+        const record = await fetchConvocationStaffGraduateDetail(numericId, auth.token || undefined);
+        if (detailReqRef.current !== reqId) return;
+        if (record) {
+          const detail = mapApiRecordToFacultyStudent(record);
+          setSelected((current) =>
+            current && current.id === student.id ? mergeFacultyGraduateDetails(current, detail) : current,
+          );
+        }
+      } catch (err) {
+        if (detailReqRef.current !== reqId) return;
+        setDetailError(extractApiErrorMessage(err, "Unable to load student details."));
+      } finally {
+        if (detailReqRef.current === reqId) setIsLoadingDetail(false);
+      }
+    },
+    [auth.token],
+  );
+
   const filtered = useMemo(() => {
     const value = query.trim().toLowerCase();
-    if (!value) return FACULTY_CONVOCATION_STUDENTS;
-    return FACULTY_CONVOCATION_STUDENTS.filter((student) =>
+    if (!value) return students;
+    return students.filter((student) =>
       [student.name, student.registerNumber, student.degree, student.program]
         .join(" ")
         .toLowerCase()
         .includes(value),
     );
-  }, [query]);
+  }, [students, query]);
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const activePage = Math.min(page, pageCount);
   const start = (activePage - 1) * pageSize;
@@ -213,6 +311,18 @@ function StudentListView() {
             />
           </label>
         </div>
+        {error && (
+          <div className="mx-4 mt-3 flex items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={() => void loadGraduates()}
+              className="rounded border border-red-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-100"
+            >
+              Retry
+            </button>
+          </div>
+        )}
         <div className="faculty-convocation-table-wrap">
           <table>
             <thead>
@@ -224,18 +334,21 @@ function StudentListView() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((student, index) => (
+              {isLoading && (
+                <tr><td colSpan={11} className="faculty-convocation-empty">Loading graduate list…</td></tr>
+              )}
+              {!isLoading && rows.map((student, index) => (
                 <tr key={student.id} className={selected?.id === student.id ? "selected" : ""}>
                   <td>{start + index + 1}</td>
                   <td><div className="faculty-convocation-student-cell"><strong>{student.name}</strong></div></td>
-                  <td><button type="button" className="faculty-registration-link" onClick={() => setSelected(student)}>{student.registerNumber}</button></td>
+                  <td><button type="button" className="faculty-registration-link" onClick={() => void handleOpenStudent(student)}>{student.registerNumber}</button></td>
                   <td>{student.academicYear}</td><td>{student.mobileNumber}</td>
                   <td>{student.personalEmail}</td><td>{student.officialEmail}</td><td>{student.degree}</td>
                   <td>{student.program}</td><td><span className="faculty-convocation-status">{student.graduationType}</span></td>
-                  <td><button type="button" aria-label={`View ${student.name}`} className="faculty-convocation-view-button" onClick={() => setSelected(student)}><span /><span /><span /></button></td>
+                  <td><button type="button" aria-label={`View ${student.name}`} className="faculty-convocation-view-button" onClick={() => void handleOpenStudent(student)}><span /><span /><span /></button></td>
                 </tr>
               ))}
-              {rows.length === 0 && <tr><td colSpan={11} className="faculty-convocation-empty">No students match your search.</td></tr>}
+              {!isLoading && rows.length === 0 && <tr><td colSpan={11} className="faculty-convocation-empty">{error ? "Unable to load students." : "No students found."}</td></tr>}
             </tbody>
           </table>
         </div>
@@ -249,20 +362,64 @@ function StudentListView() {
           </div>
         </footer>
       </section>
-      {selected && <StudentDrawer student={selected} onClose={() => setSelected(null)} />}
+      {selected && (
+        <StudentDrawer
+          student={selected}
+          isLoading={isLoadingDetail}
+          error={detailError}
+          onClose={() => {
+            detailReqRef.current += 1;
+            setSelected(null);
+            setIsLoadingDetail(false);
+            setDetailError(null);
+          }}
+        />
+      )}
     </>
   );
 }
 
 function SeatingView() {
-  const [selectedId, setSelectedId] = useState(FACULTY_CONVOCATION_STUDENTS[0].id);
-  const selected = FACULTY_CONVOCATION_STUDENTS.find((student) => student.id === selectedId)!;
-  const [gateId, setGateId] = useState<1 | 2>(
-    selected.gate === "Gate 01" ? 1 : 2,
+  const auth = useSelector((state: RootState) => state.authSlice);
+  const empId = useMemo(
+    () =>
+      parsePositiveInt(auth.emp_id) ??
+      parsePositiveInt(auth.profileDetails?.employeeId) ??
+      parsePositiveInt(auth.userDetails?.userRefId) ??
+      undefined,
+    [auth.emp_id, auth.profileDetails?.employeeId, auth.userDetails?.userRefId],
   );
+  const [allocations, setAllocations] = useState<SeatAllocation[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState("");
+  const [gateId, setGateId] = useState<1 | 2>(1);
+
+  const loadSeatMap = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const result = await fetchConvocationStaffSeatMap(
+        { ...(empId ? { empID: empId } : {}) },
+        auth.token || undefined,
+      );
+      setAllocations(result.items);
+      setSelectedId((curr) =>
+        curr && result.items.some((s) => s.id === curr) ? curr : (result.items[0]?.id || ""),
+      );
+    } catch (err) {
+      setAllocations([]);
+      setError(extractApiErrorMessage(err, "Unable to load seat map."));
+    } finally {
+      setIsLoading(false);
+    }
+  }, [auth.token, empId]);
+
   useEffect(() => {
-    setGateId(selected.gate === "Gate 01" ? 1 : 2);
-  }, [selected.id, selected.gate]);
+    void loadSeatMap();
+  }, [loadSeatMap]);
+
+  const selected = allocations.find((item) => item.id === selectedId) || allocations[0] || null;
   const rows = "ABCDEFGHIJKL".split("");
   const blocks = [
     { x0: 40, start: 1, count: 8 },
@@ -277,20 +434,22 @@ function SeatingView() {
     1: { x: 236, y: 488, label: "Gate 1" },
     2: { x: 496, y: 488, label: "Gate 2" },
   };
-  const occupiedSeats = new Set([
-    "A-3", "B-9", "C-14", "D-5", "F-10", "F-13",
-    "G-12", "H-20", "E-22", "J-2", "K-15", "L-7",
-  ]);
-  const selectedSeatId = `${selected.row}-${selected.seat}`;
-  const selectedRowIndex = rows.indexOf(selected.row);
-  const selectedBlockIndex = blocks.findIndex(
-    (block) =>
-      selected.seat >= block.start &&
-      selected.seat < block.start + block.count,
+  const occupiedSeats = useMemo(
+    () => new Set(allocations.map((a) => `${a.row}-${a.seat}`)),
+    [allocations],
   );
-  const selectedBlock = blocks[selectedBlockIndex];
+  const selectedSeatId = selected ? `${selected.row}-${selected.seat}` : "";
+  const selectedRowIndex = selected ? rows.indexOf(selected.row) : -1;
+  const selectedBlockIndex = selected
+    ? blocks.findIndex(
+        (block) =>
+          selected.seat >= block.start &&
+          selected.seat < block.start + block.count,
+      )
+    : -1;
+  const selectedBlock = selectedBlockIndex >= 0 ? blocks[selectedBlockIndex] : undefined;
   const selectedPosition =
-    selectedRowIndex >= 0 && selectedBlock
+    selected && selectedRowIndex >= 0 && selectedBlock
       ? {
           row: selected.row,
           seat: selected.seat,
@@ -359,15 +518,49 @@ function SeatingView() {
         );
         return result;
       })()
-    : ["Seat not found."];
+    : [selected ? `Allocated seat is ${selected.row}-${selected.seat}.` : "No seat selected."];
+
+  if (isLoading) {
+    return (
+      <section className="faculty-convocation-seating">
+        <div className="faculty-convocation-empty">Loading seat map…</div>
+      </section>
+    );
+  }
+
+  if (error) {
+    return (
+      <section className="faculty-convocation-seating">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => void loadSeatMap()}
+            className="rounded border border-red-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-100"
+          >
+            Retry
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  if (!selected) {
+    return (
+      <section className="faculty-convocation-seating">
+        <div className="faculty-convocation-empty">No seat allocations available.</div>
+      </section>
+    );
+  }
+
   return (
     <section className="faculty-convocation-seating">
       <div className="faculty-convocation-seating-grid">
         <aside>
           <p>SEAT LOCATOR</p>
-          <h3>Allocated attendees <span>{FACULTY_CONVOCATION_STUDENTS.length}</span></h3>
-          {FACULTY_CONVOCATION_STUDENTS.map((student) => (
-            <button type="button" key={student.id} className={selectedId === student.id ? "active" : ""} onClick={() => setSelectedId(student.id)}>
+          <h3>Allocated attendees <span>{allocations.length}</span></h3>
+          {allocations.map((student) => (
+            <button type="button" key={student.id} className={selected.id === student.id ? "active" : ""} onClick={() => setSelectedId(student.id)}>
               <span className="faculty-convocation-avatar">{initials(student.name)}</span>
               <span><strong>{student.name}</strong><small>{student.registerNumber}</small></span>
               <b>{student.row}-{student.seat}</b>

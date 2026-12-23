@@ -70,6 +70,8 @@ export interface Student {
   bundleStatus?: 'Handed Over' | 'Pending' | string
 
   // Convocation student API fields
+  studentId?: number
+  empId?: number | null
   totalCount?: number
   academicYear?: string
   aadharNumber?: string
@@ -86,6 +88,10 @@ export interface Student {
   gownReceivedAt?: string | null
   gownReturnedAt?: string | null
   refreshmentReceivedAt?: string | null
+  isCertificateIssued?: 'Yes' | 'No'
+  certificateIssuedAt?: string | null
+  isCoeHandover?: 'Yes' | 'No'
+  coeHandoverAt?: string | null
   tokens?: string
   source?: 'api' | 'mock'
 }

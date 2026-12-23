@@ -22,12 +22,16 @@ interface ConvocationDetailDrawerProps {
   open: boolean
   onClose: () => void
   student: Student | null
+  isLoading?: boolean
+  error?: string | null
 }
 
 export function ConvocationDetailDrawer({
   open,
   onClose,
   student,
+  isLoading = false,
+  error = null,
 }: ConvocationDetailDrawerProps) {
   const [drawerWidth, setDrawerWidth] = useState<number | string>(() =>
     typeof window !== 'undefined' && window.innerWidth < 520 ? '92vw' : 480
@@ -111,6 +115,17 @@ export function ConvocationDetailDrawer({
 
         {/* Scrollable Content */}
         <div className="flex-1 space-y-4 overflow-y-auto p-5">
+          {isLoading && (
+            <div className="flex items-center gap-2 rounded-lg border border-[#bfdbfe] bg-[#eff6ff] px-3.5 py-2.5 text-[12px] font-medium text-[#1d4ed8]">
+              <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#1d4ed8] border-t-transparent" />
+              Fetching latest student details…
+            </div>
+          )}
+          {error && (
+            <div className="rounded-lg border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-[12px] font-medium text-[#b91c1c]">
+              {error}
+            </div>
+          )}
           {/* Profile Card */}
           <div className="rounded-xl border border-[#e2e8f0] bg-white p-4 shadow-xs">
             <div className="flex items-center gap-3.5">
@@ -613,6 +628,42 @@ export function ConvocationDetailDrawer({
                   <p className="mt-0.5 font-bold text-[#1d4ed8]">
                     <span className="inline-flex items-center gap-1 rounded bg-[#eff6ff] px-2 py-0.5 text-[11px] font-bold text-[#1d4ed8]">
                       <Package size={12} /> {student.bundleId}
+                    </span>
+                  </p>
+                </div>
+              )}
+              {student.isCertificateIssued !== undefined && (
+                <div>
+                  <span className="text-[10.5px] font-semibold tracking-wider text-[#94a3b8] uppercase">
+                    Certificate Issued
+                  </span>
+                  <p className="mt-0.5">
+                    <span
+                      className={`inline-block rounded px-2 py-0.5 text-[10.5px] font-bold ${
+                        student.isCertificateIssued === 'Yes'
+                          ? 'bg-[#dcfce7] text-[#15803d]'
+                          : 'bg-[#f1f5f9] text-[#64748b]'
+                      }`}
+                    >
+                      {student.isCertificateIssued}
+                    </span>
+                  </p>
+                </div>
+              )}
+              {student.isCoeHandover !== undefined && (
+                <div>
+                  <span className="text-[10.5px] font-semibold tracking-wider text-[#94a3b8] uppercase">
+                    COE Handover
+                  </span>
+                  <p className="mt-0.5">
+                    <span
+                      className={`inline-block rounded px-2 py-0.5 text-[10.5px] font-bold ${
+                        student.isCoeHandover === 'Yes'
+                          ? 'bg-[#dcfce7] text-[#15803d]'
+                          : 'bg-[#f1f5f9] text-[#64748b]'
+                      }`}
+                    >
+                      {student.isCoeHandover}
                     </span>
                   </p>
                 </div>
