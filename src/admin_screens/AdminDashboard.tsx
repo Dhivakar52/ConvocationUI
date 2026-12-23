@@ -849,7 +849,7 @@ const AdminDashboard = () => {
                 </span>
                 <span className="text-right">
                   <span
-                    className="inline-flex items-center gap-0.5 rounded-[5px] bg-white/75 px-1.5 py-0.5 text-[9px] font-bold"
+                    className="inline-flex items-center gap-0.5 rounded-[4px] bg-white/75 px-1.5 py-0.5 text-[9px] font-bold"
                     style={{ color: item.color }}
                   >
                     <ArrowUp size={9} /> {item.change}
@@ -886,7 +886,7 @@ const AdminDashboard = () => {
                   </p>
                 </span>
                 <span>
-                  <span className="inline-flex items-center gap-0.5 rounded-[5px] bg-[#EAF8F0] px-1.5 py-0.5 text-[8px] font-bold text-[#16A34A]">
+                  <span className="inline-flex items-center gap-0.5 rounded-[4px] bg-[#EAF8F0] px-1.5 py-0.5 text-[8px] font-bold text-[#16A34A]">
                     <ArrowUp size={8} /> {item.change}
                   </span>
                   <span className="mt-0.5 block text-[8px] font-semibold leading-tight text-[#697386]">

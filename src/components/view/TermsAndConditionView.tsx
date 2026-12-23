@@ -55,7 +55,7 @@ const TermsAndConditionView: React.FC<TERMANDCONDITION> = () => {
   return (
     <section className="mt-3 flex min-h-[calc(100dvh-76px)] flex-col rounded-xl bg-white px-4 py-4 font-thin sm:mt-5 sm:min-h-[calc(100dvh-90px)] sm:rounded-2xl sm:px-6 sm:py-5 md:h-[70vh] md:min-h-0 md:px-7">
       {/* stepper content  */}
-      <h1 className="font-dm-sans text-[20px] font-medium sm:text-[22px] md:text-[20px]">
+      <h1 className="font-sans text-[20px] font-medium sm:text-[22px] md:text-[20px]">
         Terms & Conditions
       </h1>
 
@@ -64,10 +64,10 @@ const TermsAndConditionView: React.FC<TERMANDCONDITION> = () => {
           {mockTermsAndConditions.map((item, index) => {
             return (
               <div key={index} className="my-3 sm:my-4">
-                <h1 className="font-dm-sans my-1 text-[16px] font-medium text-black sm:text-[18px] md:text-[16px]">
+                <h1 className="font-sans my-1 text-[16px] font-medium text-black sm:text-[18px] md:text-[16px]">
                   {item.title}
                 </h1>
-                <p className="font-dm-sans text-[14px] leading-relaxed text-terms-gray sm:text-[16px] md:text-[14px]">
+                <p className="font-sans text-[14px] leading-relaxed text-terms-gray sm:text-[16px] md:text-[14px]">
                   {item.content}
                 </p>
               </div>
@@ -83,7 +83,7 @@ const TermsAndConditionView: React.FC<TERMANDCONDITION> = () => {
           showPassword={false}
           onChange={(e) => setIsAccept(e.target.checked)}
         />
-        <span className="font-dm-sans text-[14px] leading-snug text-black sm:my-2 sm:text-[16px] md:text-[14.5px]">
+        <span className="font-sans text-[14px] leading-snug text-black sm:my-2 sm:text-[16px] md:text-[14.5px]">
           I have read and agree to the Terms & Conditions
         </span>
       </div>

@@ -54,7 +54,7 @@ export function AdminConvocationPortal({ defaultPage }: { defaultPage?: Convocat
   }, [defaultPage, location.pathname]);
 
   return (
-    <div className="w-full min-h-full flex flex-col bg-[#f6f7fc] font-dm-sans min-w-0 max-w-full overflow-x-hidden">
+    <div className="w-full min-h-full flex flex-col bg-[#f6f7fc] font-sans min-w-0 max-w-full overflow-x-hidden">
       {/* Convocation Workspace Content */}
       <div className="app-shell flex-1 flex flex-col w-full min-h-0 min-w-0 max-w-full">
         <main className="w-full flex-1 min-w-0 max-w-full">

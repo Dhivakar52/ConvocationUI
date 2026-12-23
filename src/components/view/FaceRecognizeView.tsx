@@ -55,10 +55,10 @@ const FaceRecognizeView: React.FC<TFACERECOGNIZE> = () => {
     <div className=" flex flex-col h-auto overflow-auto scroll-none bg-white mt-8 rounded-2xl px-7 py-5 font-thin gap-2">
       {/* heading */}
       <section className="w-full flex flex-col md:gap-1 gap-2 items-center md:my-1 my-2">
-        <h1 className="font-dm-sans md:text-[20px] text-[22px]">
+        <h1 className="font-sans md:text-[20px] text-[22px]">
           Capture Your Video
         </h1>
-        <p className="font-dm-sans md:text-[15px] text-[16px] text-terms-gray">
+        <p className="font-sans md:text-[15px] text-[16px] text-terms-gray">
           Position yourself in the center and click capture
         </p>
       </section>
@@ -167,7 +167,7 @@ const FaceRecognizeView: React.FC<TFACERECOGNIZE> = () => {
 
       {/* note section */}
       <section className="border border-custom-gray py-3 px-3 bg-light-blue rounded-[10px]">
-        <p className="font-dm-sans text-[14px] text-dark-blue text-center">
+        <p className="font-sans text-[14px] text-dark-blue text-center">
           Make sure your face is clearly visible and centered in the frame
         </p>
       </section>

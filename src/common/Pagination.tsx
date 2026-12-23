@@ -35,7 +35,7 @@ const useStyles = createStyles(({ css }) => ({
     flex-wrap: wrap;
     gap: 12px;
     width: 100%;
-    font-family: "DM Sans", sans-serif;
+    font-family: "Geist", sans-serif;
 
     .ant-pagination {
       display: flex;
@@ -43,7 +43,7 @@ const useStyles = createStyles(({ css }) => ({
       flex-wrap: wrap;
       gap: 4px;
       margin: 0 !important;
-      font-family: "DM Sans", sans-serif !important;
+      font-family: "Geist", sans-serif !important;
     }
 
     .ant-pagination-item,
@@ -188,7 +188,7 @@ export const Pagination = ({
       theme={{
         token: {
           colorPrimary: COLOR.darkBlue,
-          fontFamily: '"DM Sans", sans-serif',
+          fontFamily: '"Geist", sans-serif',
           borderRadius: 6,
         },
       }}

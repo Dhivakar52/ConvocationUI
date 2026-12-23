@@ -84,10 +84,10 @@ export function ConvocationDetailDrawer({
       width={drawerWidth}
       closable={false}
       styles={{
-        body: { padding: 0, backgroundColor: '#f8fafc', fontFamily: "'DM Sans', sans-serif" },
+        body: { padding: 0, backgroundColor: '#f8fafc', fontFamily: '"Geist", sans-serif' },
       }}
     >
-      <div className="flex h-full flex-col font-dm-sans text-[#1e293b]">
+      <div className="flex h-full flex-col font-sans text-[#1e293b]">
         {/* Header */}
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#e2e8f0] bg-white px-5 py-4 shadow-2xs">
           <div className="flex items-center gap-2.5">
@@ -381,7 +381,7 @@ export function ConvocationDetailDrawer({
                 <Users size={14} className="text-[#2563eb]" />
                 <h4 className="text-[12.5px] font-bold text-[#0f172a]">Guest Detail</h4>
                 {guestCount > 0 && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#eff6ff] px-2 py-0.5 text-[10.5px] font-bold text-[#1d4ed8] border border-[#bfdbfe]">
+                  <span className="inline-flex items-center gap-1 rounded-[4px] bg-[#eff6ff] px-2 py-0.5 text-[10.5px] font-bold text-[#1d4ed8] border border-[#bfdbfe]">
                     <Users size={11} />
                     {guestCount} {guestCount === 1 ? 'Guest' : 'Guests'}
                   </span>

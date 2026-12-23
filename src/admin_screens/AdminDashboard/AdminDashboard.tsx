@@ -6,7 +6,7 @@ import FoodCouponMonitoring from "./components/FoodCouponMonitoring";
 import OnGroundOperations from "./components/OnGroundOperations";
 import RegistrationPayment from "./components/RegistrationPayment";
 
-const FacultyDashboard: React.FC = () => {
+const AdminDashboard: React.FC = () => {
   const {
     header,
     eventPopulation,
@@ -16,7 +16,7 @@ const FacultyDashboard: React.FC = () => {
   } = FACULTY_DASHBOARD_DATA;
 
   return (
-    <div className="min-h-full w-full overflow-x-hidden bg-silver-bg pb-6 font-dm-sans">
+    <div className="min-h-full w-full overflow-x-hidden bg-silver-bg pb-6 font-sans">
       <div className="flex w-full flex-col gap-6">
         {/* Executive Dashboard Header */}
         <DashboardHeader data={header} />
@@ -54,4 +54,4 @@ const FacultyDashboard: React.FC = () => {
   );
 };
 
-export default FacultyDashboard;
+export default AdminDashboard;

@@ -1464,7 +1464,7 @@ const AdminStudentInfo = () => {
                       {isColumnVisible("department") && (
                         <span className="min-w-0">
                           <span
-                            className={`inline-flex max-w-full h-[25px] items-center rounded-[6px] px-2 text-[11px] font-semibold ${getDepartmentBadgeClass(
+                            className={`inline-flex max-w-full h-[25px] items-center rounded-[4px] px-2 text-[11px] font-semibold ${getDepartmentBadgeClass(
                               student.department,
                             )}`}
                             title={student.department}
@@ -2248,7 +2248,7 @@ const AdminStudentInfo = () => {
                         <div className="absolute bottom-[10%] right-[22%] h-[26px] w-[26px] rounded-full " />
                         <div className="relative z-10 flex h-full flex-col justify-between">
                           <div className="flex items-start justify-between gap-3">
-                            <p className="font-serif text-[16px] font-bold">
+                            <p className="font-sans text-[16px] font-bold">
                               Travel Card
                             </p>
                             {renderDigitalCardStatusButton(

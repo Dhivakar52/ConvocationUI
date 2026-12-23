@@ -265,7 +265,7 @@ const AdminTokenRegistration = () => {
                     </span>
                   </span>
                   <span
-                    className={`inline-flex h-[34px] shrink-0 items-center rounded-[7px] px-3 text-sm font-semibold ${getDepartmentBadgeClass(
+                    className={`inline-flex h-[34px] shrink-0 items-center rounded-[4px] px-3 text-sm font-semibold ${getDepartmentBadgeClass(
                       student.department,
                     )}`}
                   >
@@ -324,7 +324,7 @@ const AdminTokenRegistration = () => {
                     <span className="min-w-0 truncate">{student.email}</span>
                     <span className="min-w-0">
                       <span
-                        className={`inline-flex h-[34px] max-w-full items-center rounded-[7px] px-3 text-sm font-semibold ${getDepartmentBadgeClass(
+                        className={`inline-flex h-[34px] max-w-full items-center rounded-[4px] px-3 text-sm font-semibold ${getDepartmentBadgeClass(
                           student.department,
                         )}`}
                       >

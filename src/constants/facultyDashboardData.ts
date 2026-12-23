@@ -195,10 +195,17 @@ const EVENT_POPULATION_CARDS: EventPopulationCardData[] = [
     icon: "user-check",
   },
   {
-    id: "faculty-event-team",
-    title: "Faculty & event team",
-    value: 250,
-    description: "150 faculty · 100 event/technical.",
+    id: "faculty-team",
+    title: "Faculty  team",
+    value: 150,
+    description: "150 faculty ",
+    icon: "briefcase",
+  },
+  {
+    id: "event-team",
+    title: "Event team",
+    value: 100,
+    description: "100 event/technical.",
     icon: "briefcase",
   },
 ];
@@ -323,7 +330,7 @@ export const FACULTY_DASHBOARD_DATA: FacultyDashboardData = {
         pending: 1802,
         rows: [
           { category: "Students", eligible: 2551, redeemed: 1800, pending: 751 },
-          { category: "Guests", eligible: 2551, redeemed: 1650, pending: 901 },
+          { category: "Guests", eligible: 0, redeemed: 0, pending: 0 },
           { category: "Volunteers", eligible: 100, redeemed: 80, pending: 20 },
           { category: "Faculty", eligible: 150, redeemed: 90, pending: 60 },
           { category: "Event team", eligible: 100, redeemed: 30, pending: 70 },
@@ -341,7 +348,7 @@ export const FACULTY_DASHBOARD_DATA: FacultyDashboardData = {
         pending: 2252,
         rows: [
           { category: "Students", eligible: 2551, redeemed: 1600, pending: 951 },
-          { category: "Guests", eligible: 2551, redeemed: 1450, pending: 1101 },
+          { category: "Guests", eligible: 0, redeemed: 0, pending: 0 },
           { category: "Volunteers", eligible: 100, redeemed: 70, pending: 30 },
           { category: "Faculty", eligible: 150, redeemed: 55, pending: 95 },
           { category: "Event team", eligible: 100, redeemed: 25, pending: 75 },

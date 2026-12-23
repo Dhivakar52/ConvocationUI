@@ -54,10 +54,10 @@ const WalletView = () => {
   //       <div className="flex items-center justify-center gap-4">
   //         {image_background({ Icon: wallet_items.icon })}
   //         <div>
-  //           <h1 className="my-1 font-dm-sans text-[16px] font-semibold leading-tight text-[#1f2026] max-md:text-[16px]">
+  //           <h1 className="my-1 font-sans text-[16px] font-semibold leading-tight text-[#1f2026] max-md:text-[16px]">
   //             {wallet_items.title}
   //           </h1>
-  //           <p className="font-dm-sans text-[14px] font-medium leading-tight text-[#6b6b73] max-md:text-[14px]">
+  //           <p className="font-sans text-[14px] font-medium leading-tight text-[#6b6b73] max-md:text-[14px]">
   //             {wallet_items.description}
   //           </p>
   //         </div>

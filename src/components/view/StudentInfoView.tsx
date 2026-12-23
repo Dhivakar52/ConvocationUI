@@ -246,7 +246,7 @@ const StudentInfoView = () => {
   ];
 
   return (
-    <div className="min-h-full w-full bg-[#F4F4F6] font-dm-sans">
+    <div className="min-h-full w-full bg-[#F4F4F6] font-sans">
       <div className="grid min-h-full min-w-0 grid-cols-1 gap-2 p-1 sm:gap-2.5 sm:p-2.5 md:grid-cols-2 xl:h-full xl:min-h-[650px] xl:grid-cols-[minmax(250px,30%)_minmax(0,1fr)] xl:grid-rows-[220px_minmax(320px,1fr)] xl:p-3">
         <section className="min-w-0 overflow-hidden rounded-[9px] bg-white p-3 shadow-sm xl:min-h-0">
           <div className="flex flex-col items-center text-center">
@@ -262,10 +262,10 @@ const StudentInfoView = () => {
               Enrolled on {formatDisplayDate(enrollmentDate)}
             </p>
             <div className="mt-1 flex flex-wrap justify-center gap-2">
-              <span className="rounded-full bg-[#E4F1FF] px-2.5 py-0.5 text-[12px] text-[#1F2937]">
+              <span className="rounded-[4px] bg-[#E4F1FF] px-2.5 py-0.5 text-[12px] text-[#1F2937]">
                 {studentId}
               </span>
-              <span className="rounded-full bg-[#FFECEC] px-2.5 py-0.5 text-[12px] text-[#1F2937]">
+              <span className="rounded-[4px] bg-[#FFECEC] px-2.5 py-0.5 text-[12px] text-[#1F2937]">
                 {enrollmentStatus}
               </span>
             </div>

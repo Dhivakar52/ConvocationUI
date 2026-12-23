@@ -93,7 +93,7 @@ const useStyles = createStyles(({ css }) => ({
 
     .ant-table {
       background: #ffffff;
-      font-family: "DM Sans", sans-serif !important;
+      font-family: "Geist", sans-serif !important;
     }
 
     .ant-table-content,
@@ -125,7 +125,7 @@ const useStyles = createStyles(({ css }) => ({
     .ant-table-thead > tr > td {
       background-color: ${COLOR.darkBlue} !important;
       color: #ffffff !important;
-      font-family: "DM Sans", sans-serif !important;
+      font-family: "Geist", sans-serif !important;
       font-size: 11.5px !important;
       font-weight: 700 !important;
       letter-spacing: 0.03em;
@@ -172,10 +172,19 @@ const useStyles = createStyles(({ css }) => ({
       background-color: ${COLOR.darkBlue} !important;
     }
 
-    .ant-table-tbody > tr > td {
+    .ant-table-tbody > tr.ant-table-measure-row > td {
+      padding: 0 !important;
+      border: 0 !important;
+      height: 0 !important;
+      line-height: 0 !important;
+      font-size: 0 !important;
+      background: transparent !important;
+    }
+
+    .ant-table-tbody > tr.ant-table-row > td {
       background-color: #ffffff;
       color: #1e293b !important;
-      font-family: "DM Sans", sans-serif !important;
+      font-family: "Geist", sans-serif !important;
       font-size: 12.5px !important;
       font-weight: 500;
       padding: 5px 14px !important;
@@ -186,14 +195,13 @@ const useStyles = createStyles(({ css }) => ({
       transition: background-color 0.15s ease;
     }
 
-    .ant-table-tbody > tr:hover > td,
     .ant-table-tbody > tr.ant-table-row:hover > td,
     .ant-table-tbody > tr.ant-table-row:hover > td.ant-table-cell-fix-left,
     .ant-table-tbody > tr.ant-table-row:hover > td.ant-table-cell-fix-right {
       background-color: #eff6ff !important;
     }
 
-    .ant-table-tbody > tr:last-child > td {
+    .ant-table-tbody > tr.ant-table-row:last-child > td {
       border-bottom: none !important;
     }
 
@@ -486,7 +494,11 @@ export function DataTable<TData extends object, TValue = unknown>({
   ]);
 
   const tableData = useMemo<TData[]>(() => {
-    if (!isLoading) return data;
+    if (!isLoading) {
+      return Array.isArray(data)
+        ? data.filter((item): item is TData => item != null && typeof item === "object")
+        : [];
+    }
     return Array.from({ length: Math.max(1, skeletonRows) }, (_, idx) => {
       return { __skeletonKey: `skeleton-${idx}` } as unknown as TData;
     });
@@ -510,7 +522,7 @@ export function DataTable<TData extends object, TValue = unknown>({
         theme={{
           token: {
             colorPrimary: COLOR.darkBlue,
-            fontFamily: '"DM Sans", sans-serif',
+            fontFamily: '"Geist", sans-serif',
             borderRadius: 8,
           },
           components: {

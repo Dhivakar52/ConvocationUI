@@ -88,7 +88,7 @@ const CredentialCardView: React.FC<CredentialProps> = ({
           <div className="absolute inset-0 bg-[#0b347f]/30" />
           <div className="relative flex items-start justify-between gap-5">
             <div className="flex items-center gap-3">
-              <span className="rounded-[7px] bg-[#3ef05e] px-3 py-1 text-[14px] font-semibold leading-none text-[#073d18] max-sm:text-[12px]">
+              <span className="rounded-[4px] bg-[#3ef05e] px-3 py-1 text-[14px] font-semibold leading-none text-[#073d18] max-sm:text-[12px]">
                 mDoc
               </span>
               <p className="text-[14px] font-semibold text-white max-sm:text-[13px]">

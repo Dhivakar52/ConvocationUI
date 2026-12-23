@@ -681,7 +681,7 @@ const AdminEnrolmentIdvs = () => {
                       </span>
                     </span>
                     <span
-                      className={`inline-flex h-[32px] shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold ${statusClass.pill}`}
+                      className={`inline-flex h-[32px] shrink-0 items-center gap-2 rounded-[4px] px-4 text-sm font-semibold ${statusClass.pill}`}
                     >
                       <span
                         className={`h-[7px] w-[7px] rounded-full ${statusClass.dot}`}
@@ -706,7 +706,7 @@ const AdminEnrolmentIdvs = () => {
                       <p className="text-xs uppercase text-[#747782]">
                         Enrolment
                       </p>
-                      <span className="inline-flex h-[32px] items-center gap-2 rounded-full bg-[#DFF8ED] px-4 text-sm font-semibold text-[#00956B]">
+                      <span className="inline-flex h-[32px] items-center gap-2 rounded-[4px] bg-[#DFF8ED] px-4 text-sm font-semibold text-[#00956B]">
                         <span className="h-[7px] w-[7px] rounded-full bg-[#00956B]" />
                         Enrolled
                       </span>
@@ -771,7 +771,7 @@ const AdminEnrolmentIdvs = () => {
                         </span>
                       </span>
                       <span>
-                        <span className="inline-flex h-[25px] items-center gap-1.5 rounded-full bg-[#DFF8ED] px-2.5 text-[11px] font-semibold text-[#00956B]">
+                        <span className="inline-flex h-[25px] items-center gap-1.5 rounded-[4px] bg-[#DFF8ED] px-2.5 text-[11px] font-semibold text-[#00956B]">
                           <span className="h-[6px] w-[6px] rounded-full bg-[#00956B]" />
                           Enrolled
                         </span>
@@ -780,7 +780,7 @@ const AdminEnrolmentIdvs = () => {
                       <span className="truncate">{row.batchYear}</span>
                       <span>
                         <span
-                          className={`inline-flex h-[25px] items-center gap-1.5 rounded-full px-2.5 text-[11px] font-semibold ${statusClass.pill}`}
+                          className={`inline-flex h-[25px] items-center gap-1.5 rounded-[4px] px-2.5 text-[11px] font-semibold ${statusClass.pill}`}
                         >
                           <span
                             className={`h-[6px] w-[6px] rounded-full ${statusClass.dot}`}
@@ -937,7 +937,7 @@ const AdminEnrolmentIdvs = () => {
               NR
             </div>
             <div className="min-w-0">
-              <span className="inline-flex rounded-[6px] bg-[#2459D6] px-2.5 py-1 text-xs font-semibold text-white">
+              <span className="inline-flex rounded-[4px] bg-[#2459D6] px-2.5 py-1 text-xs font-semibold text-white">
                 mDoc
               </span>
               <h2 className="mt-3 text-[20px] font-semibold text-[#202124]">

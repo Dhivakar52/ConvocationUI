@@ -170,7 +170,7 @@ export function TableToolbarActions<TData = unknown, TValue = unknown>({
             >
               <Filter className="w-4 h-4" />
               {activeFilterCount && activeFilterCount > 0 ? (
-                <span className="px-1.5 py-0.5 rounded-full bg-[#00458f] text-white text-[10px] font-bold leading-none">
+                <span className="px-1.5 py-0.5 rounded-[4px] bg-[#00458f] text-white text-[10px] font-bold leading-none">
                   {activeFilterCount}
                 </span>
               ) : null}
@@ -193,7 +193,7 @@ export function TableToolbarActions<TData = unknown, TValue = unknown>({
           >
             <Filter className="w-4 h-4" />
             {activeFilterCount && activeFilterCount > 0 ? (
-              <span className="px-1.5 py-0.5 rounded-full bg-[#00458f] text-white text-[10px] font-bold leading-none">
+              <span className="px-1.5 py-0.5 rounded-[4px] bg-[#00458f] text-white text-[10px] font-bold leading-none">
                 {activeFilterCount}
               </span>
             ) : null}
@@ -301,7 +301,7 @@ export function TableToolbarActions<TData = unknown, TValue = unknown>({
                 >
                   <SlidersHorizontal className="h-4 w-4" />
                   {activeFilterCount && activeFilterCount > 0 ? (
-                    <span className="absolute -top-1.5 -right-1.5 min-w-[16px] px-1 py-0.5 rounded-full bg-[#00458f] text-white text-[10px] font-bold leading-none text-center">
+                    <span className="absolute -top-1.5 -right-1.5 min-w-[16px] px-1 py-0.5 rounded-[4px] bg-[#00458f] text-white text-[10px] font-bold leading-none text-center">
                       {activeFilterCount}
                     </span>
                   ) : hasActiveFilters ? (
@@ -323,7 +323,7 @@ export function TableToolbarActions<TData = unknown, TValue = unknown>({
               >
                 <SlidersHorizontal className="h-4 w-4" />
                 {activeFilterCount && activeFilterCount > 0 ? (
-                  <span className="absolute -top-1.5 -right-1.5 min-w-[16px] px-1 py-0.5 rounded-full bg-[#00458f] text-white text-[10px] font-bold leading-none text-center">
+                  <span className="absolute -top-1.5 -right-1.5 min-w-[16px] px-1 py-0.5 rounded-[4px] bg-[#00458f] text-white text-[10px] font-bold leading-none text-center">
                     {activeFilterCount}
                   </span>
                 ) : hasActiveFilters ? (
@@ -362,7 +362,7 @@ export function TableToolbarActions<TData = unknown, TValue = unknown>({
                 >
                   <SlidersHorizontal className="h-4 w-4" />
                   {activeFilterCount && activeFilterCount > 0 ? (
-                    <span className="px-1.5 py-0.5 rounded-full bg-[#00458f] text-white text-[10px] font-bold leading-none">
+                    <span className="px-1.5 py-0.5 rounded-[4px] bg-[#00458f] text-white text-[10px] font-bold leading-none">
                       {activeFilterCount}
                     </span>
                   ) : hasActiveFilters ? (

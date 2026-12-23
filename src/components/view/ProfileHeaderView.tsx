@@ -171,7 +171,7 @@ const ProfileHeaderView: React.FC<T_PROFILE> = ({
             className="transition-transform duration-200 group-hover:scale-110"
           />
 
-          <p className="font-dm-sans text-[12px] font-medium leading-none">
+          <p className="font-sans text-[12px] font-medium leading-none">
             Logout
           </p>
         </section>

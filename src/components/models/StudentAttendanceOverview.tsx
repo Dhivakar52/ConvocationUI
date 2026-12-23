@@ -191,7 +191,7 @@ const AttendanceDetailsDrawer: React.FC<AttendanceDetailsDrawerProps> = ({
                 Overall Status
               </span>
               <span
-                className={`inline-flex items-center px-4 py-2 rounded-full text-sm font-medium border shadow-sm ${getStatusColor(attendanceRecord.status)}`}
+                className={`inline-flex items-center px-4 py-2 rounded-[4px] text-sm font-medium border shadow-sm ${getStatusColor(attendanceRecord.status)}`}
               >
                 <span className="mr-2 text-lg">
                   {getStatusIcon(attendanceRecord.status)}
@@ -334,7 +334,7 @@ const AttendanceDetailsDrawer: React.FC<AttendanceDetailsDrawerProps> = ({
                             {subject.time}
                           </span>
                           <span
-                            className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium border ${getSubjectStatusBadge(subject.status)}`}
+                            className={`inline-flex items-center px-3 py-1 rounded-[4px] text-xs font-medium border ${getSubjectStatusBadge(subject.status)}`}
                           >
                             <span className="mr-1">
                               {getStatusIcon(subject.status)}

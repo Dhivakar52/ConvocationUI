@@ -99,7 +99,7 @@ const DashboardSideNavView: React.FC<{
                           color: COLOR.white,
                           opacity: isParentActive ? 1 : 0.4,
                         }}
-                        className="text-left font-dm-sans text-[13px]"
+                        className="text-left font-sans text-[13px]"
                       >
                         {nav.title}
                       </h3>
@@ -140,7 +140,7 @@ const DashboardSideNavView: React.FC<{
                                 color: COLOR.white,
                                 opacity: isActive ? 1 : 0.55,
                               }}
-                              className="font-dm-sans text-[12px]"
+                              className="font-sans text-[12px]"
                             >
                               {child.title}
                             </h3>
@@ -182,7 +182,7 @@ const DashboardSideNavView: React.FC<{
                       color: COLOR.white,
                       opacity: isActive ? 1 : 0.4,
                     }}
-                    className="font-dm-sans text-[13px]"
+                    className="font-sans text-[13px]"
                   >
                     {isSideBarOpen && nav.title}
                   </h3>

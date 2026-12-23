@@ -47,11 +47,11 @@ const LoginScreen = () => {
   const [isPasswordShow, setIsPasswordShow] = useState<boolean>(true);
 
   const loginInputClass =
-    "h-10 sm:h-[46px] text-[13px] sm:text-[14px] w-full rounded-[9px] px-10 sm:px-12 font-dm-sans focus:outline-none text-[#4f566b] border border-[#e4e4e4] placeholder:text-[#596074] shadow-[0_0_0_1px_rgba(0,0,0,0.02)]";
+    "h-10 sm:h-[46px] text-[13px] sm:text-[14px] w-full rounded-[9px] px-10 sm:px-12 font-sans focus:outline-none text-[#4f566b] border border-[#e4e4e4] placeholder:text-[#596074] shadow-[0_0_0_1px_rgba(0,0,0,0.02)]";
   const loginButtonClass =
-    "h-10 sm:h-[46px] text-[14px] sm:text-[16px] w-full rounded-[9px] text-white focus:outline-none px-10 font-dm-sans font-bold cursor-pointer btn-click bg-[#0a3c83] shadow-[0_8px_14px_rgba(0,69,143,0.18)]";
+    "h-10 sm:h-[46px] text-[14px] sm:text-[16px] w-full rounded-[9px] text-white focus:outline-none px-10 font-sans font-bold cursor-pointer btn-click bg-[#0a3c83] shadow-[0_8px_14px_rgba(0,69,143,0.18)]";
   const loginButtonDisabledClass =
-    "h-10 sm:h-[46px] text-[14px] sm:text-[16px] w-full rounded-[9px] text-white focus:outline-none px-10 font-dm-sans font-bold cursor-not-allowed bg-[#0a3c83] opacity-70";
+    "h-10 sm:h-[46px] text-[14px] sm:text-[16px] w-full rounded-[9px] text-white focus:outline-none px-10 font-sans font-bold cursor-not-allowed bg-[#0a3c83] opacity-70";
 
   const handleTypeSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     setError("");
@@ -251,13 +251,13 @@ const LoginScreen = () => {
             </div>
 
             <div className="mt-auto flex flex-col pb-1 sm:pb-2 lg:mt-20 lg:pb-0">
-              <h1 className="font-dm-sans letter-spacing-0.02em word-spacing-0.04em text-[24px] font-extralight leading-tight text-white sm:text-[30px] lg:text-[36px]">
+              <h1 className="font-sans letter-spacing-0.02em word-spacing-0.04em text-[24px] font-extralight leading-tight text-white sm:text-[30px] lg:text-[36px]">
                 {`Your Gateway`}
               </h1>
-              <h1 className="font-dm-sans word-spacing-0.04em letter-spacing-0.02em text-[24px] font-extralight leading-tight text-white sm:text-[30px] lg:text-[36px]">
+              <h1 className="font-sans word-spacing-0.04em letter-spacing-0.02em text-[24px] font-extralight leading-tight text-white sm:text-[30px] lg:text-[36px]">
                 {`to CampusTrust!`}
               </h1>
-              <p className="font-dm-sans letter-spacing-0.02em mt-2 max-w-[540px] text-[13px] font-extralight leading-snug text-white/90 sm:mt-3 sm:text-[16px] lg:text-[20px]">
+              <p className="font-sans letter-spacing-0.02em mt-2 max-w-[540px] text-[13px] font-extralight leading-snug text-white/90 sm:mt-3 sm:text-[16px] lg:text-[20px]">
                 Access academic, student, administrator and faculty services
                 securely in one place.
               </p>
@@ -274,127 +274,155 @@ const LoginScreen = () => {
         {/* left section end */}
 
         {/* right section start */}
-        <div className="flex min-h-[calc(100dvh-230px)] w-full flex-1 flex-col items-center justify-center px-5 py-7 sm:min-h-[calc(100dvh-290px)] sm:px-8 sm:py-9 lg:h-full lg:min-h-0 lg:w-[55%] lg:px-14 lg:py-8">
-          {/* text section start */}
-          <div className="flex flex-col justify-center items-center gap-1 text-center">
-            <h1 className="text-[26px] sm:text-[32px] font-dm-sans font-normal text-[#171827] leading-tight">
-              Login
-            </h1>
-            <p className="font-dm-sans font-normal text-[#50566a] mt-0 text-[13px] sm:text-[15px] leading-snug">
-              Enter your credentials to access your account
-            </p>
-          </div>
-          {/* text section end */}
-          {/* input section start */}
-          <div className="w-full max-w-[520px] flex flex-col gap-3 mt-5 sm:mt-7">
-            <InputField
-              icon={<UserIcon color="#596074" height={20} />}
-              iconVisible={true}
-              iconStyle="top-1/2 -translate-y-1/2"
-              className={loginInputClass}
-              name="userName"
-              value={userDetails.userName}
-              placeholder={logintype.faculty ? "Enter Email / Employee ID" : "Enter Email / Student ID"}
-              onChange={(e) => handleChange(e)}
-              showPassword={false}
-            />
-            <InputField
-              icon={<LockIcon />}
-              iconVisible={true}
-              iconStyle="top-1/2 -translate-y-1/2"
-              className={loginInputClass}
-              name="password"
-              value={userDetails.password}
-              placeholder="Enter password"
-              onChange={(e) => handleChange(e)}
-              isPasswordVisible={true}
-              showPassword={isPasswordShow}
-              onPasswordShow={() => setIsPasswordShow(!isPasswordShow)}
-            />
-          </div>
-          <div className="w-full max-w-[520px] flex flex-wrap justify-center items-center gap-x-5 gap-y-2 mt-3">
-            <label className="font-dm-sans text-[12px] sm:text-[14px] text-[#596074] flex items-center gap-1.5 cursor-pointer">
-              <input
-                type="radio"
-                checked={logintype.student}
-                onChange={(e) => handleTypeSelect(e)}
-                value="student"
-                className="h-3.5 w-3.5 accent-[#1456d9]"
-              />
-              Student
-            </label>
-            <label className="font-dm-sans text-[12px] sm:text-[14px] text-[#596074] flex items-center gap-1.5 cursor-pointer">
-              <input
-                type="radio"
-                checked={logintype.faculty}
-                onChange={(e) => handleTypeSelect(e)}
-                value="faculty"
-                className="h-3.5 w-3.5 accent-[#1456d9]"
-              />
-              Faculty
-            </label>
-            <label className="font-dm-sans text-[12px] sm:text-[14px] text-[#596074] flex items-center gap-1.5 cursor-pointer">
-              <input
-                type="radio"
-                checked={logintype.admin}
-                onChange={(e) => handleTypeSelect(e)}
-                value="admin"
-                className="h-3.5 w-3.5 accent-[#1456d9]"
-              />
-              Admin
-            </label>
-          </div>
-          <div className="w-full max-w-[520px] flex justify-end mt-2">
-            <button
-              type="button"
-              className="font-dm-sans text-[13px] sm:text-[15px] font-bold text-[#1456d9] cursor-pointer"
+        <div className="flex min-h-[calc(100dvh-230px)] w-full flex-1 flex-col items-center justify-center bg-gradient-to-br from-slate-50 via-white to-blue-50/40 px-5 py-8 sm:min-h-[calc(100dvh-290px)] sm:px-8 sm:py-10 lg:h-full lg:min-h-0 lg:w-[55%] lg:px-14 lg:py-8">
+
+          {/* Card wrapper — gives the form a clear visual anchor */}
+          <div className="w-full max-w-[460px] rounded-2xl bg-white/80 p-6 shadow-[0_8px_32px_-8px_rgba(20,86,217,0.12)] ring-1 ring-slate-200/70 backdrop-blur-sm sm:p-8">
+
+            {/* ── Header ── */}
+            <div className="flex flex-col items-center gap-2 text-center">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 ring-1 ring-blue-100">
+                {/* Brand mark — replace with your logo */}
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1456d9" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M12 2L2 7l10 5 10-5-10-5z" /><path d="M2 17l10 5 10-5" /><path d="M2 12l10 5 10-5" />
+                </svg>
+              </div>
+              <h1 className="font-sans text-[26px] font-semibold tracking-tight text-slate-900 sm:text-[30px]">
+                Welcome back
+              </h1>
+              <p className="font-sans text-[13px] leading-relaxed text-slate-500 sm:text-[14px]">
+                Enter your credentials to access your account
+              </p>
+            </div>
+
+            {/* ── Role Segmented Control (replaces radio buttons) ── */}
+            <div
+              role="radiogroup"
+              aria-label="Account type"
+              className="mt-6 grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1"
             >
-              Forget Password?
-            </button>
+              {(
+                [
+                  { key: "student", label: "Student" },
+                  { key: "faculty", label: "Faculty" },
+                  { key: "admin", label: "Admin" },
+                ] as const
+              ).map(({ key, label }) => {
+                const active = logintype[key];
+                return (
+                  <label
+                    key={key}
+                    className={`flex cursor-pointer items-center justify-center rounded-lg px-3 py-2 font-sans text-[13px] font-medium transition-all duration-200 sm:text-[14px] ${active
+                        ? "bg-white text-blue-700 shadow-sm ring-1 ring-slate-200"
+                        : "text-slate-500 hover:text-slate-700"
+                      }`}
+                  >
+                    <input
+                      type="radio"
+                      name="loginType"
+                      className="sr-only"
+                      checked={active}
+                      onChange={(e) => handleTypeSelect(e)}
+                      value={key}
+                    />
+                    {label}
+                  </label>
+                );
+              })}
+            </div>
+
+            {/* ── Inputs ── */}
+            <div className="mt-6 flex flex-col gap-3">
+              <InputField
+                icon={<UserIcon color="#596074" height={20} />}
+                iconVisible={true}
+                iconStyle="top-1/2 -translate-y-1/2"
+                className={loginInputClass}
+                name="userName"
+                value={userDetails.userName}
+                placeholder={logintype.faculty ? "Enter Email / Employee ID" : "Enter Email / Student ID"}
+                onChange={(e) => handleChange(e)}
+                showPassword={false}
+              />
+              <InputField
+                icon={<LockIcon />}
+                iconVisible={true}
+                iconStyle="top-1/2 -translate-y-1/2"
+                className={loginInputClass}
+                name="password"
+                value={userDetails.password}
+                placeholder="Enter password"
+                onChange={(e) => handleChange(e)}
+                isPasswordVisible={true}
+                showPassword={isPasswordShow}
+                onPasswordShow={() => setIsPasswordShow(!isPasswordShow)}
+              />
+
+              {/* Forgot password — right-aligned, corrected copy */}
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  className="font-sans text-[13px] font-medium text-blue-600 transition-colors hover:text-blue-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 sm:text-[14px]"
+                >
+                  Forgot password?
+                </button>
+              </div>
+            </div>
+
+            {/* ── Primary CTA ── */}
+            <ButtonField
+              containerStyle="w-full mt-5"
+              className={loader ? loginButtonDisabledClass : loginButtonClass}
+              title="Sign in"
+              disabled={loader}
+              onClick={handleValidate}
+              isLoader={loader}
+              isIconVisible={true}
+              iconPosition="right"
+              iconRightPosition="right-[calc(50%-44px)] sm:right-[calc(50%-50px)]"
+              icon={<ArrowRight color="#ffffff" size={22} strokeWidth={2} />}
+            />
+
+            {/* ── Inline error ── */}
+            {error && (
+              <div role="alert" className="mt-3 flex items-center justify-center gap-1.5 rounded-lg bg-red-50 px-3 py-2">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#dc2626" strokeWidth="2" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" /><path d="M12 8v4M12 16h.01" />
+                </svg>
+                <span className="font-sans text-[13px] text-red-600">{error}</span>
+              </div>
+            )}
+
+            {/* ── Divider ── */}
+            <div className="my-6 flex items-center gap-3">
+              <div className="h-px flex-1 bg-slate-200" />
+              <span className="font-sans text-[12px] font-medium uppercase tracking-wider text-slate-400">
+                or
+              </span>
+              <div className="h-px flex-1 bg-slate-200" />
+            </div>
+
+            {/* ── Biometric CTA ── */}
+            <ButtonField
+              containerStyle="w-full"
+              className="h-11 w-full rounded-xl border border-slate-200 bg-white px-10 font-sans text-[14px] font-semibold text-slate-700 transition-all duration-200 hover:border-blue-200 hover:bg-blue-50/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 sm:text-[15px]"
+              style={{ border: `1px solid ${COLOR.borderColor}` }}
+              title="Sign in with Biometric"
+              onClick={() => { }}
+              isLoader={loader}
+              isIconVisible={true}
+              iconPosition="left"
+              iconLeftPosition="left-[calc(50%-108px)] sm:left-[calc(50%-110px)]"
+              icon={<Fingerprint color="#1558a8" size={20} strokeWidth={2.4} />}
+            />
           </div>
 
-          <ButtonField
-            containerStyle="w-full max-w-[520px] mt-5"
-            className={loader ? loginButtonDisabledClass : loginButtonClass}
-            title="Login"
-            onClick={handleValidate}
-            isLoader={loader}
-            isIconVisible={true}
-            iconPosition="right"
-            iconRightPosition="right-[calc(50%-44px)] sm:right-[calc(50%-50px)]"
-            icon={<ArrowRight color="#ffffff" size={22} strokeWidth={2} />}
-          />
-          {error && (
-            <span className="w-full max-w-[520px] text-center text-red-500 text-xs mt-1">
-              {error ?? ""}
-            </span>
-          )}
-          <div className="w-full max-w-[520px] flex items-center gap-3 sm:gap-4 mt-7 sm:mt-8">
-            <div className="h-px flex-1 bg-[#e1e1e1]" />
-            <span className="font-dm-sans text-[13px] sm:text-[15px] text-[#4f566b]">
-              OR
-            </span>
-            <div className="h-px flex-1 bg-[#e1e1e1]" />
-          </div>
-
-          {/* biometric */}
-          <ButtonField
-            containerStyle="w-full max-w-[520px] mt-5"
-            className="h-10 sm:h-[46px] text-[14px] sm:text-[16px] rounded-[9px] text-[#1558a8] border border-[#e4e4e4] focus:outline-none px-10 font-dm-sans font-bold cursor-pointer btn-click w-full bg-white"
-            style={{ border: `1px solid ${COLOR.borderColor}` }}
-            title="Sign in with Biometric"
-            onClick={() => { }}
-            isLoader={loader}
-            isIconVisible={true}
-            iconPosition="left"
-            iconLeftPosition="left-[calc(50%-108px)] sm:left-[calc(50%-110px)]"
-            icon={<Fingerprint color="#1558a8" size={20} strokeWidth={2.4} />}
-          />
-          <p className="font-dm-sans mt-5 text-center text-[13px] text-[#596074] sm:text-[15px]">
+          {/* ── Support link (outside card) ── */}
+          <p className="mt-6 text-center font-sans text-[13px] text-slate-500 sm:text-[14px]">
             Having trouble?{" "}
             <button
               type="button"
-              className="font-bold text-[#1456d9] underline cursor-pointer"
+              className="font-semibold text-blue-600 transition-colors hover:text-blue-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
             >
               Contact Support
             </button>

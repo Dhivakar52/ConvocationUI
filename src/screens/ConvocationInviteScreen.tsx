@@ -419,7 +419,7 @@ const ConvocationInviteScreen = () => {
                   <tr key={student.id} className="border-t border-[#E5EAF1] text-[#334155] hover:bg-[#FAFBFD]">
                     <td className="px-3 py-2"><input type="checkbox" checked={selectedIds.includes(student.id)} onChange={() => toggleStudent(student.id)} className="h-4 w-4 accent-[#1465D8]" /></td>
                     <td className="whitespace-nowrap px-3 py-2 font-medium"><button type="button" onClick={() => setSelectedStudent(student)} className="border-0 border-b border-transparent bg-transparent p-0 font-mono font-semibold text-[#1769E8] hover:border-[#1769E8]">{student.id}</button></td><td className="whitespace-nowrap px-3 py-2">{student.name}</td><td className="px-3 py-2">{student.programme}</td><td className="px-3 py-2">{student.email}</td><td className="px-3 py-2">{getPersonalEmail(student.email)}</td>
-                    <td className="px-3 py-2"><span className={`invite-status-badge rounded-[5px] px-2 py-1 font-medium ${statusClass[student.invitationStatus]}`}>{student.invitationStatus}</span></td>
+                    <td className="px-3 py-2"><span className={`invite-status-badge rounded-[4px] px-2 py-1 font-medium ${statusClass[student.invitationStatus]}`}>{student.invitationStatus}</span></td>
                     <td className="whitespace-nowrap px-3 py-2">{student.lastSent}</td>
                     <td className="px-3 py-2"><button onClick={() => setSelectedStudent(student)} className="grid h-7 w-8 place-items-center rounded-[5px] border border-[#CCD3E1]"><MoreHorizontal size={17} /></button></td>
                   </tr>

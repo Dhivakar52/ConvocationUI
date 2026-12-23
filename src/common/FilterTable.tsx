@@ -132,7 +132,7 @@ export const FilterTable: React.FC<FilterTableProps> = ({
                 e.preventDefault();
                 toggleFilter(id);
               }}
-              className="!m-0 inline-flex items-center gap-1 rounded-full border-[#bfdbfe] bg-[#eff6ff] text-[#00458f] text-xs font-medium"
+              className="!m-0 inline-flex items-center gap-1 rounded-[4px] border-[#bfdbfe] bg-[#eff6ff] text-[#00458f] text-xs font-medium"
             >
               {option.icon}
               {option.label}

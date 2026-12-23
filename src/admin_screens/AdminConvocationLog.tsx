@@ -313,20 +313,20 @@ const AdminConvocationLog: React.FC<ConvocationListProps> = ({
                     <p className="text-xs uppercase text-[#747782]">
                       Department
                     </p>
-                    <span className="inline-flex h-[34px] items-center rounded-[7px] bg-[#F1F1F1] px-3 text-sm font-semibold text-[#747782]">
+                    <span className="inline-flex h-[34px] items-center rounded-[4px] bg-[#F1F1F1] px-3 text-sm font-semibold text-[#747782]">
                       {row.department}
                     </span>
                   </span>
                   <span>
                     <p className="text-xs uppercase text-[#747782]">Gate</p>
-                    <span className="inline-flex h-[34px] items-center gap-2 rounded-full bg-[#DFF8ED] px-4 text-sm font-semibold text-[#00956B]">
+                    <span className="inline-flex h-[34px] items-center gap-2 rounded-[4px] bg-[#DFF8ED] px-4 text-sm font-semibold text-[#00956B]">
                       {row.gate}
                     </span>
                   </span>
                   <span>
                     <p className="text-xs uppercase text-[#747782]">Status</p>
                     <span
-                      className={`inline-flex h-[32px] items-center gap-2 rounded-full px-4 text-sm font-semibold ${
+                      className={`inline-flex h-[32px] items-center gap-2 rounded-[4px] px-4 text-sm font-semibold ${
                         row.status === "Verified"
                           ? "bg-[#EDF4FF] text-[#1A56DB]"
                           : "bg-[#FFF1C7] text-[#C86400]"
@@ -383,19 +383,19 @@ const AdminConvocationLog: React.FC<ConvocationListProps> = ({
                       </span>
                     </span>
                     <span className="min-w-0">
-                      <span className="inline-flex h-[34px] max-w-full items-center rounded-[7px] bg-[#F1F1F1] px-3 text-sm font-semibold text-[#747782]">
+                      <span className="inline-flex h-[34px] max-w-full items-center rounded-[4px] bg-[#F1F1F1] px-3 text-sm font-semibold text-[#747782]">
                         <span className="truncate">{row.department}</span>
                       </span>
                     </span>
                     <span className="min-w-0">
-                      <span className="inline-flex h-[34px] max-w-full items-center gap-2 rounded-full bg-[#DFF8ED] px-4 text-sm font-semibold text-[#00956B]">
+                      <span className="inline-flex h-[34px] max-w-full items-center gap-2 rounded-[4px] bg-[#DFF8ED] px-4 text-sm font-semibold text-[#00956B]">
                         <span className="truncate">{row.gate}</span>
                       </span>
                     </span>
                     <span className="min-w-0 truncate">{row.timestamp}</span>
                     <span>
                       <span
-                        className={`inline-flex h-[32px] items-center gap-2 rounded-full px-4 text-sm font-semibold ${
+                        className={`inline-flex h-[32px] items-center gap-2 rounded-[4px] px-4 text-sm font-semibold ${
                           row.status === "Verified"
                             ? "bg-[#EDF4FF] text-[#1A56DB]"
                             : "bg-[#FFF1C7] text-[#C86400]"

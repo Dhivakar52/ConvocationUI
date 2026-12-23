@@ -2,9 +2,9 @@
   display: block;
   line-height: normal;
   font-size: 13px;
-  --display: 'DM Sans', sans-serif;
-  --sans: 'DM Sans', sans-serif;
-  --font: 'DM Sans', sans-serif;
+  --display: "Geist", sans-serif;
+  --sans: "Geist", sans-serif;
+  --font: "Geist", sans-serif;
   font-family: var(--sans);
   color: var(--ink);
   font-synthesis: none;
@@ -189,7 +189,7 @@ h1 {
 
 .kit-pill {
   padding: 2px 7px;
-  border-radius: 99px;
+  border-radius: 4px;
   font-size: 13px;
   font-weight: 750;
   letter-spacing: 0.3px;
@@ -279,7 +279,7 @@ h1 {
 
 .badge-count {
   padding: 3px 8px;
-  border-radius: 99px;
+  border-radius: 4px;
   background: #e2e8f0;
   color: #475569;
   font-size: 13px;
@@ -404,7 +404,7 @@ h1 {
 
 .roster-pill {
   padding: 3px 8px;
-  border-radius: 99px;
+  border-radius: 4px;
   font-size: 13px;
   font-weight: 750;
   white-space: nowrap;
@@ -414,21 +414,21 @@ h1 {
   background: #ecfdf5;
   color: #047857;
   border: 1px solid #bbf7d0;
-  border-radius: 9px;
+  border-radius: 4px;
 }
 
 .roster-pill.warning {
   background: #fffbeb;
   color: #b45309;
   border: 1px solid #fde68a;
-  border-radius: 9px;
+  border-radius: 4px;
 }
 
 .roster-pill.pending {
   background: #fef2f2;
   color: #b91c1c;
   border: 1px solid #fecaca;
-  border-radius: 9px;
+  border-radius: 4px;
 }
 
 .staff-clearance-panel {
@@ -503,7 +503,7 @@ h1 {
 
 .student-reg-tag {
   padding: 3px 8px;
-  border-radius: 6px;
+  border-radius: 4px;
   background: #e2e8f0;
   color: #334155;
   font-size: 13px;
@@ -525,7 +525,7 @@ h1 {
 
 .seat-chip {
   padding: 3px 8px;
-  border-radius: 6px;
+  border-radius: 4px;
   background: #ffffff;
   border: 1px solid #cbd5e1;
   font-size: 13px;
@@ -612,7 +612,7 @@ h1 {
 
 .overall-status-pill {
   padding: 3px 10px;
-  border-radius: 99px;
+  border-radius: 4px;
   font-size: 13px;
   font-weight: 800;
 }
@@ -1419,7 +1419,7 @@ h1 {
 
 .drawer-status {
   padding: 4px 8px;
-  border-radius: 5px;
+  border-radius: 4px;
   font-size: 13px;
   font-weight: 850;
 }
@@ -3334,7 +3334,7 @@ h1 {
 .seating-hover-tooltip .tooltip-status-pill {
   font-weight: 700;
   padding: 1px 5px;
-  border-radius: 3px;
+  border-radius: 4px;
   font-size: 10.5px;
 }
 
@@ -3394,7 +3394,7 @@ h1 {
   background: #eff6ff;
   color: #1d4ed8;
   border: 1px solid #bfdbfe;
-  border-radius: 12px;
+  border-radius: 4px;
   font-size: 13px;
   font-weight: 700;
   margin-left: 4px;
@@ -3485,7 +3485,7 @@ h1 {
   color: #3b82f6;
   background: #dbeafe;
   padding: 2px 8px;
-  border-radius: 12px;
+  border-radius: 4px;
   font-weight: 600;
 }
 

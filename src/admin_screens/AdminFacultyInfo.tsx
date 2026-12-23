@@ -1124,7 +1124,7 @@ const AdminFacultyInfo = () => {
                       {isColumnVisible("department") && (
                         <span className="min-w-0">
                           <span
-                            className={`inline-flex h-[25px] max-w-full items-center rounded-[6px] px-2 text-[11px] font-semibold ${getDepartmentBadgeClass(
+                            className={`inline-flex h-[25px] max-w-full items-center rounded-[4px] px-2 text-[11px] font-semibold ${getDepartmentBadgeClass(
                               faculty.department,
                             )}`}
                             title={faculty.department}
@@ -1595,7 +1595,7 @@ const AdminFacultyInfo = () => {
                     {getInitials(digitalRow.faculty_name)}
                   </span>
                   <div className="min-w-0">
-                    <span className="inline-flex rounded-[5px] bg-[#2459D6] px-2 py-0.5 text-[10px] font-semibold text-white">
+                    <span className="inline-flex rounded-[4px] bg-[#2459D6] px-2 py-0.5 text-[10px] font-semibold text-white">
                       mDoc
                     </span>
                     <h3 className="mt-1 truncate text-[14px] font-semibold text-[#202124]">

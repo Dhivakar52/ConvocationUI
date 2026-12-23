@@ -88,10 +88,10 @@ function AttendanceDetails({
               </div>
 
               <div className="flex flex-wrap justify-start gap-2 sm:gap-3 lg:justify-end lg:gap-4">
-                <span className="rounded-lg bg-[#e8fbf3] px-3 py-2 text-[13px] font-medium text-[#009b72] sm:text-[16px] lg:px-5 lg:py-3 lg:text-[22px]">
+                <span className="rounded-[4px] bg-[#e8fbf3] px-3 py-2 text-[13px] font-medium text-[#009b72] sm:text-[16px] lg:px-5 lg:py-3 lg:text-[22px]">
                   In {formatPunch(row.checkIn)}
                 </span>
-                <span className="rounded-lg bg-[#fff1f4] px-3 py-2 text-[13px] font-medium text-[#e11d48] sm:text-[16px] lg:px-5 lg:py-3 lg:text-[22px]">
+                <span className="rounded-[4px] bg-[#fff1f4] px-3 py-2 text-[13px] font-medium text-[#e11d48] sm:text-[16px] lg:px-5 lg:py-3 lg:text-[22px]">
                   Out {formatPunch(row.checkOut)}
                 </span>
               </div>

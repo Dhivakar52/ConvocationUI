@@ -63,7 +63,7 @@ export const TableSearch: React.FC<TableSearchProps> = ({
           token: {
             colorPrimary: COLOR.darkBlue,
             borderRadius: 8,
-            fontFamily: '"DM Sans", sans-serif',
+            fontFamily: '"Geist", sans-serif',
           },
         }}
       >
