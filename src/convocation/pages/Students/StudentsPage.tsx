@@ -1,16 +1,20 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useSelector } from 'react-redux'
 import {
+  AlertCircle,
   Award,
   CircleCheck,
   Clock,
   Download,
   FileUp,
   Package,
+  RefreshCw,
   ScanFace,
   Users,
 } from 'lucide-react'
 import type { Student } from '../../types'
+import type { RootState } from '../../../redux/store'
 import {
   ConvocationDetailDrawer,
   RegistrationNumberButton,
@@ -20,7 +24,14 @@ import type { ColumnDef } from '../../../common/Datatable'
 import { ActionMenu } from '../../../common/ActionMenu'
 import { ImportModal } from './ImportModal'
 import { exportToCSV, formatSeatNumber, isSeatNotApplicable } from '../../utils'
-import { students as mockStudents } from '../../data/mockData'
+import {
+  extractApiErrorMessage,
+  fetchConvocationStaffGraduateDetail,
+  fetchConvocationStudentList,
+  mapApiRecordToStudent,
+  mergeStudentDetails,
+  parsePositiveInt,
+} from '../../api/convocationStaff'
 
 export interface StudentsPageProps {
   query?: string
@@ -47,8 +58,64 @@ export function StudentsPage({
   const [internalStatusFilter] = useState('All')
   const [showImport, setShowImport] = useState(false)
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null)
-  const students = mockStudents
+  const [students, setStudents] = useState<Student[]>([])
+  const [apiTotalCount, setApiTotalCount] = useState<number | null>(null)
+  const [isLoading, setIsLoading] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [isLoadingDetail, setIsLoadingDetail] = useState(false)
+  const [detailError, setDetailError] = useState<string | null>(null)
+  const detailRequestIdRef = useRef(0)
   const navigate = useNavigate()
+  const auth = useSelector((state: RootState) => state.authSlice)
+  const empId = useMemo(
+    () =>
+      parsePositiveInt(auth.emp_id) ??
+      parsePositiveInt(auth.profileDetails?.employeeId) ??
+      undefined,
+    [auth.emp_id, auth.profileDetails?.employeeId],
+  )
+
+  const handleSelectStudent = useCallback(
+    async (student: Student) => {
+      setSelectedStudent(student)
+      setDetailError(null)
+      const numericId = parsePositiveInt(student.studentId ?? student.id)
+      if (!numericId) {
+        setIsLoadingDetail(false)
+        return
+      }
+
+      const reqId = ++detailRequestIdRef.current
+      setIsLoadingDetail(true)
+      try {
+        const record = await fetchConvocationStaffGraduateDetail(numericId, auth.token || undefined)
+        if (detailRequestIdRef.current !== reqId) return
+        if (record) {
+          const detailStudent = mapApiRecordToStudent(record)
+          setSelectedStudent((current) =>
+            current && current.id === student.id ? mergeStudentDetails(current, detailStudent) : current,
+          )
+        }
+      } catch (error) {
+        if (detailRequestIdRef.current !== reqId) return
+        setDetailError(
+          extractApiErrorMessage(error, 'Unable to load complete student details.'),
+        )
+      } finally {
+        if (detailRequestIdRef.current === reqId) {
+          setIsLoadingDetail(false)
+        }
+      }
+    },
+    [auth.token],
+  )
+
+  const handleCloseDrawer = useCallback(() => {
+    detailRequestIdRef.current += 1
+    setSelectedStudent(null)
+    setDetailError(null)
+    setIsLoadingDetail(false)
+  }, [])
 
   const handleFaceVerification = () => {
     if (propOnNavigateToVerification) {
@@ -67,6 +134,39 @@ export function StudentsPage({
   const courseFilter = propCourseFilter !== undefined ? propCourseFilter : internalCourseFilter
   const durationFilter = propDurationFilter !== undefined ? propDurationFilter : internalDurationFilter
   const statusFilter = propStatusFilter !== undefined ? propStatusFilter : internalStatusFilter
+
+  const loadStudents = useCallback(async () => {
+    setIsLoading(true)
+    setLoadError(null)
+    try {
+      const result = await fetchConvocationStudentList(
+        {
+          searchText: query.trim(),
+          pageNo: 0,
+          recordCount: 0,
+          ...(empId ? { empId } : {}),
+        },
+        auth.token || undefined,
+      )
+      setStudents(result.items)
+      setApiTotalCount(result.totalCount)
+    } catch (error) {
+      setStudents([])
+      setApiTotalCount(0)
+      setLoadError(
+        extractApiErrorMessage(error, 'Unable to load convocation students from the server.'),
+      )
+    } finally {
+      setIsLoading(false)
+    }
+  }, [auth.token, empId, query])
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void loadStudents()
+    }, 250)
+    return () => window.clearTimeout(timer)
+  }, [loadStudents])
 
   const visible = useMemo(() => {
     return students.filter((s) => {
@@ -103,12 +203,12 @@ export function StudentsPage({
     })
   }, [students, query, levelFilter, courseFilter, durationFilter, statusFilter])
 
-  const totalCount = students.length
+  const totalCount = apiTotalCount !== null && apiTotalCount > students.length ? apiTotalCount : students.length
   const registeredCount = students.filter(
     (student) => student.convocationRegistered === 'Yes',
   ).length
   const registrationPendingCount =
-    Math.max(totalCount - registeredCount, 0)
+    Math.max(students.length - registeredCount, 0)
   const percentage = (value: number) => totalCount > 0 ? `${((value / totalCount) * 100).toFixed(1)}%` : '0%'
 
   const handleExportCSV = useCallback(() => {
@@ -238,7 +338,7 @@ export function StudentsPage({
         render: (_val, s) => (
           <RegistrationNumberButton
             value={s.registrationNumber}
-            onClick={() => setSelectedStudent(s)}
+            onClick={() => void handleSelectStudent(s)}
           />
         ),
       },
@@ -366,9 +466,8 @@ export function StudentsPage({
         header: 'Seat No.',
         render: (_val, s) => (
           <span
-            className={`table-seat-pill ${
-              isSeatNotApplicable(s.seatNumber || s.seat) ? 'unallocated' : ''
-            }`}
+            className={`table-seat-pill ${isSeatNotApplicable(s.seatNumber || s.seat) ? 'unallocated' : ''
+              }`}
           >
             {formatSeatNumber(s.seatNumber || s.seat)}
           </span>
@@ -448,8 +547,8 @@ export function StudentsPage({
               s.gownReturn === 'Yes'
                 ? 'table-badge-yes'
                 : s.gownReturn === 'Pending'
-                ? 'table-badge-pending'
-                : 'table-badge-no'
+                  ? 'table-badge-pending'
+                  : 'table-badge-no'
             }
           >
             {s.gownReturn || 'No'}
@@ -513,12 +612,12 @@ export function StudentsPage({
         render: (_val, s) => (
           <ActionMenu<Student>
             item={s}
-            onView={(student) => setSelectedStudent(student)}
+            onView={(student) => void handleSelectStudent(student)}
           />
         ),
       },
     ],
-    [],
+    [handleSelectStudent],
   )
 
   return (
@@ -596,6 +695,26 @@ export function StudentsPage({
 
       </section>
 
+      {loadError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+        >
+          <span className="flex items-center gap-2 font-medium">
+            <AlertCircle size={16} />
+            {loadError}
+          </span>
+          <button
+            type="button"
+            onClick={() => void loadStudents()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-red-300 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
+          >
+            <RefreshCw size={13} />
+            Retry
+          </button>
+        </div>
+      )}
+
       <StandardModuleTable<Student>
         eyebrow="Event Operations"
         title="Student List"
@@ -603,13 +722,14 @@ export function StudentsPage({
         columns={columns}
         data={visible}
         rowKey="id"
+        isLoading={isLoading}
         searchPlaceholder="Filter students by name, reg id..."
         searchField={(s) =>
           `${s.name} ${s.id} ${s.registrationNumber || ''} ${s.department} ${s.level || ''} ${s.onlineCourse || ''} ${s.duration || ''} ${s.personalEmail || ''} ${s.officialEmail || ''} ${s.mobileNumber || ''} ${s.bundleId || ''}`
         }
         filterFields={filterFields}
         itemLabel="students"
-        emptyMessage="No convocation students found."
+        emptyMessage={loadError ? 'Unable to load convocation students.' : 'No convocation students found.'}
         pageSizeOptions={[10, 20, 50, 100]}
       />
 
@@ -617,8 +737,10 @@ export function StudentsPage({
 
       <ConvocationDetailDrawer
         open={Boolean(selectedStudent)}
-        onClose={() => setSelectedStudent(null)}
+        onClose={handleCloseDrawer}
         student={selectedStudent}
+        isLoading={isLoadingDetail}
+        error={detailError}
       />
     </div>
   )

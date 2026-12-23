@@ -74,6 +74,51 @@ export interface ConvocationLoginResponse {
   [key: string]: unknown;
 }
 
+export interface ConvocationStaffListParams {
+  searchText?: string;
+  pageNo?: number;
+  recordCount?: number;
+  convocID?: number | null;
+  studentID?: number | null;
+  empID?: number | null;
+  gradTypeID?: number | null;
+  degID?: number | null;
+  statusID?: number | null;
+}
+
+export interface ConvocationStudentListParams {
+  searchText?: string;
+  pageNo?: number;
+  recordCount?: number;
+  empId?: number | null;
+  studentID?: number | null;
+  statusID?: number | null;
+}
+
+export interface ConvocationStaffSeatMapParams {
+  seatID?: number | null;
+  empID?: number | null;
+}
+
+export interface ConvocationStaffNotificationParams {
+  searchText?: string;
+  pageNo?: number;
+  recordCount?: number;
+  notificationId?: number | null;
+  studentId?: number | null;
+  empId?: number | null;
+}
+
+export interface SaveStaffCertificateIssueParams {
+  certificateissuestatus?: number | null;
+  eventType?: number | null;
+}
+
+export interface CertificateIssueModel {
+  student_id: number;
+  is_certificate_issued: boolean;
+  is_coe_handover: boolean;
+  updated_by: number;
 export interface ConvocationQueryAttachment {
   attachment_id: number;
   query_id: number;
@@ -175,7 +220,10 @@ export interface ConvocationQueryCommentsParams {
 export type QueryParamValue = string | number | boolean | null | undefined;
 export type QueryParams = Record<string, QueryParamValue>;
 
-const getAuthConfig = (token?: string, params?: QueryParams) => ({
+const getAuthConfig = (
+  token?: string,
+  params?: QueryParams | URLSearchParams,
+) => ({
   ...(params ? { params } : {}),
   ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
 });
@@ -207,11 +255,12 @@ const postRequest = async <T = unknown>(
   endpoint: string,
   payload: unknown,
   token?: string,
+  params?: QueryParams | URLSearchParams,
 ): Promise<T> => {
   const response = await axiosInstance.post<T>(
     endpoint,
     payload,
-    getAuthConfig(token),
+    getAuthConfig(token, params),
   );
   return response.data;
 };
@@ -473,6 +522,39 @@ export async function getConvocationStudents<T = ApiResponse>(
   );
 }
 
+export async function getConvocationStaffGraduateList<T = unknown>(
+  params?: ConvocationStaffListParams | QueryParams | URLSearchParams,
+  token?: string,
+): Promise<T> {
+  return getRequest<T>(
+    "convocationstaffgraduatelist",
+    params instanceof URLSearchParams
+      ? params
+      : serializeParams(params as QueryParams | undefined),
+    token,
+  );
+}
+
+export async function getConvocationStaffGraduateById<T = unknown>(
+  studentId: string | number,
+  token?: string,
+): Promise<T> {
+  return getRequest<T>(
+    `convocationstaffgraduate/${encodeURIComponent(String(studentId))}`,
+    undefined,
+    token,
+  );
+}
+
+export async function getConvocationStudentList<T = unknown>(
+  params?: ConvocationStudentListParams | QueryParams | URLSearchParams,
+  token?: string,
+): Promise<T> {
+  return getRequest<T>(
+    "convocationstudentlist",
+    params instanceof URLSearchParams
+      ? params
+      : serializeParams(params as QueryParams | undefined),
 export async function getConvocationQueries(
   params?: ConvocationQueryListParams,
   token?: string,
@@ -505,6 +587,15 @@ export async function getConvocationQueryById(
   );
 }
 
+export async function getConvocationStaffKitStatus<T = unknown>(
+  params?: ConvocationStaffListParams | QueryParams | URLSearchParams,
+  token?: string,
+): Promise<T> {
+  return getRequest<T>(
+    "convocationstaffkitstatus",
+    params instanceof URLSearchParams
+      ? params
+      : serializeParams(params as QueryParams | undefined),
 export async function getConvocationQueryComments(
   params: ConvocationQueryCommentsParams,
   token?: string,
@@ -522,6 +613,28 @@ export async function getConvocationQueryComments(
   );
 }
 
+export async function getConvocationStaffSeatMap<T = unknown>(
+  params?: ConvocationStaffSeatMapParams | QueryParams | URLSearchParams,
+  token?: string,
+): Promise<T> {
+  return getRequest<T>(
+    "convocationstaffseatmap",
+    params instanceof URLSearchParams
+      ? params
+      : serializeParams(params as QueryParams | undefined),
+    token,
+  );
+}
+
+export async function getConvocationStaffNotification<T = unknown>(
+  params?: ConvocationStaffNotificationParams | QueryParams | URLSearchParams,
+  token?: string,
+): Promise<T> {
+  return getRequest<T>(
+    "convocationstaffnotification",
+    params instanceof URLSearchParams
+      ? params
+      : serializeParams(params as QueryParams | undefined),
 export async function saveConvocationComment<T = ApiResponse>(
   payload: SaveConvocationCommentPayload,
   token?: string,
@@ -540,6 +653,19 @@ export async function getConvocationLookup(
   );
 }
 
+export async function saveStaffCertificateIssue<T = number>(
+  payload: CertificateIssueModel,
+  params?: SaveStaffCertificateIssueParams | QueryParams | URLSearchParams,
+  token?: string,
+): Promise<T> {
+  return postRequest<T>(
+    "savestaffcertificateissue",
+    payload,
+    token,
+    params instanceof URLSearchParams
+      ? params
+      : serializeParams(params as QueryParams | undefined),
+  );
 const isDirectFileUrl = (value: string): boolean =>
   /^(https?:\/\/|blob:|data:)/i.test(value.trim());
 
@@ -637,6 +763,13 @@ const servicesApi = {
   getCampuses,
   getConvocationDashboard,
   getConvocationStudents,
+  getConvocationStaffGraduateList,
+  getConvocationStaffGraduateById,
+  getConvocationStudentList,
+  getConvocationStaffKitStatus,
+  getConvocationStaffSeatMap,
+  getConvocationStaffNotification,
+  saveStaffCertificateIssue,
   getConvocationQueries,
   getConvocationQueryById,
   getConvocationQueryComments,

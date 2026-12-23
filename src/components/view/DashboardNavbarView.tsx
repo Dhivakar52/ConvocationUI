@@ -30,6 +30,7 @@ import { DISPLAY_DATE_FORMAT, formatDisplayDate } from "../../utils/helpers";
 import { getStudentDetailRecord } from "../../utils/studentDetail";
 import { useConvocationFilterOptions } from "../../convocation/components/common";
 import { staffPages } from "../../staffDesk/navigation";
+import { StaffNotificationsPopover } from "../../staffDesk/components/Notifications/StaffNotificationsPopover";
 
 const DashboardNavbarView = ({
   isSidebarOpen,
@@ -656,14 +657,17 @@ const DashboardNavbarView = ({
               Back
             </button>
           ) : (
-            <button
-              onClick={handleLogout}
-              aria-label="Sign out"
-              type="button"
-              className="flex h-[30px] items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[11px] font-semibold text-[#111827]"
-            >
-              <LogOut size={15} />
-            </button>
+            <div className="flex shrink-0 items-center gap-2">
+              {(staffPage || isStaffDashboard) && <StaffNotificationsPopover />}
+              <button
+                onClick={handleLogout}
+                aria-label="Sign out"
+                type="button"
+                className="flex h-[30px] items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[11px] font-semibold text-[#111827]"
+              >
+                <LogOut size={15} />
+              </button>
+            </div>
           )}
         </section>
       )}
@@ -697,6 +701,7 @@ const DashboardNavbarView = ({
                     </strong>
                   </div>
                 </div>
+                <StaffNotificationsPopover />
                 <button
                   onClick={handleLogout}
                   type="button"
@@ -723,6 +728,7 @@ const DashboardNavbarView = ({
                 <span className="hidden h-[30px] items-center gap-1.5 rounded-[4px] border border-[#CCD3E1] bg-white px-2.5 text-[9px] font-semibold text-[#52617A] sm:inline-flex">
                   <MapPin size={13} /> Dr. T. P. Ganesan Auditorium
                 </span>
+                <StaffNotificationsPopover />
                 <button
                   onClick={handleLogout}
                   type="button"
@@ -742,13 +748,16 @@ const DashboardNavbarView = ({
                   Annual Convocation 2026 · Faculty Operations
                 </p>
               </div>
-              <button
-                onClick={handleLogout}
-                type="button"
-                className="flex h-[30px] shrink-0 items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[11px] font-semibold text-[#111827]"
-              >
-                <LogOut size={15} />
-              </button>
+              <div className="flex shrink-0 items-center gap-2">
+                <StaffNotificationsPopover />
+                <button
+                  onClick={handleLogout}
+                  type="button"
+                  className="flex h-[30px] shrink-0 items-center gap-1.5 rounded-[6px] border border-[#CCD3E1] bg-white px-2.5 text-[11px] font-semibold text-[#111827]"
+                >
+                  <LogOut size={15} />
+                </button>
+              </div>
             </>
           )}
         </section>

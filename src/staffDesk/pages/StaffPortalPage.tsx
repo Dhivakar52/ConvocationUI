@@ -1,10 +1,10 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import JSZip from 'jszip'
 import { Select, Tag } from 'antd'
 import { Users } from 'lucide-react'
 import { Icon } from '../components/ui/Icon'
-import { INITIAL_ROSTER, type StudentRosterRecord } from '../config/staff'
+import type { StudentRosterRecord } from '../config/staff'
 import { staffPages } from '../navigation'
 import type { FacultyMember } from '../types/faculty'
 import studentPortraitGrid from '../assets/indian-student-portraits-grid.jpg'
@@ -17,9 +17,24 @@ import { TableToolbarActions } from '../../common/TableToolbarActions'
 import { ActionMenu } from '../../common/ActionMenu'
 import { FilterGrid } from '../../common/FilterGrid'
 import { COLOR } from '../../utils/colors'
+import {
+  extractApiErrorMessage,
+  fetchConvocationStaffGraduateDetail,
+  fetchConvocationStaffGraduateList,
+  fetchConvocationStaffKitStatus,
+  fetchConvocationStaffSeatMap,
+  mapApiRecordToRosterRecord,
+  mergeRosterDetails,
+  parsePositiveInt,
+  submitStaffCertificateIssue,
+  type StaffRosterRecord,
+} from '../../convocation/api/convocationStaff'
 
 interface StaffPortalPageProps {
   faculty: FacultyMember
+  empId?: number
+  updatedBy?: number
+  token?: string
   guestEnabled?: boolean
   certificateStatuses?: CertificateStatusMap
   onCertificateStatusChange?: (registerNumber: string, status: CertificateStatus) => void
@@ -154,34 +169,33 @@ async function exportDegreeDistributionWorkbook(faculty: FacultyMember, students
 
 export function StaffPortalPage({
   faculty,
+  empId,
+  updatedBy = 0,
+  token,
   guestEnabled = true,
   certificateStatuses = {},
   onCertificateStatusChange,
 }: StaffPortalPageProps) {
-  const initialFacultyRoster = INITIAL_ROSTER
-    .filter((student) => student.assignedFacultyId === faculty.id)
-    .map((record) => {
-      const student = { ...record, facultyName: faculty.name }
-      const certificate = certificateStatuses[student.registerNumber]
-      return certificate
-        ? {
-            ...student,
-            degreeDistributed: certificate.issued,
-            degreeDistributedAt: certificate.issuedAt,
-            certificateReceived: certificate.received,
-            certificateReceivedAt: certificate.receivedAt,
-            certificateAcknowledged: Boolean(certificate.staffAcknowledged),
-            certificateAcknowledgedAt: certificate.staffAcknowledgedAt,
-          }
-        : student
-    })
-  const initialStudentId = initialFacultyRoster[0]?.id || INITIAL_ROSTER[0].id
   const { view } = useParams()
   const navigate = useNavigate()
   const activeTab = staffPages.find(page => page.id === view)?.id ?? 'instructions'
-  const [roster, setRoster] = useState<StudentRosterRecord[]>(initialFacultyRoster)
-  const [selectedStudentId, setSelectedStudentId] = useState<string>(initialStudentId)
-  const [selectedSeatAllocationId, setSelectedSeatAllocationId] = useState<string>(initialStudentId)
+  const [roster, setRoster] = useState<StaffRosterRecord[]>([])
+  const [isLoadingRoster, setIsLoadingRoster] = useState(false)
+  const [rosterError, setRosterError] = useState<string | null>(null)
+  const [kitRoster, setKitRoster] = useState<StaffRosterRecord[]>([])
+  const [isLoadingKit, setIsLoadingKit] = useState(false)
+  const [kitError, setKitError] = useState<string | null>(null)
+  const [seatAllocations, setSeatAllocations] = useState<SeatAllocation[]>([])
+  const [isLoadingSeatMap, setIsLoadingSeatMap] = useState(false)
+  const [seatMapError, setSeatMapError] = useState<string | null>(null)
+  const [selectedStudentId, setSelectedStudentId] = useState<string>('')
+  const [selectedStudentDetail, setSelectedStudentDetail] = useState<StaffRosterRecord | null>(null)
+  const [isLoadingDetail, setIsLoadingDetail] = useState(false)
+  const [detailError, setDetailError] = useState<string | null>(null)
+  const [isSubmittingCertificate, setIsSubmittingCertificate] = useState(false)
+  const certificateSubmitLockRef = useRef(false)
+  const detailRequestIdRef = useRef(0)
+  const [selectedSeatAllocationId, setSelectedSeatAllocationId] = useState<string>('')
   const [drawerStudentId, setDrawerStudentId] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [rosterPage, setRosterPage] = useState(1)
@@ -202,168 +216,246 @@ export function StaffPortalPage({
   })
 
   const [facultySuccessToast, setFacultySuccessToast] = useState('')
-  const updateCertificateIssuance = (studentId: string, issued: boolean) => {
-    const student = roster.find((item) => item.id === studentId)
-    if (!student) return
+  const showToast = useCallback((message: string) => {
+    setFacultySuccessToast(message)
+    window.setTimeout(() => setFacultySuccessToast(''), 4000)
+  }, [])
 
-    const issuedAt = issued
-      ? new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
-      : undefined
-    const nextStatus: CertificateStatus = issued
-      ? {
-          issued: true,
-          issuedAt,
-          issuedBy: faculty.name,
-          received: false,
-          staffAcknowledged: false,
+  // Fetch Graduate List (GET /api/convocationstaffgraduatelist)
+  const loadGraduateRoster = useCallback(async () => {
+    setIsLoadingRoster(true)
+    setRosterError(null)
+    try {
+      const result = await fetchConvocationStaffGraduateList(
+        {
+          searchText: '',
+          pageNo: 0,
+          recordCount: 0,
+          ...(empId ? { empID: empId } : {}),
+        },
+        token,
+      )
+      const mapped = result.items.map((item, idx) =>
+        mapApiRecordToRosterRecord(item, faculty.name, idx),
+      )
+      setRoster(mapped)
+      setSelectedStudentId((current) => current || mapped[0]?.id || '')
+    } catch (err) {
+      setRoster([])
+      setRosterError(extractApiErrorMessage(err, 'Unable to load graduate list.'))
+    } finally {
+      setIsLoadingRoster(false)
+    }
+  }, [empId, faculty.name, token])
+
+  // Fetch Kit Status (GET /api/convocationstaffkitstatus)
+  const loadKitStatus = useCallback(async () => {
+    setIsLoadingKit(true)
+    setKitError(null)
+    try {
+      const result = await fetchConvocationStaffKitStatus(
+        {
+          searchText: '',
+          pageNo: 0,
+          recordCount: 0,
+          ...(empId ? { empID: empId } : {}),
+        },
+        token,
+      )
+      const mapped = result.items.map((item, idx) =>
+        mapApiRecordToRosterRecord(item, faculty.name, idx),
+      )
+      setKitRoster(mapped)
+      setSelectedStudentId((current) =>
+        current && mapped.some((s) => s.id === current) ? current : (mapped[0]?.id || ''),
+      )
+    } catch (err) {
+      setKitRoster([])
+      setKitError(extractApiErrorMessage(err, 'Unable to load kit status list.'))
+    } finally {
+      setIsLoadingKit(false)
+    }
+  }, [empId, faculty.name, token])
+
+  // Fetch Seat Map (GET /api/convocationstaffseatmap)
+  const loadSeatMap = useCallback(async () => {
+    setIsLoadingSeatMap(true)
+    setSeatMapError(null)
+    try {
+      const result = await fetchConvocationStaffSeatMap(
+        { ...(empId ? { empID: empId } : {}) },
+        token,
+      )
+      setSeatAllocations(result.items)
+      setSelectedSeatAllocationId((current) =>
+        current && result.items.some((s) => s.id === current) ? current : (result.items[0]?.id || ''),
+      )
+    } catch (err) {
+      setSeatAllocations([])
+      setSeatMapError(extractApiErrorMessage(err, 'Unable to load staff seat map.'))
+    } finally {
+      setIsLoadingSeatMap(false)
+    }
+  }, [empId, token])
+
+  // Fetch Graduate Detail (GET /api/convocationstaffgraduate/{studentid})
+  const loadStudentDetail = useCallback(
+    async (baseStudent: StaffRosterRecord) => {
+      const numericId = parsePositiveInt(baseStudent.studentId ?? baseStudent.id)
+      setDetailError(null)
+      setSelectedStudentDetail(baseStudent)
+      if (!numericId) {
+        setIsLoadingDetail(false)
+        return
+      }
+      const reqId = ++detailRequestIdRef.current
+      setIsLoadingDetail(true)
+      try {
+        const record = await fetchConvocationStaffGraduateDetail(numericId, token)
+        if (detailRequestIdRef.current !== reqId) return
+        if (record) {
+          const detail = mapApiRecordToRosterRecord(record, faculty.name)
+          setSelectedStudentDetail((current) =>
+            current && current.id === baseStudent.id
+              ? mergeRosterDetails(current, detail)
+              : mergeRosterDetails(baseStudent, detail),
+          )
         }
-      : { issued: false, received: false }
+      } catch (err) {
+        if (detailRequestIdRef.current !== reqId) return
+        setDetailError(extractApiErrorMessage(err, 'Unable to fetch student details.'))
+      } finally {
+        if (detailRequestIdRef.current === reqId) {
+          setIsLoadingDetail(false)
+        }
+      }
+    },
+    [faculty.name, token],
+  )
 
-    setRoster((current) => current.map((item) => (
-      item.id === studentId
+  useEffect(() => {
+    if (activeTab === 'roster') {
+      void loadGraduateRoster()
+    } else if (activeTab === 'counter') {
+      void loadKitStatus()
+    } else if (activeTab === 'seating') {
+      void loadSeatMap()
+    }
+  }, [activeTab, loadGraduateRoster, loadKitStatus, loadSeatMap])
+
+  const activeDataSource = activeTab === 'counter' ? kitRoster : roster
+  const activeSelectedBase = useMemo(
+    () => activeDataSource.find((s) => s.id === selectedStudentId) || activeDataSource[0] || null,
+    [activeDataSource, selectedStudentId],
+  )
+
+  useEffect(() => {
+    if (activeTab === 'counter' && activeSelectedBase) {
+      void loadStudentDetail(activeSelectedBase)
+    }
+  }, [activeTab, activeSelectedBase?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // POST /api/savestaffcertificateissue
+  const handleCertificateSubmission = async (
+    student: StaffRosterRecord,
+    issued: boolean,
+    isCoeHandover: boolean,
+    certificateIssueStatus: number,
+    eventType: number,
+  ) => {
+    if (certificateSubmitLockRef.current) return
+    const numericId = parsePositiveInt(student.studentId ?? student.id)
+    if (!numericId) {
+      showToast('Missing valid numeric student ID for certificate submission.')
+      return
+    }
+
+    certificateSubmitLockRef.current = true
+    setIsSubmittingCertificate(true)
+    try {
+      await submitStaffCertificateIssue(
+        {
+          student_id: numericId,
+          is_certificate_issued: issued,
+          is_coe_handover: isCoeHandover,
+          updated_by: updatedBy || empId || 0,
+        },
+        {
+          certificateissuestatus: certificateIssueStatus,
+          eventType,
+        },
+        token,
+      )
+
+      const timestamp = new Date().toLocaleString('en-IN', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      })
+      const existing = certificateStatuses[student.registerNumber]
+      const nextStatus: CertificateStatus = isCoeHandover
         ? {
-            ...item,
-            degreeDistributed: issued,
-            degreeDistributedAt: issuedAt,
-            certificateReceived: false,
-            certificateReceivedAt: undefined,
-            certificateAcknowledged: false,
-            certificateAcknowledgedAt: undefined,
-            photoSessionCompleted: issued ? false : item.photoSessionCompleted,
+          ...(existing || { issued: true, received: true }),
+          staffAcknowledged: true,
+          staffAcknowledgedAt: timestamp,
+          staffAcknowledgedBy: faculty.name,
+        }
+        : issued
+          ? {
+            issued: true,
+            issuedAt: timestamp,
+            issuedBy: faculty.name,
+            received: false,
+            staffAcknowledged: false,
           }
-        : item
-    )))
-    onCertificateStatusChange?.(student.registerNumber, nextStatus)
-  }
+          : { issued: false, received: false }
 
-  const acknowledgeStudentCertificateConfirmation = (studentId: string) => {
-    const student = roster.find((item) => item.id === studentId)
-    if (!student?.degreeDistributed || !student.certificateReceived || student.certificateAcknowledged) return
-
-    const acknowledgedAt = new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
-    const existing = certificateStatuses[student.registerNumber] || {
-      issued: true,
-      issuedAt: student.degreeDistributedAt,
-      issuedBy: faculty.name,
-      received: true,
-      receivedAt: student.certificateReceivedAt,
-      receivedBy: student.name,
+      onCertificateStatusChange?.(student.registerNumber, nextStatus)
+      showToast(
+        isCoeHandover
+          ? 'Certificate handover acknowledgement saved successfully.'
+          : issued
+            ? 'Certificate marked as issued successfully.'
+            : 'Certificate issuance status updated to pending.',
+      )
+      await loadKitStatus()
+      await loadStudentDetail(student)
+    } catch (err) {
+      showToast(
+        extractApiErrorMessage(err, 'Failed to update certificate issuance status.'),
+      )
+    } finally {
+      certificateSubmitLockRef.current = false
+      setIsSubmittingCertificate(false)
     }
-    const nextStatus: CertificateStatus = {
-      ...existing,
-      staffAcknowledged: true,
-      staffAcknowledgedAt: acknowledgedAt,
-      staffAcknowledgedBy: faculty.name,
-    }
-
-    setRoster((current) => current.map((item) => item.id === studentId
-      ? { ...item, certificateAcknowledged: true, certificateAcknowledgedAt: acknowledgedAt }
-      : item))
-    onCertificateStatusChange?.(student.registerNumber, nextStatus)
   }
 
   const handleDegreeDistributionExport = async () => {
     try {
       await exportDegreeDistributionWorkbook(faculty, roster)
-      setFacultySuccessToast(`Excel export downloaded for ${faculty.department} (${roster.length} graduates).`)
+      showToast(`Excel export downloaded for ${faculty.department} (${roster.length} graduates).`)
     } catch {
-      setFacultySuccessToast('Unable to generate the Excel export. Please try again.')
+      showToast('Unable to generate the Excel export. Please try again.')
     }
-    window.setTimeout(() => setFacultySuccessToast(''), 3500)
   }
 
-  const selectedStudent = roster.find((s) => s.id === selectedStudentId) || roster[0]
-  const drawerStudent = roster.find((s) => s.id === drawerStudentId)
-  const seatingAllocations: SeatAllocation[] = [
-    ...roster.map((student) => ({
-      id: student.id,
-      name: student.name,
-      registerNumber: student.registerNumber,
-      block: student.block,
-      row: student.row,
-      seat: student.seat,
-      type: 'student' as const,
-      department: student.department,
-      role: student.degree ? `${student.degree} Graduate` : 'Graduate attendee',
-      email: student.officialEmail || student.personalEmail,
-      degreeDistributed: Boolean(student.degreeDistributed),
-      photoIndex: student.photoIndex,
-    })),
-    {
-      id: faculty.id,
-      name: faculty.name,
-      registerNumber: faculty.employeeId,
-      block: faculty.assignedBlock,
-      row: faculty.assignedRows[1],
-      seat: 7,
-      type: 'faculty',
-      role: faculty.designation,
-      department: faculty.department,
-      email: faculty.email,
-      assignedStudentCount: roster.length,
-      studentCapacity: roster.length,
-    },
-  ]
+  const selectedStudent: StaffRosterRecord | null =
+    selectedStudentDetail && activeSelectedBase && selectedStudentDetail.id === activeSelectedBase.id
+      ? selectedStudentDetail
+      : activeSelectedBase
 
-  const resetStudentKit = (studentId: string) => {
-    const resetStudent = roster.find((student) => student.id === studentId)
-    setRoster((prev) =>
-      prev.map((s) =>
-        s.id === studentId
-          ? {
-              ...s,
-              attendanceRecorded: false,
-              faceVerifiedAtCheckin: false,
-              checkinTime: undefined,
-              tagIssuedAt: undefined,
-              gownReceivedAt: undefined,
-              refreshmentReceivedAt: undefined,
-              gownIssued: false,
-              robeIssued: false,
-              breakfastTokenIssued: false,
-              lunchTokenIssued: false,
-              tagIssued: false,
-              gownReceived: false,
-              capIssued: false,
-              refreshmentReady: false,
-              kitIssued: false,
-              gownReturned: false,
-              gownReturnTime: undefined,
-              degreeDistributed: false,
-              degreeDistributedAt: undefined,
-              certificateReceived: false,
-              certificateReceivedAt: undefined,
-              certificateAcknowledged: false,
-              certificateAcknowledgedAt: undefined,
-              breakfastTokenRedeemed: false,
-              breakfastTime: undefined,
-              lunchTokenRedeemed: false,
-              lunchTime: undefined,
-              photoSessionCompleted: false,
-              photoSessionAt: undefined,
-              admittedAtGate: false,
-              auditoriumFaceVerified: false,
-              auditoriumEntryTime: undefined,
-              admittedTime: undefined,
-            }
-          : s
-      )
-    )
-    if (resetStudent) onCertificateStatusChange?.(resetStudent.registerNumber, { issued: false, received: false })
-  }
+  const drawerStudent: StaffRosterRecord | null = useMemo(() => {
+    if (!drawerStudentId) return null
+    if (selectedStudentDetail && selectedStudentDetail.id === drawerStudentId) {
+      return selectedStudentDetail
+    }
+    return roster.find((s) => s.id === drawerStudentId) || null
+  }, [drawerStudentId, roster, selectedStudentDetail])
 
-  const restoreSampleKit = (studentId: string) => {
-    const sample = INITIAL_ROSTER.find(student => student.id === studentId)
-    if (!sample) return
-    setRoster(current => current.map(student => student.id === studentId
-      ? { ...sample, facultyName: faculty.name }
-      : student))
-    onCertificateStatusChange?.(sample.registerNumber, { issued: false, received: false })
-  }
+  const seatingAllocations: SeatAllocation[] = seatAllocations
 
   const filteredRoster = useMemo(() => {
     const q = searchQuery.toLowerCase().trim()
-    return roster.filter((s) => {
+    return activeDataSource.filter((s) => {
       if (q) {
         const matchesSearch =
           s.name.toLowerCase().includes(q) ||
@@ -385,7 +477,7 @@ export function StaffPortalPage({
       if (appliedFilters.academicYear && s.academicYear !== appliedFilters.academicYear) return false
       return true
     })
-  }, [roster, searchQuery, appliedFilters])
+  }, [activeDataSource, searchQuery, appliedFilters])
 
   // Keep every incomplete student at the top; fully issued students move to the bottom.
   const counterQueueRoster = useMemo(() => {
@@ -403,10 +495,11 @@ export function StaffPortalPage({
   const rosterPageStart = (activeRosterPage - 1) * rosterPageSize
   const paginatedRoster = filteredRoster.slice(rosterPageStart, rosterPageStart + rosterPageSize)
 
-  const handleOpenStudentDrawer = useCallback((student: StudentRosterRecord) => {
+  const handleOpenStudentDrawer = useCallback((student: StaffRosterRecord) => {
     setSelectedStudentId(student.id)
     setDrawerStudentId(student.id)
-  }, [])
+    void loadStudentDetail(student)
+  }, [loadStudentDetail])
 
   const activeFilterCount = useMemo(
     () => Object.values(appliedFilters).filter((v) => v.trim() !== '').length,
@@ -532,11 +625,12 @@ export function StaffPortalPage({
     },
   ], [handleOpenStudentDrawer])
 
-  const completedStepsCount =
-    (selectedStudent.attendanceRecorded ? 1 : 0) +
+  const completedStepsCount = selectedStudent
+    ? (selectedStudent.attendanceRecorded ? 1 : 0) +
     (selectedStudent.gownIssued ? 1 : 0) +
     (selectedStudent.breakfastTokenIssued ? 1 : 0) +
     (selectedStudent.lunchTokenIssued ? 1 : 0)
+    : 0
 
   return (
     <div className="staff-page-content">
@@ -569,15 +663,40 @@ export function StaffPortalPage({
             </div>
 
             <div className="staff-student-list">
-              {counterQueueRoster.map((student) => {
-                const isSelected = student.id === selectedStudent.id
+              {isLoadingKit && (
+                <div className="p-4 text-center text-xs text-slate-500">
+                  Loading kit status queue…
+                </div>
+              )}
+              {!isLoadingKit && kitError && (
+                <div className="m-3 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                  <p className="m-0 font-medium">{kitError}</p>
+                  <button
+                    type="button"
+                    onClick={() => void loadKitStatus()}
+                    className="mt-2 rounded border border-red-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-100"
+                  >
+                    Retry
+                  </button>
+                </div>
+              )}
+              {!isLoadingKit && !kitError && counterQueueRoster.length === 0 && (
+                <div className="p-4 text-center text-xs text-slate-500">
+                  No students found in kit status queue.
+                </div>
+              )}
+              {!isLoadingKit && !kitError && counterQueueRoster.map((student) => {
+                const isSelected = selectedStudent?.id === student.id
                 const doneCount = getKitIssuedCount(student)
                 return (
                   <button
                     key={student.id}
                     type="button"
                     className={`staff-student-row ${isSelected ? 'active' : ''}`}
-                    onClick={() => setSelectedStudentId(student.id)}
+                    onClick={() => {
+                      setSelectedStudentId(student.id)
+                      void loadStudentDetail(student)
+                    }}
                   >
                     <StudentPortrait
                       student={student}
@@ -600,189 +719,234 @@ export function StaffPortalPage({
 
           {/* Active Student Regalia Clearance Management */}
           <section className="panel staff-clearance-panel">
-            <div className="clearance-header-card">
-              <div className="student-face-preview">
-                <StudentPortrait student={selectedStudent} className="student-face-photo" />
-                {selectedStudent.faceVerifiedAtCheckin && (
-                  <span className="face-verified-pill">
-                    <Icon name="check" size={12} /> Verified
-                  </span>
+            {!selectedStudent ? (
+              <div className="p-10 text-center text-sm text-slate-500">
+                {isLoadingKit
+                  ? 'Loading student kit status…'
+                  : kitError
+                    ? kitError
+                    : 'Select a student from the counter queue to inspect kit and certificate status.'}
+              </div>
+            ) : (
+              <>
+                {isLoadingDetail && (
+                  <div className="mb-3 rounded-lg border border-[#bfdbfe] bg-[#eff6ff] px-3 py-2 text-xs font-medium text-[#1d4ed8]">
+                    Loading complete student details…
+                  </div>
                 )}
-              </div>
-
-              <div className="student-clearance-info">
-                <div className="student-title-row">
-                  <h2>{selectedStudent.name}</h2>
-                  <span className="student-reg-tag">{selectedStudent.registrationId}</span>
-                </div>
-                <p className="student-program">{selectedStudent.degree} · {selectedStudent.department}</p>
-
-                <div className="student-seat-chips">
-                  <span className="seat-chip"><strong>BLOCK</strong> {selectedStudent.block}</span>
-                  <span className="seat-chip"><strong>ROW</strong> {selectedStudent.row}</span>
-                  <span className="seat-chip"><strong>SEAT</strong> {selectedStudent.seat}</span>
-                  <span className="seat-chip"><strong>GATE</strong> {selectedStudent.gate}</span>
-                  <span className="seat-chip success"><strong>COE</strong> Approved Presentee</span>
-                </div>
-              </div>
-
-              <div className="clearance-header-actions">
-                <button
-                  type="button"
-                  className="btn-go-seat"
-                  onClick={() => {
-                    setSelectedSeatAllocationId(selectedStudent.id)
-                    navigate('/staff/seating')
-                  }}
-                >
-                  <Icon name="location" size={15} />
-                  <span>Go to Seat</span>
-                </button>
-                <button type="button" className="btn-reset-kit" onClick={() => completedStepsCount
-                  ? resetStudentKit(selectedStudent.id)
-                  : restoreSampleKit(selectedStudent.id)}>
-                  <Icon name={completedStepsCount ? 'x' : 'check'} size={14} />
-                  <span>{completedStepsCount ? 'Reset' : 'Restore Kit'}</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Graduation Day Step 8: In-person check and graduation kit */}
-            <div className="staff-kit-checklist">
-              <div className="checklist-kicker">
-                <h4>Attendance & Graduation Kit Status ({completedStepsCount}/4 Completed)</h4>
-                <span className={`overall-status-pill ${completedStepsCount === 4 ? 'success' : 'pending'}`}>
-                  {completedStepsCount === 4 ? 'Clearance Complete' : 'Pending Items'}
-                </span>
-              </div>
-
-              <div className="staff-checklist-grid">
-                {/* Item 1: In-Person Check & Face ID */}
-                <div className={`staff-kit-card ${selectedStudent.attendanceRecorded ? 'issued' : 'pending'}`}>
-                  <div className="kit-card-icon">
-                    <Icon name={selectedStudent.attendanceRecorded ? 'check' : 'shield'} size={18} />
+                {detailError && (
+                  <div className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+                    {detailError}
                   </div>
-                  <div className="kit-card-content">
-                    <div className="kit-card-top">
-                      <strong>In-Person Face ID & Attendance</strong>
-                      <span className={`kit-pill ${selectedStudent.attendanceRecorded ? 'success' : 'pending'}`}>
-                        {selectedStudent.attendanceRecorded ? `Recorded ${selectedStudent.checkinTime || ''}` : 'Pending Arrival'}
+                )}
+                <div className="clearance-header-card">
+                  <div className="student-face-preview">
+                    <StudentPortrait student={selectedStudent} className="student-face-photo" />
+                    {selectedStudent.faceVerifiedAtCheckin && (
+                      <span className="face-verified-pill">
+                        <Icon name="check" size={12} /> Verified
                       </span>
+                    )}
+                  </div>
+
+                  <div className="student-clearance-info">
+                    <div className="student-title-row">
+                      <h2>{selectedStudent.name}</h2>
+                      <span className="student-reg-tag">{selectedStudent.registrationId}</span>
                     </div>
-                    <p>Campus entrance facial recognition check · No paper registration needed</p>
-                  </div>
-                </div>
+                    <p className="student-program">{selectedStudent.degree} · {selectedStudent.department}</p>
 
-                {/* Item 2: Gown */}
-                <div className={`staff-kit-card ${selectedStudent.gownIssued ? 'issued' : 'pending'}`}>
-                  <div className="kit-card-icon">
-                    <Icon name={selectedStudent.gownIssued ? 'check' : 'cap'} size={18} />
-                  </div>
-                  <div className="kit-card-content">
-                    <div className="kit-card-top">
-                      <strong>Academic Gown</strong>
-                      <span className={`kit-pill ${selectedStudent.gownIssued ? 'success' : 'pending'}`}>
-                        {selectedStudent.gownIssued ? 'Gown Issued' : 'Pending'}
-                      </span>
+                    <div className="student-seat-chips">
+                      <span className="seat-chip"><strong>BLOCK</strong> {selectedStudent.block}</span>
+                      <span className="seat-chip"><strong>ROW</strong> {selectedStudent.row}</span>
+                      <span className="seat-chip"><strong>SEAT</strong> {selectedStudent.seat}</span>
+                      <span className="seat-chip"><strong>GATE</strong> {selectedStudent.gate}</span>
+                      <span className="seat-chip success"><strong>COE</strong> Approved Presentee</span>
                     </div>
-                    <p>Academic regalia gown (Size 40 / L) for ceremony procession</p>
+                  </div>
+
+                  <div className="clearance-header-actions">
+                    <button
+                      type="button"
+                      className="btn-go-seat"
+                      onClick={() => {
+                        setSelectedSeatAllocationId(selectedStudent.id)
+                        navigate('/staff/seating')
+                      }}
+                    >
+                      <Icon name="location" size={15} />
+                      <span>Go to Seat</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-reset-kit"
+                      disabled={isLoadingKit || isLoadingDetail}
+                      onClick={() => {
+                        void loadKitStatus()
+                        void loadStudentDetail(selectedStudent)
+                      }}
+                    >
+                      <Icon name="check" size={14} />
+                      <span>Refresh</span>
+                    </button>
                   </div>
                 </div>
 
-                {/* Item 3: Breakfast Token */}
-                <div className={`staff-kit-card ${selectedStudent.breakfastTokenIssued ? 'issued' : 'pending'}`}>
-                  <div className="kit-card-icon">
-                    <Icon name={selectedStudent.breakfastTokenIssued ? 'check' : 'clock'} size={18} />
+                {/* Graduation Day Step 8: In-person check and graduation kit */}
+                <div className="staff-kit-checklist">
+                  <div className="checklist-kicker">
+                    <h4>Attendance & Graduation Kit Status ({completedStepsCount}/4 Completed)</h4>
+                    <span className={`overall-status-pill ${completedStepsCount === 4 ? 'success' : 'pending'}`}>
+                      {completedStepsCount === 4 ? 'Clearance Complete' : 'Pending Items'}
+                    </span>
                   </div>
-                  <div className="kit-card-content">
-                    <div className="kit-card-top">
-                      <strong>Breakfast Token</strong>
-                      <span className={`kit-pill ${selectedStudent.breakfastTokenIssued ? 'success' : 'pending'}`}>
-                        {selectedStudent.breakfastTokenIssued ? 'Token Issued' : 'Pending'}
-                      </span>
+
+                  <div className="staff-checklist-grid">
+                    {/* Item 1: In-Person Check & Face ID */}
+                    <div className={`staff-kit-card ${selectedStudent.attendanceRecorded ? 'issued' : 'pending'}`}>
+                      <div className="kit-card-icon">
+                        <Icon name={selectedStudent.attendanceRecorded ? 'check' : 'shield'} size={18} />
+                      </div>
+                      <div className="kit-card-content">
+                        <div className="kit-card-top">
+                          <strong>In-Person Face ID & Attendance</strong>
+                          <span className={`kit-pill ${selectedStudent.attendanceRecorded ? 'success' : 'pending'}`}>
+                            {selectedStudent.attendanceRecorded ? `Recorded ${selectedStudent.checkinTime || ''}` : 'Pending Arrival'}
+                          </span>
+                        </div>
+                        <p>Campus entrance facial recognition check · No paper registration needed</p>
+                      </div>
                     </div>
-                    <p>Token #BF-10245 · Valid for student & guests at Food Court 02</p>
-                  </div>
-                </div>
 
-                {/* Item 4: Lunch Token */}
-                <div className={`staff-kit-card ${selectedStudent.lunchTokenIssued ? 'issued' : 'pending'}`}>
-                  <div className="kit-card-icon">
-                    <Icon name={selectedStudent.lunchTokenIssued ? 'check' : 'ticket'} size={18} />
-                  </div>
-                  <div className="kit-card-content">
-                    <div className="kit-card-top">
-                      <strong>Lunch Token</strong>
-                      <span className={`kit-pill ${selectedStudent.lunchTokenIssued ? 'success' : 'pending'}`}>
-                        {selectedStudent.lunchTokenIssued ? 'Token Issued' : 'Pending'}
-                      </span>
+                    {/* Item 2: Gown */}
+                    <div className={`staff-kit-card ${selectedStudent.gownIssued ? 'issued' : 'pending'}`}>
+                      <div className="kit-card-icon">
+                        <Icon name={selectedStudent.gownIssued ? 'check' : 'cap'} size={18} />
+                      </div>
+                      <div className="kit-card-content">
+                        <div className="kit-card-top">
+                          <strong>Academic Gown</strong>
+                          <span className={`kit-pill ${selectedStudent.gownIssued ? 'success' : 'pending'}`}>
+                            {selectedStudent.gownIssued ? 'Gown Issued' : 'Pending'}
+                          </span>
+                        </div>
+                        <p>Academic regalia gown (Size 40 / L) for ceremony procession</p>
+                      </div>
                     </div>
-                    <p>Token #LN-10245 · Valid post-ceremony & photo session at Food Court 02</p>
-                  </div>
-                </div>
 
-              </div>
+                    {/* Item 3: Breakfast Token */}
+                    <div className={`staff-kit-card ${selectedStudent.breakfastTokenIssued ? 'issued' : 'pending'}`}>
+                      <div className="kit-card-icon">
+                        <Icon name={selectedStudent.breakfastTokenIssued ? 'check' : 'clock'} size={18} />
+                      </div>
+                      <div className="kit-card-content">
+                        <div className="kit-card-top">
+                          <strong>Breakfast Token</strong>
+                          <span className={`kit-pill ${selectedStudent.breakfastTokenIssued ? 'success' : 'pending'}`}>
+                            {selectedStudent.breakfastTokenIssued ? 'Token Issued' : 'Pending'}
+                          </span>
+                        </div>
+                        <p>Token #BF-10245 · Valid for student & guests at Food Court 02</p>
+                      </div>
+                    </div>
 
-              <div className="certificate-handover-section">
-                <div className="checklist-kicker">
-                  <h4>Degree Certificate Handover</h4>
-                  <span className={`overall-status-pill ${selectedStudent.certificateAcknowledged ? 'success' : selectedStudent.degreeDistributed ? 'info' : 'pending'}`}>
-                    {selectedStudent.certificateAcknowledged
-                      ? 'Handover Completed'
-                      : selectedStudent.certificateReceived
-                        ? 'Student Confirmed · Acknowledge Required'
-                      : selectedStudent.degreeDistributed
-                        ? 'Awaiting Student Receipt'
-                        : 'Pending Staff Issuance'}
-                  </span>
-                </div>
-                <div className={`staff-kit-card certificate-handover-card ${selectedStudent.degreeDistributed ? 'issued' : 'pending'}`}>
-                  <div className="kit-card-icon">
-                    <Icon name={selectedStudent.degreeDistributed ? 'check' : 'award'} size={18} />
+                    {/* Item 4: Lunch Token */}
+                    <div className={`staff-kit-card ${selectedStudent.lunchTokenIssued ? 'issued' : 'pending'}`}>
+                      <div className="kit-card-icon">
+                        <Icon name={selectedStudent.lunchTokenIssued ? 'check' : 'ticket'} size={18} />
+                      </div>
+                      <div className="kit-card-content">
+                        <div className="kit-card-top">
+                          <strong>Lunch Token</strong>
+                          <span className={`kit-pill ${selectedStudent.lunchTokenIssued ? 'success' : 'pending'}`}>
+                            {selectedStudent.lunchTokenIssued ? 'Token Issued' : 'Pending'}
+                          </span>
+                        </div>
+                        <p>Token #LN-10245 · Valid post-ceremony & photo session at Food Court 02</p>
+                      </div>
+                    </div>
+
                   </div>
-                  <div className="kit-card-content">
-                    <div className="kit-card-top">
-                      <strong>Degree Certificate</strong>
-                      <span className={`kit-pill ${selectedStudent.certificateAcknowledged ? 'success' : selectedStudent.degreeDistributed ? 'info' : 'pending'}`}>
+
+                  <div className="certificate-handover-section">
+                    <div className="checklist-kicker">
+                      <h4>Degree Certificate Handover</h4>
+                      <span className={`overall-status-pill ${selectedStudent.certificateAcknowledged ? 'success' : selectedStudent.degreeDistributed ? 'info' : 'pending'}`}>
                         {selectedStudent.certificateAcknowledged
-                          ? `Staff Acknowledged ${selectedStudent.certificateAcknowledgedAt || ''}`
+                          ? 'Handover Completed'
                           : selectedStudent.certificateReceived
-                            ? `Student Confirmed ${selectedStudent.certificateReceivedAt || ''}`
-                          : selectedStudent.degreeDistributed
-                            ? `Certificate Issued ${selectedStudent.degreeDistributedAt || ''}`
-                            : 'Awaiting Staff Issuance'}
+                            ? 'Student Confirmed · Acknowledge Required'
+                            : selectedStudent.degreeDistributed
+                              ? 'Awaiting Student Receipt'
+                              : 'Pending Staff Issuance'}
                       </span>
                     </div>
-                    <p>
-                      {selectedStudent.certificateAcknowledged
-                        ? 'The student confirmation has been acknowledged. Certificate handover is complete.'
-                        : selectedStudent.certificateReceived
-                          ? 'The student confirmed receipt in the student portal. Please acknowledge the confirmation.'
-                        : selectedStudent.degreeDistributed
-                          ? 'Certificate issuance recorded. Waiting for the graduate to confirm receipt.'
-                          : 'Mark issued only after the certificate is handed directly to the selected graduate.'}
-                    </p>
+                    <div className={`staff-kit-card certificate-handover-card ${selectedStudent.degreeDistributed ? 'issued' : 'pending'}`}>
+                      <div className="kit-card-icon">
+                        <Icon name={selectedStudent.degreeDistributed ? 'check' : 'award'} size={18} />
+                      </div>
+                      <div className="kit-card-content">
+                        <div className="kit-card-top">
+                          <strong>Degree Certificate</strong>
+                          <span className={`kit-pill ${selectedStudent.certificateAcknowledged ? 'success' : selectedStudent.degreeDistributed ? 'info' : 'pending'}`}>
+                            {selectedStudent.certificateAcknowledged
+                              ? `Staff Acknowledged ${selectedStudent.certificateAcknowledgedAt || ''}`
+                              : selectedStudent.certificateReceived
+                                ? `Student Confirmed ${selectedStudent.certificateReceivedAt || ''}`
+                                : selectedStudent.degreeDistributed
+                                  ? `Certificate Issued ${selectedStudent.degreeDistributedAt || ''}`
+                                  : 'Awaiting Staff Issuance'}
+                          </span>
+                        </div>
+                        <p>
+                          {selectedStudent.certificateAcknowledged
+                            ? 'The student confirmation has been acknowledged. Certificate handover is complete.'
+                            : selectedStudent.certificateReceived
+                              ? 'The student confirmed receipt in the student portal. Please acknowledge the confirmation.'
+                              : selectedStudent.degreeDistributed
+                                ? 'Certificate issuance recorded. Waiting for the graduate to confirm receipt.'
+                                : 'Mark issued only after the certificate is handed directly to the selected graduate.'}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        className={`btn-toggle-step ${selectedStudent.certificateAcknowledged ? 'done' : ''}`}
+                        disabled={
+                          isSubmittingCertificate ||
+                          completedStepsCount !== 4 ||
+                          Boolean(selectedStudent.certificateAcknowledged)
+                        }
+                        onClick={() => {
+                          if (selectedStudent.certificateReceived) {
+                            void handleCertificateSubmission(selectedStudent, true, true, 2, 2)
+                          } else {
+                            const nextIssued = !selectedStudent.degreeDistributed
+                            void handleCertificateSubmission(
+                              selectedStudent,
+                              nextIssued,
+                              false,
+                              nextIssued ? 1 : 0,
+                              1,
+                            )
+                          }
+                        }}
+                      >
+                        <Icon name={selectedStudent.certificateAcknowledged || selectedStudent.certificateReceived ? 'check' : selectedStudent.degreeDistributed ? 'x' : 'award'} size={14} />
+                        {isSubmittingCertificate
+                          ? 'Submitting…'
+                          : selectedStudent.certificateAcknowledged
+                            ? 'Student Confirmation Acknowledged'
+                            : selectedStudent.certificateReceived
+                              ? 'Acknowledge Student Confirmation'
+                              : selectedStudent.degreeDistributed
+                                ? 'Mark Issuance Pending'
+                                : 'Mark Certificate Issued'}
+                      </button>
+                    </div>
                   </div>
-                  <button
-                    type="button"
-                    className={`btn-toggle-step ${selectedStudent.certificateAcknowledged ? 'done' : ''}`}
-                    disabled={completedStepsCount !== 4 || Boolean(selectedStudent.certificateAcknowledged)}
-                    onClick={() => selectedStudent.certificateReceived
-                      ? acknowledgeStudentCertificateConfirmation(selectedStudent.id)
-                      : updateCertificateIssuance(selectedStudent.id, !selectedStudent.degreeDistributed)}
-                  >
-                    <Icon name={selectedStudent.certificateAcknowledged || selectedStudent.certificateReceived ? 'check' : selectedStudent.degreeDistributed ? 'x' : 'award'} size={14} />
-                    {selectedStudent.certificateAcknowledged
-                      ? 'Student Confirmation Acknowledged'
-                      : selectedStudent.certificateReceived
-                        ? 'Acknowledge Student Confirmation'
-                      : selectedStudent.degreeDistributed
-                        ? 'Mark Issuance Pending'
-                        : 'Mark Certificate Issued'}
-                  </button>
                 </div>
-              </div>
-            </div>
+              </>
+            )}
 
           </section>
         </div>
@@ -922,16 +1086,30 @@ export function StaffPortalPage({
               </div>
             )}
 
+            {rosterError && (
+              <div className="mx-4 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
+                <span className="font-medium">{rosterError}</span>
+                <button
+                  type="button"
+                  onClick={() => void loadGraduateRoster()}
+                  className="rounded border border-red-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-100"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+
             <DataTable<StudentRosterRecord>
               columns={rosterColumns}
               data={paginatedRoster}
               rowKey="id"
+              isLoading={isLoadingRoster}
               columnVisibility={columnVisibility}
               rowIndexOffset={rosterPageStart}
               rowClassName={(student) =>
                 student.id === selectedStudent?.id ? 'highlighted' : ''
               }
-              emptyMessage="No students found."
+              emptyMessage={rosterError ? 'Unable to load graduate list.' : 'No students found.'}
             />
 
             {filteredRoster.length > 0 && (
@@ -973,6 +1151,17 @@ export function StaffPortalPage({
                     <small><Icon name="mail" size={13} /> {drawerStudent.officialEmail}</small>
                   </div>
                 </div>
+
+                {isLoadingDetail && (
+                  <div className="mx-4 mt-3 rounded-lg border border-[#bfdbfe] bg-[#eff6ff] px-3 py-2 text-xs font-medium text-[#1d4ed8]">
+                    Fetching latest graduate details…
+                  </div>
+                )}
+                {detailError && (
+                  <div className="mx-4 mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+                    {detailError}
+                  </div>
+                )}
 
                 <section className="roster-drawer-section">
                   <h3><Icon name="user" size={15} /> Academic & Personal Information</h3>
@@ -1045,7 +1234,31 @@ export function StaffPortalPage({
             <div><p className="eyebrow">AUDITORIUM ALLOCATION</p><h2>Student & Staff Seating Locator</h2><p>Select an attendee to highlight their exact block, row and seat.</p></div>
             <span><Icon name="location" size={16} /> Dr. T. P. Ganesan Auditorium</span>
           </div>
-          <SeatingLayout allocations={seatingAllocations} selectedId={selectedSeatAllocationId} onSelect={setSelectedSeatAllocationId} showRoster isStaffView />
+          {isLoadingSeatMap && (
+            <div className="panel p-8 text-center text-sm text-slate-500">
+              Loading seating map from server…
+            </div>
+          )}
+          {!isLoadingSeatMap && seatMapError && (
+            <div className="panel flex flex-wrap items-center justify-between gap-3 border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+              <span className="font-medium">{seatMapError}</span>
+              <button
+                type="button"
+                onClick={() => void loadSeatMap()}
+                className="rounded-lg border border-red-300 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+          {!isLoadingSeatMap && !seatMapError && seatingAllocations.length === 0 && (
+            <div className="panel p-8 text-center text-sm text-slate-500">
+              No seat allocations found for this staff account.
+            </div>
+          )}
+          {!isLoadingSeatMap && !seatMapError && seatingAllocations.length > 0 && (
+            <SeatingLayout allocations={seatingAllocations} selectedId={selectedSeatAllocationId} onSelect={setSelectedSeatAllocationId} showRoster isStaffView />
+          )}
         </div>
       )}
 
