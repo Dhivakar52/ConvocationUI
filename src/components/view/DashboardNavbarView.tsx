@@ -79,6 +79,8 @@ const DashboardNavbarView = ({
   const isAdminDashboard =
     location.pathname === "/admin/dashboard" ||
     location.pathname === "/admin/dashboard/convocation";
+  const isAdminRegistrationDashboard =
+    location.pathname === "/admin/dashboard/registration-dashboard";
   const isAdminFacultyInfo =
     location.pathname === "/admin/dashboard/facultyInfo";
   const isAdminDefaulterReport =
@@ -519,17 +521,16 @@ const DashboardNavbarView = ({
 
   return (
     <div
-      className={`relative flex w-full shrink-0 items-center justify-between bg-white px-2 py-2 sm:px-5 ${
-        isConvocationPortal
-          ? "min-h-[64px] h-auto sm:min-h-[68px] py-2.5"
-          : isAdminMobileToolbar
-            ? "h-[142px] min-h-[142px] sm:h-[68px] sm:min-h-[68px]"
-            : isFacultyMobileToolbar
-              ? "h-[108px] min-h-[108px] sm:h-[68px] sm:min-h-[68px]"
+      className={`relative flex w-full shrink-0 items-center justify-between bg-white px-2 py-2 sm:px-5 ${isConvocationPortal
+        ? "min-h-[64px] h-auto sm:min-h-[68px] py-2.5"
+        : isAdminMobileToolbar
+          ? "h-[142px] min-h-[142px] sm:h-[68px] sm:min-h-[68px]"
+          : isFacultyMobileToolbar
+            ? "h-[108px] min-h-[108px] sm:h-[68px] sm:min-h-[68px]"
             : isDayAttendance || isAttendanceSummary
-            ? "h-[108px] min-h-[108px]"
-            : "h-[64px] min-h-[64px] sm:h-[68px] sm:min-h-[68px]"
-      }`}
+              ? "h-[108px] min-h-[108px]"
+              : "h-[64px] min-h-[64px] sm:h-[68px] sm:min-h-[68px]"
+        }`}
       style={{
         boxShadow:
           "rgba(0, 0, 0, 0.1) 0px 4px 6px -1px, rgba(0, 0, 0, 0.06) 0px 2px 4px -1px",
@@ -542,9 +543,8 @@ const DashboardNavbarView = ({
           transition: "width 300ms ease-in-out",
           willChange: "width",
         }}
-        className={`absolute left-0 flex h-full w-[52px] items-center justify-center overflow-hidden ${
-          isSidebarOpen ? "lg:w-[220px]" : "lg:w-[68px]"
-        }`}
+        className={`absolute left-0 flex h-full w-[52px] items-center justify-center overflow-hidden ${isSidebarOpen ? "lg:w-[220px]" : "lg:w-[68px]"
+          }`}
       >
         <button
           type="button"
@@ -558,11 +558,10 @@ const DashboardNavbarView = ({
           <img
             src={mainIcon}
             alt="CampusTrust"
-            className={`hidden object-contain lg:block ${
-              isFacultyInfo || isCompactFacultyRoute
-                ? "max-h-[32px] max-w-[145px]"
-                : "max-h-[46px] max-w-[190px]"
-            }`}
+            className={`hidden object-contain lg:block ${isFacultyInfo || isCompactFacultyRoute
+              ? "max-h-[32px] max-w-[145px]"
+              : "max-h-[46px] max-w-[190px]"
+              }`}
           />
         ) : (
           <img
@@ -578,8 +577,22 @@ const DashboardNavbarView = ({
           className={`flex w-full min-w-0 items-center transition-[padding] duration-200 ${headerOffsetClass}`}
         >
           <h1 className="truncate text-[16px] font-semibold leading-tight text-[#080B12]">
-            Dashboard
+            Overall Dashboard
           </h1>
+        </section>
+      )}
+
+      {isAdminRegistrationDashboard && (
+        <section
+          className={`flex w-full min-w-0 items-center justify-between gap-3 transition-[padding] duration-200 ${headerOffsetClass}`}
+        >
+          <div className="min-w-0">
+
+            <h1 className="truncate text-[16px] font-semibold leading-tight text-[#080B12]">
+              Registration Dashboard
+            </h1>
+
+          </div>
         </section>
       )}
 
@@ -1203,11 +1216,10 @@ const DashboardNavbarView = ({
                       new Event("admin-convocation-toggle-camera")
                     )
                   }
-                  className={`inline-flex h-[34px] items-center gap-1.5 rounded-[6px] border px-2.5 sm:px-3 text-[11.5px] font-semibold transition-colors ${
-                    isCameraActive
-                      ? "border-[#DC5E70] bg-[#FFF0F2] text-[#DC5E70] hover:bg-[#FFE4E7]"
-                      : "border-[#CCD3E1] bg-white text-[#111827] hover:border-[#2459D6] hover:text-[#2459D6]"
-                  }`}
+                  className={`inline-flex h-[34px] items-center gap-1.5 rounded-[6px] border px-2.5 sm:px-3 text-[11.5px] font-semibold transition-colors ${isCameraActive
+                    ? "border-[#DC5E70] bg-[#FFF0F2] text-[#DC5E70] hover:bg-[#FFE4E7]"
+                    : "border-[#CCD3E1] bg-white text-[#111827] hover:border-[#2459D6] hover:text-[#2459D6]"
+                    }`}
                 >
                   {isCameraActive ? (
                     <CameraOff size={14} strokeWidth={2.2} />
@@ -1611,11 +1623,11 @@ const DashboardNavbarView = ({
             <p className="mt-0.5 text-[11px] text-[#55565a]">
               {isAdminStudentAttendance
                 ? [
-                    routeStudentNetId ? `Student ID ${routeStudentNetId}` : "",
-                    routeStudentDepartment || "",
-                  ]
-                    .filter(Boolean)
-                    .join(" · ") || "Student attendance log"
+                  routeStudentNetId ? `Student ID ${routeStudentNetId}` : "",
+                  routeStudentDepartment || "",
+                ]
+                  .filter(Boolean)
+                  .join(" · ") || "Student attendance log"
                 : "Day-wise attendance log"}
             </p>
           </div>

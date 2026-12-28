@@ -30,6 +30,7 @@ export const ADMIN_SCREEN_ROUTE_MAP: Record<string, string> = {
   AD005: "/admin/dashboard/convocation/registration-desk",
   AD006: "/admin/dashboard/convocation/refreshments",
   AD008: "/admin/dashboard/convocation/queries",
+  AD009: "/admin/dashboard/registration-dashboard",
 };
 
 export const KNOWN_SCREEN_ROUTE_OVERRIDES: Record<string, string> = {

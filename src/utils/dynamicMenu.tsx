@@ -3,6 +3,7 @@ import {
   Armchair,
   Award,
   Bell,
+  Building2,
   CalendarCheck2,
   ClipboardCheck,
   Coffee,
@@ -40,6 +41,8 @@ type IconComponent = ComponentType<{
 const ICON_BY_KEY: Record<string, IconComponent> = {
   dashboard: LayoutDashboard,
   layoutdashboard: LayoutDashboard,
+  registrationdashboard: Building2,
+  building2: Building2,
   instructions: ClipboardCheck,
   clipboardcheck: ClipboardCheck,
   notifications: Bell,
@@ -101,6 +104,7 @@ const ICON_BY_SCREEN_CODE: Record<string, IconComponent> = {
   AD006: Coffee,
   AD007: Users,
   AD008: Headphones,
+  AD009: Building2,
 };
 
 function resolveIconComponent(screen: ConvocationScreen): IconComponent {

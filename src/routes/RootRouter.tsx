@@ -50,6 +50,7 @@ import {
   normalizeScreenPath,
 } from "../utils/dynamicMenu";
 import ScreenUnavailableView from "../components/view/ScreenUnavailableView";
+import RegistrationDashboardPage from "../convocation/pages/RegistrationDashboard/RegistrationDashboardPage";
 import type { ConvocationUserAccess } from "../services/servicesApi";
 import {
   Armchair,
@@ -613,6 +614,10 @@ const RootRouter: React.FC = () => {
                 element={<AdminTokenRegistration />}
               />
               <Route path="enrolmrntIdvs" element={<AdminEnrolmentIdvs />} />
+              <Route
+                path="registration-dashboard"
+                element={<RegistrationDashboardPage />}
+              />
               <Route
                 path="convocation-invite"
                 element={<ConvocationInviteScreen />}
