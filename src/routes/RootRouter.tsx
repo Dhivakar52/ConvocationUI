@@ -45,8 +45,11 @@ import { staffPages } from "../staffDesk/navigation";
 import ConvocationLoader from "../components/Loader/ConvocationLoader";
 import {
   buildDynamicSidebarMenu,
+  getAuthorizedScreens,
   getDefaultLandingPath,
+  normalizeScreenPath,
 } from "../utils/dynamicMenu";
+import ScreenUnavailableView from "../components/view/ScreenUnavailableView";
 import type { ConvocationUserAccess } from "../services/servicesApi";
 import {
   Armchair,
@@ -167,6 +170,8 @@ const RootRouter: React.FC = () => {
   const effectiveRoleId = activeRoleId ?? userAccess?.[0]?.roleId ?? role;
   const dynamicNav = buildDynamicSidebarMenu(userAccess, effectiveRoleId);
   const hasDynamicNav = dynamicNav.length > 0;
+  const authorizedScreens = getAuthorizedScreens(userAccess);
+  const dynamicLandingPath = getDefaultLandingPath(userAccess);
   const side_nav_data_for_student: T_SIDENAV[] = [
     {
       icon: (isActive) => (
@@ -677,6 +682,10 @@ const RootRouter: React.FC = () => {
                 element={<AdminConvocationPortal defaultPage="Verification" />}
               />
               <Route path="convocation/legacy" element={<ConvacationScreen />} />
+              <Route
+                path="*"
+                element={<ScreenUnavailableView fallbackPath={dynamicLandingPath} />}
+              />
             </Route>
 
             {/* Convocation dynamic routes */}
@@ -700,7 +709,43 @@ const RootRouter: React.FC = () => {
               <Route path="photo-gallery" element={<ConvacationScreen />} />
               <Route path="seating" element={<ConvacationScreen />} />
               <Route path="queries" element={<ConvacationScreen />} />
+              <Route
+                path="*"
+                element={<ScreenUnavailableView fallbackPath={dynamicLandingPath} />}
+              />
             </Route>
+
+            {/* Dynamic routes for backend screens without explicit frontend component */}
+            {authorizedScreens
+              .filter((screen) => {
+                const p = normalizeScreenPath(screen);
+                return Boolean(p) && !p.startsWith("/admin/") && !p.startsWith("/faculty/") && !p.startsWith("/student/") && !p.startsWith("/staff") && !p.startsWith("/convocation/");
+              })
+              .map((screen) => {
+                const p = normalizeScreenPath(screen);
+                return (
+                  <Route
+                    key={`${screen.screenId}:${screen.screenCode}`}
+                    element={
+                      <DashboardScreen
+                        side_nav_data={
+                          hasDynamicNav ? dynamicNav : side_nav_data_for_student
+                        }
+                      />
+                    }
+                  >
+                    <Route
+                      path={p}
+                      element={
+                        <ScreenUnavailableView
+                          screen={screen}
+                          fallbackPath={dynamicLandingPath}
+                        />
+                      }
+                    />
+                  </Route>
+                );
+              })}
 
             {/* faculty dashboard */}
             <Route

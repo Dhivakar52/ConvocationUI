@@ -117,13 +117,24 @@ function resolveIconComponent(screen: ConvocationScreen): IconComponent {
 }
 
 export function normalizeScreenPath(screen: ConvocationScreen): string {
-  const raw = (screen.screenPath || "").trim().replace(/^\/+|\/+$/g, "");
+  const raw = (screen.screenPath || "").trim();
 
   if (raw) {
-    if (KNOWN_SCREEN_ROUTE_OVERRIDES[raw]) {
-      return KNOWN_SCREEN_ROUTE_OVERRIDES[raw];
+    if (
+      /^(https?:|javascript:|data:|mailto:|tel:)/i.test(raw) ||
+      raw.includes("..") ||
+      /[<>\\\s]/.test(raw)
+    ) {
+      return "";
     }
-    return `/${raw}`;
+
+    const cleaned = raw.replace(/^\/+|\/+$/g, "");
+    if (!cleaned) return "";
+
+    if (KNOWN_SCREEN_ROUTE_OVERRIDES[cleaned]) {
+      return KNOWN_SCREEN_ROUTE_OVERRIDES[cleaned];
+    }
+    return `/${cleaned}`;
   }
 
   return ADMIN_SCREEN_ROUTE_MAP[screen.screenCode] ?? "";
@@ -245,4 +256,20 @@ export function buildDynamicSidebarMenu(
       .map((child) => toSideNavItem(child));
     return toSideNavItem(parent, children);
   });
+}
+
+export function findScreenByPath(
+  pathname: string,
+  userAccess?: ConvocationUserAccess[],
+): ConvocationScreen | null {
+  const cleanTarget = pathname.replace(/\/+$/, "") || "/";
+  const screens = getAuthorizedScreens(userAccess);
+
+  return (
+    screens.find((screen) => {
+      const resolved = normalizeScreenPath(screen).replace(/\/+$/, "");
+      if (!resolved) return false;
+      return cleanTarget === resolved || cleanTarget.startsWith(`${resolved}/`);
+    }) ?? null
+  );
 }

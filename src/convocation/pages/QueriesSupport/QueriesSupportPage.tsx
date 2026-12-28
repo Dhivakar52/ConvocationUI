@@ -46,6 +46,8 @@ import { ActionMenu } from '../../../common/ActionMenu'
 import { exportToCSV } from '../../utils'
 import { useDebounce } from '../../../hooks/useDebounce'
 
+const MAX_NEW_QUERY_FILE_SIZE_BYTES = 5 * 1024 * 1024
+
 interface QueryCategoryOption {
   id: string
   label: string
@@ -256,7 +258,6 @@ export function QueriesSupportPage() {
   const [newSelectedFiles, setNewSelectedFiles] = useState<File[]>([])
   const [uploadedNewFiles, setUploadedNewFiles] = useState<ConvocationUploadFileResponse[]>([])
   const [isUploadingNewFiles, setIsUploadingNewFiles] = useState(false)
-  const [newUploadError, setNewUploadError] = useState<string | null>(null)
   const [isCreatingQuery, setIsCreatingQuery] = useState(false)
   const [statusOptions, setStatusOptions] = useState<QueryCategoryOption[]>([])
   const [isLoadingStatuses, setIsLoadingStatuses] = useState(false)
@@ -736,28 +737,27 @@ export function QueriesSupportPage() {
     setNewMessage('')
     setNewSelectedFiles([])
     setUploadedNewFiles([])
-    setNewUploadError(null)
     if (newQueryFileInputRef.current) newQueryFileInputRef.current.value = ''
   }
 
   const handleNewQueryFile = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const incoming = event.target.files ? Array.from(event.target.files) : []
-    if (incoming.length === 0) return
-
-    setNewUploadError(null)
-    setNewSelectedFiles((prev) => {
-      const existingKeys = new Set(
-        prev.map((f) => `${f.name}:${f.size}:${f.lastModified}`),
-      )
-      const unique = incoming.filter(
-        (f) => !existingKeys.has(`${f.name}:${f.size}:${f.lastModified}`),
-      )
-      return [...prev, ...unique]
-    })
-
+    const file = event.target.files?.[0]
     if (newQueryFileInputRef.current) {
       newQueryFileInputRef.current.value = ''
     }
+    if (!file) return
+
+    if (file.size > MAX_NEW_QUERY_FILE_SIZE_BYTES) {
+      setNotification({
+        type: 'error',
+        message: 'File size exceeds the maximum limit of 5 MB.',
+      })
+      setTimeout(() => setNotification(null), 5000)
+      return
+    }
+
+    setUploadedNewFiles([])
+    setNewSelectedFiles([file])
   }
 
   const handleRemoveNewQueryFile = (indexToRemove: number) => {
@@ -768,23 +768,8 @@ export function QueriesSupportPage() {
         prev.filter((u) => u.originalFileName !== fileToRemove.name),
       )
     }
-    setNewUploadError(null)
+    if (newQueryFileInputRef.current) newQueryFileInputRef.current.value = ''
   }
-
-  const toPreviewableAttachment = (
-    file: ConvocationUploadFileResponse,
-    idx: number,
-  ): ConvocationQueryAttachment => ({
-    attachment_id: -(idx + 1),
-    query_id: 0,
-    attachment_type_id: null,
-    upload_type_id: 0,
-    original_attachment_name: file.originalFileName,
-    attachment_file_type: file.fileType,
-    attachment_size: file.fileSize,
-    attachment_name_guid: file.fileNameGUID,
-    attachment_path: file.fileUrl,
-  })
 
   const handleCreateQuery = async () => {
     if (isCreatingQuery || isUploadingNewFiles) return
@@ -831,7 +816,6 @@ export function QueriesSupportPage() {
     }
 
     setIsCreatingQuery(true)
-    setNewUploadError(null)
     try {
       let uploadedFilesMetadata: ConvocationUploadFileResponse[] = uploadedNewFiles
 
@@ -860,7 +844,6 @@ export function QueriesSupportPage() {
               uploadErr instanceof Error
                 ? uploadErr.message
                 : 'Failed to upload attachments. Please try again.'
-            setNewUploadError(msg)
             setNotification({ type: 'error', message: msg })
             setTimeout(() => setNotification(null), 5000)
             return
@@ -2002,102 +1985,56 @@ export function QueriesSupportPage() {
                 <span className="text-[14px] font-semibold text-[#344054]">
                   Attach photo or file (optional)
                 </span>
-                <span className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[8px] border border-[#D5DEE9] bg-white px-3 text-[13px] text-[#667085] transition focus-within:border-[#1769E8] focus-within:ring-2 focus-within:ring-[#1769E8]/10">
+                <span className="flex h-[44px] cursor-pointer items-center gap-2 rounded-[8px] border border-[#D5DEE9] bg-white px-3 text-[13px] text-[#667085] transition focus-within:border-[#1769E8] focus-within:ring-2 focus-within:ring-[#1769E8]/10 hover:border-[#94A3B8]">
                   <FileText size={17} className="shrink-0 text-[#2459D6]" />
-                  <span className="min-w-0 flex-1 truncate">
-                    {newSelectedFiles.length > 0
-                      ? `${newSelectedFiles.length} file${newSelectedFiles.length > 1 ? 's' : ''} selected`
-                      : 'Choose photo or files'}
-                  </span>
+                  {newSelectedFiles.length > 0 ? (
+                    <>
+                      <span
+                        className="min-w-0 flex-1 truncate font-medium text-[#0F172A]"
+                        title={newSelectedFiles[0].name}
+                      >
+                        {newSelectedFiles[0].name}
+                      </span>
+                      <span className="shrink-0 text-[11px] font-medium text-[#2459D6] hover:underline">
+                        Replace
+                      </span>
+                      <button
+                        type="button"
+                        disabled={isUploadingNewFiles || isCreatingQuery}
+                        onClick={(e) => {
+                          e.preventDefault()
+                          e.stopPropagation()
+                          handleRemoveNewQueryFile(0)
+                        }}
+                        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-[#94A3B8] hover:bg-slate-100 hover:text-[#EF4444] cursor-pointer disabled:opacity-50"
+                        title="Remove file"
+                        aria-label={`Remove ${newSelectedFiles[0].name}`}
+                      >
+                        <X size={14} />
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <span className="min-w-0 flex-1 truncate">
+                        Choose photo or file
+                      </span>
+                      <span className="shrink-0 text-[11px] text-[#98A2B3]">
+                        Maximum file size: 5 MB
+                      </span>
+                    </>
+                  )}
                   {isUploadingNewFiles && (
                     <Loader2 size={15} className="animate-spin text-[#2459D6] shrink-0" />
                   )}
                   <input
                     ref={newQueryFileInputRef}
                     type="file"
-                    multiple
                     disabled={isUploadingNewFiles || isCreatingQuery}
                     accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"
                     onChange={handleNewQueryFile}
                     className="sr-only"
                   />
                 </span>
-                {newUploadError && (
-                  <span className="text-xs text-rose-600">{newUploadError}</span>
-                )}
-                {newSelectedFiles.length > 0 && (
-                  <div className="space-y-1.5 pt-1">
-                    {newSelectedFiles.map((file, idx) => {
-                      const uploaded = uploadedNewFiles.find(
-                        (u) => u.originalFileName === file.name,
-                      )
-                      const previewAtt = uploaded
-                        ? toPreviewableAttachment(uploaded, idx)
-                        : null
-                      const isDownloading =
-                        previewAtt !== null &&
-                        downloadingAttachmentId === previewAtt.attachment_id
-                      return (
-                        <div
-                          key={`${file.name}-${file.size}-${file.lastModified}`}
-                          className="flex items-center justify-between gap-2 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-2"
-                        >
-                          <div className="flex items-center gap-2 min-w-0">
-                            {renderAttachmentIcon(file.name)}
-                            <div className="min-w-0">
-                              <p className="m-0 truncate text-[12px] font-medium text-[#0F172A]">
-                                {file.name}
-                              </p>
-                              <p className="m-0 text-[10.5px] text-[#64748B]">
-                                {file.type || getFileExtension(file.name).toUpperCase() || 'FILE'} ·{' '}
-                                {formatFileSize(file.size)}
-                              </p>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-1 shrink-0">
-                            {previewAtt && (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => handlePreviewAttachment(previewAtt)}
-                                  className="inline-flex h-6 w-6 items-center justify-center rounded border border-[#E2E8F0] bg-white text-[#2459D6] hover:bg-[#EFF6FF] cursor-pointer"
-                                  title="Preview"
-                                  aria-label={`Preview ${file.name}`}
-                                >
-                                  <Eye size={13} />
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={isDownloading}
-                                  onClick={() => handleDownloadAttachment(previewAtt)}
-                                  className="inline-flex h-6 w-6 items-center justify-center rounded border border-[#E2E8F0] bg-white text-[#334155] hover:bg-[#F1F5F9] cursor-pointer disabled:opacity-50"
-                                  title="Download"
-                                  aria-label={`Download ${file.name}`}
-                                >
-                                  {isDownloading ? (
-                                    <Loader2 size={13} className="animate-spin" />
-                                  ) : (
-                                    <Download size={13} />
-                                  )}
-                                </button>
-                              </>
-                            )}
-                            <button
-                              type="button"
-                              disabled={isUploadingNewFiles || isCreatingQuery}
-                              onClick={() => handleRemoveNewQueryFile(idx)}
-                              className="inline-flex h-6 w-6 items-center justify-center rounded text-[#94A3B8] hover:bg-slate-200 hover:text-[#EF4444] cursor-pointer disabled:opacity-50"
-                              title="Remove file"
-                              aria-label={`Remove ${file.name}`}
-                            >
-                              <X size={13} />
-                            </button>
-                          </div>
-                        </div>
-                      )
-                    })}
-                  </div>
-                )}
               </label>
 
               <label className="grid gap-2 md:col-span-2">
