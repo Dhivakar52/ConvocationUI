@@ -9,7 +9,7 @@ import { useSelector } from "react-redux";
 import {
   // ClipboardCheck,
   CreditCard,
-  Eye,
+  SquareChartGantt,
   LogIn,
   Menu,
   // MoreVertical,
@@ -29,6 +29,7 @@ import type { ColumnDef } from "../../../common/Datatable";
 import { ActionMenu } from "../../../common/ActionMenu";
 import CustomPanel from "../../../common/CustomPanel";
 // import { COLOR } from "../../../utils/colors";
+import { exportToXlsx } from "../../utils/excel";
 import { REGISTRATION_MOCK_DATA } from "./registrationMockData";
 
 const USE_REGISTRATION_MOCK_DATA = true;
@@ -237,6 +238,8 @@ const getUniqueOptions = (
   ).sort((a, b) => a.localeCompare(b));
 
 const STATUS_YES_NO_MAP: Record<string, "Yes" | "No"> = {
+  yes: "Yes",
+  no: "No",
   loggedin: "Yes",
   "logged in": "Yes",
   "yet to login": "No",
@@ -248,6 +251,17 @@ const STATUS_YES_NO_MAP: Record<string, "Yes" | "No"> = {
   "not initiated": "No",
   "guest added": "Yes",
   "guest not added": "No",
+};
+
+const YES_NO_FILTER_OPTIONS = [
+  { label: "Yes", value: "Yes" },
+  { label: "No", value: "No" },
+];
+
+const matchYesNoStatus = (value: unknown, filterValue: string): boolean => {
+  const normalized = String(value ?? "").trim().toLowerCase();
+  const mapped = STATUS_YES_NO_MAP[normalized] ?? String(value ?? "").trim();
+  return mapped.toLowerCase() === filterValue.toLowerCase();
 };
 
 const renderStatusBadge = (status: string) => {
@@ -338,16 +352,71 @@ export function RegistrationDashboardPage({
     ? parseStudentGrid(effectiveSource)
     : students;
 
+  const handleExportExcel = useCallback(() => {
+    const headers = [
+      "S.No",
+      "Student ID",
+      "Student Name",
+      "Official Email",
+      "Mobile Number",
+      "WhatsApp Number",
+      "Personal Email",
+      "Degree",
+      "Study Mode",
+      "Login Status",
+      "Photo Available",
+      "Photo Verification",
+      "Payment Status",
+      "Guest Status",
+      "No. of Queries Raised",
+    ];
+
+    const rows = activeStudents.map((row, index) => [
+      index + 1,
+      row.student_id,
+      row.student_name,
+      row.official_email,
+      row.mobile_number,
+      row.whatsapp_number,
+      row.personal_email,
+      row.degree,
+      row.study_mode,
+      STATUS_YES_NO_MAP[row.login_status.trim().toLowerCase()] ?? row.login_status,
+      STATUS_YES_NO_MAP[row.photo_status.trim().toLowerCase()] ?? row.photo_status,
+      STATUS_YES_NO_MAP[row.photo_verification_status.trim().toLowerCase()] ??
+      row.photo_verification_status,
+      STATUS_YES_NO_MAP[row.payment_status.trim().toLowerCase()] ?? row.payment_status,
+      STATUS_YES_NO_MAP[row.guest_status.trim().toLowerCase()] ?? row.guest_status,
+      row.queries_raised_count ?? 0,
+    ]);
+
+    exportToXlsx("Student_Data_Export", "Students", headers, rows);
+  }, [activeStudents]);
+
   const filterFields = useMemo<ModuleFilterField[]>(
     () => [
       { label: "Degree", key: "degree", type: "select", options: getUniqueOptions(activeStudents, "degree") },
-      { label: "Programme Name", key: "programme_name", type: "select", options: getUniqueOptions(activeStudents, "programme_name") },
       { label: "Study Mode", key: "study_mode", type: "select", options: getUniqueOptions(activeStudents, "study_mode") },
-      { label: "Receive Type", key: "receive_type", type: "select", options: getUniqueOptions(activeStudents, "receive_type") },
-      { label: "Login Status", key: "login_status", type: "select", options: getUniqueOptions(activeStudents, "login_status") },
-      { label: "Photo Verification Status", key: "photo_verification_status", type: "select", options: getUniqueOptions(activeStudents, "photo_verification_status") },
-      { label: "Payment Status", key: "payment_status", type: "select", options: getUniqueOptions(activeStudents, "payment_status") },
-      { label: "Guest Status", key: "guest_status", type: "select", options: getUniqueOptions(activeStudents, "guest_status") },
+      { label: "Login Status", key: "login_status", type: "select", options: YES_NO_FILTER_OPTIONS, match: matchYesNoStatus },
+      { label: "Payment Status", key: "payment_status", type: "select", options: YES_NO_FILTER_OPTIONS, match: matchYesNoStatus },
+      { label: "Photo Verification Status", key: "photo_verification_status", type: "select", options: YES_NO_FILTER_OPTIONS, match: matchYesNoStatus },
+      { label: "Photo Available", key: "photo_status", type: "select", options: YES_NO_FILTER_OPTIONS, match: matchYesNoStatus },
+      { label: "Guest Status", key: "guest_status", type: "select", options: YES_NO_FILTER_OPTIONS, match: matchYesNoStatus },
+      {
+        label: "No of Queries",
+        key: "queries_raised_count",
+        type: "select",
+        options: [
+          { label: "0", value: "0" },
+          { label: "More than 0", value: "More than 0" },
+        ],
+        match: (value, filterValue) => {
+          const count = Number(value ?? 0);
+          if (filterValue === "0") return Number.isFinite(count) && count === 0;
+          if (filterValue === "More than 0") return Number.isFinite(count) && count > 0;
+          return true;
+        },
+      },
     ],
     [activeStudents],
   );
@@ -385,9 +454,7 @@ export function RegistrationDashboardPage({
       { id: "official_email", accessorKey: "official_email", header: "Official Email" },
       { id: "mobile_number", accessorKey: "mobile_number", header: "Mobile Number" },
       { id: "degree", accessorKey: "degree", header: "Degree" },
-      { id: "programme_name", accessorKey: "programme_name", header: "Programme Name" },
       { id: "study_mode", accessorKey: "study_mode", header: "Study Mode" },
-      { id: "receive_type", accessorKey: "receive_type", header: "Receive Type" },
       {
         id: "login_status",
         accessorKey: "login_status",
@@ -450,7 +517,7 @@ export function RegistrationDashboardPage({
             actions={[
               {
                 label: "View",
-                icon: <Eye className="h-4 w-4 text-[#00458f]" />,
+                icon: <SquareChartGantt className="h-4 w-4 text-[#00458f]" />,
                 onClick: (item) => setSelectedStudent(item),
               },
             ]}
@@ -553,13 +620,13 @@ export function RegistrationDashboardPage({
           "mobile_number",
           "whatsapp_number",
           "degree",
-          "programme_name",
           "queries_raised_count",
         ]}
         filterFields={filterFields}
         itemLabel="students"
         emptyMessage="No student registration records found."
         pageSizeOptions={[10, 25, 50, 100]}
+        onExport={handleExportExcel}
       />
 
       <CustomPanel
@@ -636,18 +703,6 @@ export function RegistrationDashboardPage({
                     {selectedStudent.study_mode || "—"}
                   </dd>
                 </div>
-                <div className="sm:col-span-2">
-                  <dt className="text-[11px] text-slate-500">Programme Name</dt>
-                  <dd className="m-0 mt-0.5 font-medium text-slate-800">
-                    {selectedStudent.programme_name || "—"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[11px] text-slate-500">Receive Type</dt>
-                  <dd className="m-0 mt-0.5 font-medium text-slate-800">
-                    {selectedStudent.receive_type || "—"}
-                  </dd>
-                </div>
               </dl>
             </section>
 
@@ -661,7 +716,7 @@ export function RegistrationDashboardPage({
                   <dd className="m-0">{renderStatusBadge(selectedStudent.login_status)}</dd>
                 </div>
                 <div>
-                  <dt className="mb-1 text-[11px] text-slate-500">Photo Status</dt>
+                  <dt className="mb-1 text-[11px] text-slate-500">Photo Available</dt>
                   <dd className="m-0">{renderStatusBadge(selectedStudent.photo_status)}</dd>
                 </div>
                 <div>

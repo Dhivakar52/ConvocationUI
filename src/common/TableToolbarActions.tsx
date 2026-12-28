@@ -95,7 +95,7 @@ export function TableToolbarActions<TData = unknown, TValue = unknown>({
   filterPanelTitle = "Filter Records",
   filterPanelWidth = 640,
   onExport,
-  exportTitle = "Export to CSV",
+  exportTitle = "Export to Excel",
   onPrint,
   onAdd,
   addTitle = "Add New",

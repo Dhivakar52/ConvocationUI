@@ -14,6 +14,7 @@ export interface ModuleFilterField {
   type?: "text" | "select" | "date";
   options?: { label: string; value: string }[] | string[];
   placeholder?: string;
+  match?: (value: unknown, filterValue: string) => boolean;
 }
 
 export interface StandardModuleTableProps<TData extends object> {
@@ -122,6 +123,11 @@ export function StandardModuleTable<TData extends object>({
       for (const [key, value] of Object.entries(appliedFilters)) {
         if (!value || value.trim() === "") continue;
         const itemVal = record[key];
+        const field = filterFields.find((f) => f.key === key);
+        if (field?.match) {
+          if (!field.match(itemVal, value)) return false;
+          continue;
+        }
         if (itemVal == null) return false;
         if (String(itemVal).toLowerCase() !== value.toLowerCase()) {
           return false;
@@ -136,6 +142,7 @@ export function StandardModuleTable<TData extends object>({
     searchField,
     searchKeys,
     appliedFilters,
+    filterFields,
     serverPagination,
   ]);
 
