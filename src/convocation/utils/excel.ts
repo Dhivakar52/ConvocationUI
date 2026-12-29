@@ -1,4 +1,3 @@
-import JSZip from 'jszip'
 import {
   generateXlsxBuffer,
   type XlsxWorkerRequest,
@@ -6,6 +5,9 @@ import {
 } from './xlsxExport.worker'
 
 type ExcelCell = string | number | boolean | null | undefined
+
+const XLSX_MIME_TYPE =
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
 const triggerBlobDownload = (blob: Blob, fileName: string) => {
   const url = URL.createObjectURL(blob)
@@ -18,6 +20,17 @@ const triggerBlobDownload = (blob: Blob, fileName: string) => {
   window.setTimeout(() => URL.revokeObjectURL(url), 15000)
 }
 
+const assertValidXlsxBuffer = (buffer: ArrayBuffer) => {
+  if (!buffer || buffer.byteLength < 22) {
+    throw new Error('Generated Excel workbook is empty or invalid.')
+  }
+  const sig = new Uint8Array(buffer, 0, 4)
+  // Valid ZIP / XLSX starts with PK\x03\x04
+  if (sig[0] !== 0x50 || sig[1] !== 0x4b || sig[2] !== 0x03 || sig[3] !== 0x04) {
+    throw new Error('Generated file is not a valid XLSX archive.')
+  }
+}
+
 export async function exportLargeToXlsx(
   fileName: string,
   sheetName: string,
@@ -25,9 +38,6 @@ export async function exportLargeToXlsx(
   rows: ExcelCell[][],
   onProgress?: (percent: number) => void,
 ): Promise<void> {
-  const xlsxMime =
-    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-
   if (typeof Worker !== 'undefined') {
     const buffer = await new Promise<ArrayBuffer>((resolve, reject) => {
       const worker = new Worker(
@@ -63,14 +73,25 @@ export async function exportLargeToXlsx(
       worker.postMessage(payload)
     })
 
-    const blob = new Blob([buffer], { type: xlsxMime })
+    assertValidXlsxBuffer(buffer)
+    const blob = new Blob([buffer], { type: XLSX_MIME_TYPE })
     triggerBlobDownload(blob, fileName)
     return
   }
 
   const buffer = await generateXlsxBuffer(sheetName, headers, rows, onProgress)
-  const blob = new Blob([buffer], { type: xlsxMime })
+  assertValidXlsxBuffer(buffer)
+  const blob = new Blob([buffer], { type: XLSX_MIME_TYPE })
   triggerBlobDownload(blob, fileName)
+}
+
+export async function exportToXlsx(
+  fileName: string,
+  sheetName: string,
+  headers: string[],
+  rows: ExcelCell[][],
+) {
+  await exportLargeToXlsx(fileName, sheetName, headers, rows)
 }
 
 const escapeXml = (value: ExcelCell) =>
@@ -80,118 +101,6 @@ const escapeXml = (value: ExcelCell) =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&apos;')
-
-const toExcelColumn = (index: number): string => {
-  let col = ''
-  let n = index
-  while (n >= 0) {
-    col = String.fromCharCode((n % 26) + 65) + col
-    n = Math.floor(n / 26) - 1
-  }
-  return col
-}
-
-export async function exportToXlsx(
-  fileName: string,
-  sheetName: string,
-  headers: string[],
-  rows: ExcelCell[][],
-) {
-  const safeSheet = escapeXml(sheetName).slice(0, 31) || 'Sheet1'
-  const lastCol = toExcelColumn(Math.max(headers.length - 1, 0))
-  const allRows: ExcelCell[][] = [headers, ...rows]
-
-  const rowsXml = allRows
-    .map((row, rowIndex) => {
-      const r = rowIndex + 1
-      const cellsXml = row
-        .map((cell, colIndex) => {
-          const ref = `${toExcelColumn(colIndex)}${r}`
-          if (typeof cell === 'number' && Number.isFinite(cell)) {
-            const style = rowIndex === 0 ? ' s="1"' : ''
-            return `<c r="${ref}"${style}><v>${cell}</v></c>`
-          }
-          const style = rowIndex === 0 ? ' s="1"' : ''
-          return `<c r="${ref}" t="inlineStr"${style}><is><t>${escapeXml(cell)}</t></is></c>`
-        })
-        .join('')
-      return `<row r="${r}">${cellsXml}</row>`
-    })
-    .join('')
-
-  const zip = new JSZip()
-  zip.file(
-    '[Content_Types].xml',
-    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
-  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
-  <Default Extension="xml" ContentType="application/xml"/>
-  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
-  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
-  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
-</Types>`,
-  )
-  zip.file(
-    '_rels/.rels',
-    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
-</Relationships>`,
-  )
-  zip.file(
-    'xl/workbook.xml',
-    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
-  <sheets><sheet name="${safeSheet}" sheetId="1" r:id="rId1"/></sheets>
-</workbook>`,
-  )
-  zip.file(
-    'xl/_rels/workbook.xml.rels',
-    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
-  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
-</Relationships>`,
-  )
-  zip.file(
-    'xl/styles.xml',
-    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-  <fonts count="2">
-    <font><sz val="11"/><name val="Calibri"/></font>
-    <font><b/><sz val="11"/><name val="Calibri"/></font>
-  </fonts>
-  <fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>
-  <borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
-  <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-  <cellXfs count="2">
-    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
-    <xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>
-  </cellXfs>
-</styleSheet>`,
-  )
-  zip.file(
-    'xl/worksheets/sheet1.xml',
-    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-  <sheetData>${rowsXml}</sheetData>
-  <autoFilter ref="A1:${lastCol}${allRows.length}"/>
-</worksheet>`,
-  )
-
-  const blob = await zip.generateAsync({
-    type: 'blob',
-    mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  })
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = fileName.endsWith('.xlsx') ? fileName : `${fileName}.xlsx`
-  document.body.appendChild(anchor)
-  anchor.click()
-  anchor.remove()
-  URL.revokeObjectURL(url)
-}
 
 export function exportToExcel(
   fileName: string,
