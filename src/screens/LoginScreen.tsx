@@ -46,7 +46,7 @@ const LoginScreen = () => {
     admin: boolean;
     student: boolean;
     faculty: boolean;
-  }>({ admin: false, student: true, faculty: false });
+  }>({ admin: true, student: false, faculty: false });
   const [isPasswordShow, setIsPasswordShow] = useState<boolean>(true);
 
   const loginInputClass =
@@ -302,7 +302,7 @@ const LoginScreen = () => {
             <div
               role="radiogroup"
               aria-label="Account type"
-              className="mt-6 grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1"
+              className="mt-6 grid grid-cols-1 gap-1 rounded-xl bg-slate-100 p-1"
             >
               {(
                 [
