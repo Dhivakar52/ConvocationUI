@@ -35,7 +35,7 @@ import {
 import type { ColumnDef } from "../../../common/Datatable";
 import { ActionMenu } from "../../../common/ActionMenu";
 import CustomPanel from "../../../common/CustomPanel";
-// import { COLOR } from "../../../utils/colors";
+import { COLOR } from "../../../utils/colors";
 import { exportLargeToXlsx } from "../../utils/excel";
 
 const USE_REGISTRATION_MOCK_DATA = false;
@@ -92,14 +92,14 @@ interface KpiCardConfig {
 }
 
 const KPI_CARDS: KpiCardConfig[] = [
-  // {
-  //   key: "total_students",
-  //   title: "Total Students",
-  //   icon: Users,
-  //   accentColor: COLOR.darkBlue,
-  //   cardBorderLeft: "#0ea5e9",
-  //   softBg: "#eff6ff",
-  // },
+  {
+    key: "total_students",
+    title: "Total Students",
+    icon: Users,
+    accentColor: COLOR.darkBlue,
+    cardBorderLeft: "#0ea5e9",
+    softBg: "#eff6ff",
+  },
   {
     key: "total_successfully_login_students",
     title: "Successful Login",
@@ -761,10 +761,11 @@ export function RegistrationDashboardPage({
         },
       },
       { label: "Study Mode", key: "study_mode", type: "select", options: getUniqueOptions(activeStudents, "study_mode") },
-      { label: "Login Status", key: "login_status", type: "select", options: YES_NO_FILTER_OPTIONS, match: matchYesNoStatus },
-      { label: "Payment Status", key: "payment_status", type: "select", options: YES_NO_FILTER_OPTIONS, match: matchYesNoStatus },
-      { label: "Photo Verification Status", key: "photo_verification_status", type: "select", options: YES_NO_FILTER_OPTIONS, match: matchYesNoStatus },
       { label: "Photo Available", key: "photo_status", type: "select", options: YES_NO_FILTER_OPTIONS, match: matchYesNoStatus },
+      { label: "Login Status", key: "login_status", type: "select", options: YES_NO_FILTER_OPTIONS, match: matchYesNoStatus },
+
+      { label: "Face Verified Status", key: "photo_verification_status", type: "select", options: YES_NO_FILTER_OPTIONS, match: matchYesNoStatus },
+      { label: "Payment Status", key: "payment_status", type: "select", options: YES_NO_FILTER_OPTIONS, match: matchYesNoStatus },
       { label: "Guest Status", key: "guest_status", type: "select", options: YES_NO_FILTER_OPTIONS, match: matchYesNoStatus },
       {
         label: "No of Queries",
@@ -1055,13 +1056,6 @@ export function RegistrationDashboardPage({
       { id: "degree", accessorKey: "degree", header: "Degree" },
       { id: "study_mode", accessorKey: "study_mode", header: "Study Mode" },
       {
-        id: "login_status",
-        accessorKey: "login_status",
-        header: "Login Status",
-        align: "center",
-        render: (_val, row) => renderStatusBadge(row.login_status),
-      },
-      {
         id: "photo_status",
         accessorKey: "photo_status",
         header: "Photo Available",
@@ -1069,12 +1063,22 @@ export function RegistrationDashboardPage({
         render: (_val, row) => renderStatusBadge(row.photo_status),
       },
       {
+        id: "login_status",
+        accessorKey: "login_status",
+        header: "Login Status",
+        align: "center",
+        render: (_val, row) => renderStatusBadge(row.login_status),
+      },
+      {
         id: "photo_verification_status",
         accessorKey: "photo_verification_status",
-        header: "Photo Verification",
+        header: "Face Verified",
         align: "center",
         render: (_val, row) => renderStatusBadge(row.photo_verification_status),
       },
+
+
+
       {
         id: "payment_status",
         accessorKey: "payment_status",
@@ -1092,7 +1096,7 @@ export function RegistrationDashboardPage({
       {
         id: "queries_raised_count",
         accessorKey: "queries_raised_count",
-        header: "No. of Queries Raised",
+        header: "No. of Queries",
         align: "center",
         render: (_val, row) => (
           <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[#eff6ff] px-2 text-[11.5px] font-semibold text-[#00458f] tabular-nums">
@@ -1346,7 +1350,7 @@ export function RegistrationDashboardPage({
                 </div>
                 <div>
                   <dt className="mb-1 text-[11px] text-slate-500">
-                    Photo Verification Status
+                    Face Verified Status
                   </dt>
                   <dd className="m-0">
                     {renderStatusBadge(selectedStudent.photo_verification_status)}

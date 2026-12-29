@@ -8,8 +8,11 @@ import { useState } from "react";
 import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { setUser } from "../redux/userSlice";
-import { COLOR } from "../utils/colors";
-import { ArrowRight, Fingerprint } from "lucide-react";
+// import { COLOR } from "../utils/colors";
+import {
+  ArrowRight,
+  // Fingerprint
+} from "lucide-react";
 import { Divider, message } from "antd";
 import { convocationLogin } from "../services/servicesApi";
 import {
@@ -63,8 +66,8 @@ const LoginScreen = () => {
       });
     } else if (e.target.checked && e.target.value === "student") {
       setLoginType({
-        admin: false,
-        student: true,
+        admin: true,
+        student: false,
         faculty: false,
       });
     } else if (e.target.checked && e.target.value === "faculty") {
@@ -303,32 +306,33 @@ const LoginScreen = () => {
             >
               {(
                 [
-                  { key: "student", label: "Student" },
-                  { key: "faculty", label: "Faculty" },
+                  // { key: "student", label: "Student" },
+                  // { key: "faculty", label: "Faculty" },
                   { key: "admin", label: "Admin" },
                 ] as const
-              ).map(({ key, label }) => {
-                const active = logintype[key];
-                return (
-                  <label
-                    key={key}
-                    className={`flex cursor-pointer items-center justify-center rounded-lg px-3 py-2 font-sans text-[13px] font-medium transition-all duration-200 sm:text-[14px] ${active
-                      ? "bg-white text-blue-700 shadow-sm ring-1 ring-slate-200"
-                      : "text-slate-500 hover:text-slate-700"
-                      }`}
-                  >
-                    <input
-                      type="radio"
-                      name="loginType"
-                      className="sr-only"
-                      checked={active}
-                      onChange={(e) => handleTypeSelect(e)}
-                      value={key}
-                    />
-                    {label}
-                  </label>
-                );
-              })}
+              ).filter(({ key }) => key === "admin")
+                .map(({ key, label }) => {
+                  const active = logintype[key];
+                  return (
+                    <label
+                      key={key}
+                      className={`flex cursor-pointer items-center justify-center rounded-lg px-3 py-2 font-sans text-[13px] font-medium transition-all duration-200 sm:text-[14px] ${active
+                        ? "bg-white text-blue-700 shadow-sm ring-1 ring-slate-200"
+                        : "text-slate-500 hover:text-slate-700"
+                        }`}
+                    >
+                      <input
+                        type="radio"
+                        name="loginType"
+                        className="sr-only"
+                        checked={active}
+                        onChange={(e) => handleTypeSelect(e)}
+                        value={key}
+                      />
+                      {label}
+                    </label>
+                  );
+                })}
             </div>
 
             {/* ── Inputs ── */}
@@ -340,7 +344,7 @@ const LoginScreen = () => {
                 className={loginInputClass}
                 name="userName"
                 value={userDetails.userName}
-                placeholder={logintype.faculty ? "Enter Email / Employee ID" : "Enter Email / Student ID"}
+                placeholder={logintype.faculty ? "Enter Email / Employee ID" : "Enter Email / Admin ID"}
                 onChange={(e) => handleChange(e)}
                 showPassword={false}
               />
@@ -359,14 +363,14 @@ const LoginScreen = () => {
               />
 
               {/* Forgot password — right-aligned, corrected copy */}
-              <div className="flex justify-end">
+              {/* <div className="flex justify-end">
                 <button
                   type="button"
                   className="font-sans text-[13px] font-medium text-blue-600 transition-colors hover:text-blue-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 sm:text-[14px]"
                 >
                   Forgot password?
                 </button>
-              </div>
+              </div> */}
             </div>
 
             {/* ── Primary CTA ── */}
@@ -394,16 +398,16 @@ const LoginScreen = () => {
             )}
 
             {/* ── Divider ── */}
-            <div className="my-6 flex items-center gap-3">
+            {/* <div className="my-6 flex items-center gap-3">
               <div className="h-px flex-1 bg-slate-200" />
               <span className="font-sans text-[12px] font-medium uppercase tracking-wider text-slate-400">
                 or
               </span>
               <div className="h-px flex-1 bg-slate-200" />
-            </div>
+            </div> */}
 
             {/* ── Biometric CTA ── */}
-            <ButtonField
+            {/* <ButtonField
               containerStyle="w-full"
               className="h-11 w-full rounded-xl border border-slate-200 bg-white px-10 font-sans text-[14px] font-semibold text-slate-700 transition-all duration-200 hover:border-blue-200 hover:bg-blue-50/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 sm:text-[15px]"
               style={{ border: `1px solid ${COLOR.borderColor}` }}
@@ -414,11 +418,11 @@ const LoginScreen = () => {
               iconPosition="left"
               iconLeftPosition="left-[calc(50%-108px)] sm:left-[calc(50%-110px)]"
               icon={<Fingerprint color="#1558a8" size={20} strokeWidth={2.4} />}
-            />
+            /> */}
           </div>
 
           {/* ── Support link (outside card) ── */}
-          <p className="mt-6 text-center font-sans text-[13px] text-slate-500 sm:text-[14px]">
+          {/* <p className="mt-6 text-center font-sans text-[13px] text-slate-500 sm:text-[14px]">
             Having trouble?{" "}
             <button
               type="button"
@@ -426,7 +430,7 @@ const LoginScreen = () => {
             >
               Contact Support
             </button>
-          </p>
+          </p> */}
         </div>
         {/* right section end */}
       </div>
