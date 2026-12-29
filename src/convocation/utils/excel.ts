@@ -1,6 +1,77 @@
 import JSZip from 'jszip'
+import {
+  generateXlsxBuffer,
+  type XlsxWorkerRequest,
+  type XlsxWorkerResponse,
+} from './xlsxExport.worker'
 
 type ExcelCell = string | number | boolean | null | undefined
+
+const triggerBlobDownload = (blob: Blob, fileName: string) => {
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = fileName.endsWith('.xlsx') ? fileName : `${fileName}.xlsx`
+  document.body.appendChild(anchor)
+  anchor.click()
+  anchor.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 15000)
+}
+
+export async function exportLargeToXlsx(
+  fileName: string,
+  sheetName: string,
+  headers: string[],
+  rows: ExcelCell[][],
+  onProgress?: (percent: number) => void,
+): Promise<void> {
+  const xlsxMime =
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+
+  if (typeof Worker !== 'undefined') {
+    const buffer = await new Promise<ArrayBuffer>((resolve, reject) => {
+      const worker = new Worker(
+        new URL('./xlsxExport.worker.ts', import.meta.url),
+        { type: 'module' },
+      )
+
+      worker.onmessage = (event: MessageEvent<XlsxWorkerResponse>) => {
+        const msg = event.data
+        if (msg.type === 'progress') {
+          onProgress?.(msg.percent)
+          return
+        }
+        if (msg.type === 'done') {
+          worker.terminate()
+          resolve(msg.buffer)
+          return
+        }
+        if (msg.type === 'error') {
+          worker.terminate()
+          reject(new Error(msg.message || 'Excel generation failed.'))
+        }
+      }
+
+      worker.onerror = (err) => {
+        worker.terminate()
+        reject(
+          new Error(err.message || 'Excel export worker encountered an error.'),
+        )
+      }
+
+      const payload: XlsxWorkerRequest = { sheetName, headers, rows }
+      worker.postMessage(payload)
+    })
+
+    const blob = new Blob([buffer], { type: xlsxMime })
+    triggerBlobDownload(blob, fileName)
+    return
+  }
+
+  const buffer = await generateXlsxBuffer(sheetName, headers, rows, onProgress)
+  const blob = new Blob([buffer], { type: xlsxMime })
+  triggerBlobDownload(blob, fileName)
+}
 
 const escapeXml = (value: ExcelCell) =>
   String(value ?? '')

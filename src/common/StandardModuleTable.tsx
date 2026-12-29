@@ -14,6 +14,7 @@ export interface ModuleFilterField {
   type?: "text" | "select" | "date";
   options?: { label: string; value: string }[] | string[];
   placeholder?: string;
+  loading?: boolean;
   match?: (value: unknown, filterValue: string) => boolean;
 }
 
@@ -269,6 +270,13 @@ export function StandardModuleTable<TData extends object>({
             {Object.entries(appliedFilters).map(([k, val]) => {
               if (!val) return null;
               const field = filterFields.find((f) => f.key === k);
+              const matchedOption = (field?.options || []).find((opt) =>
+                typeof opt === "string" ? opt === val : opt.value === val,
+              );
+              const displayVal =
+                typeof matchedOption === "string"
+                  ? matchedOption
+                  : matchedOption?.label || val;
               return (
                 <Tag
                   key={k}
@@ -280,7 +288,7 @@ export function StandardModuleTable<TData extends object>({
                   className="!m-0 rounded-[4px] border-[#bfdbfe] bg-[#eff6ff] text-[#00458f] text-xs font-medium"
                 >
                   <span>{field?.label || k}: </span>
-                  <strong className="font-semibold">{val}</strong>
+                  <strong className="font-semibold">{displayVal}</strong>
                 </Tag>
               );
             })}
@@ -340,6 +348,8 @@ export function StandardModuleTable<TData extends object>({
                   {field.type === "select" ? (
                     <Select
                       allowClear
+                      loading={field.loading}
+                      notFoundContent={field.loading ? "Loading..." : undefined}
                       placeholder={
                         field.placeholder || `Select ${field.label}...`
                       }

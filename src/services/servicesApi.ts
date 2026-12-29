@@ -551,7 +551,53 @@ export async function getCampuses<T = ApiResponse>(
   return getRequest<T>("campus", undefined, token);
 }
 
+export interface ConvocationDegreeProgramParams {
+  degid?: number | string | null;
+  programid?: number | string | null;
+  isdegree?: boolean;
+}
+
+export interface ConvocationDegreeOptionItem {
+  deg_id?: number;
+  deg_name?: string;
+  program_id?: number;
+  program_name?: string;
+  [key: string]: unknown;
+}
+
+export interface ConvocationDegreeProgramResponse {
+  data?: ConvocationDegreeOptionItem[];
+  [key: string]: unknown;
+}
+
+export async function getConvocationDegreeProgram<
+  T = ConvocationDegreeProgramResponse,
+>(params?: ConvocationDegreeProgramParams, token?: string): Promise<T> {
+  const query: QueryParams = {
+    isdegree: params?.isdegree ?? true,
+  };
+  if (
+    params?.degid !== undefined &&
+    params?.degid !== null &&
+    String(params.degid).trim() !== ""
+  ) {
+    query.degid = String(params.degid);
+  }
+  if (
+    params?.programid !== undefined &&
+    params?.programid !== null &&
+    String(params.programid).trim() !== ""
+  ) {
+    query.programid = String(params.programid);
+  }
+
+  return getRequest<T>("convocationdegreeprogram", query, token);
+}
+
 export interface ConvocationAdminRegDashboardParams {
+  searchText?: string;
+  pageNo?: number;
+  recordCount?: number;
   userid: number | string;
   degid?: number | string | null;
   programid?: number | string | null;
@@ -575,6 +621,15 @@ export async function getConvocationAdminRegDashboard<T = ApiResponse>(
   const query: QueryParams = {
     userid: String(params.userid),
   };
+  if (params.searchText !== undefined) {
+    query.searchText = params.searchText;
+  }
+  if (params.pageNo !== undefined && params.pageNo !== null) {
+    query.pageNo = params.pageNo;
+  }
+  if (params.recordCount !== undefined && params.recordCount !== null) {
+    query.recordCount = params.recordCount;
+  }
   if (
     params.degid !== undefined &&
     params.degid !== null &&
@@ -926,6 +981,7 @@ const servicesApi = {
   getInstitutions,
   getCampuses,
   getConvocationDashboard,
+  getConvocationDegreeProgram,
   getConvocationAdminRegDashboard,
   getConvocationStudents,
   getConvocationStaffGraduateList,
