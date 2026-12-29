@@ -10,7 +10,7 @@ export const USER_TYPES = {
   ADMIN: 3,
 } as const;
 
-export const CONVOCATION_LOGIN_TYPE = 2 as const;
+export const CONVOCATION_LOGIN_TYPE = 1 as const;
 
 export type UserRoleId = (typeof USER_ROLES)[keyof typeof USER_ROLES];
 export type UserTypeId = (typeof USER_TYPES)[keyof typeof USER_TYPES];

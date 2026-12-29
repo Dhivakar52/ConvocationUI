@@ -30,6 +30,7 @@ export interface StandardModuleTableProps<TData extends object> {
   searchKeys?: (keyof TData)[];
   isLoading?: boolean;
   filterFields?: ModuleFilterField[];
+  onFiltersChange?: (filters: Record<string, string>) => void;
   onAdd?: () => void;
   addLabel?: string;
   onExport?: () => void;
@@ -65,6 +66,7 @@ export function StandardModuleTable<TData extends object>({
   searchKeys,
   isLoading = false,
   filterFields = [],
+  onFiltersChange,
   onAdd,
   addLabel = "Add New",
   onExport,
@@ -169,7 +171,9 @@ export function StandardModuleTable<TData extends object>({
       };
 
   const handleApplyFilters = () => {
-    setAppliedFilters({ ...filterValues });
+    const next = { ...filterValues };
+    setAppliedFilters(next);
+    onFiltersChange?.(next);
     if (!serverPagination) setCurrentPage(1);
     setIsFilterOpen(false);
   };
@@ -177,19 +181,19 @@ export function StandardModuleTable<TData extends object>({
   const handleResetFilters = () => {
     setFilterValues({});
     setAppliedFilters({});
+    onFiltersChange?.({});
     if (!serverPagination) setCurrentPage(1);
   };
 
   const handleClearSingleFilter = (key: string) => {
-    setAppliedFilters((prev) => {
-      const next = { ...prev };
-      delete next[key];
-      return next;
-    });
+    const next = { ...appliedFilters };
+    delete next[key];
+    setAppliedFilters(next);
+    onFiltersChange?.(next);
     setFilterValues((prev) => {
-      const next = { ...prev };
-      delete next[key];
-      return next;
+      const nextDraft = { ...prev };
+      delete nextDraft[key];
+      return nextDraft;
     });
     if (!serverPagination) setCurrentPage(1);
   };

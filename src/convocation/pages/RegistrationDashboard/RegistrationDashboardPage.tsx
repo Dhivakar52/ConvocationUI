@@ -2,10 +2,12 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ComponentType,
 } from "react";
 import { useSelector } from "react-redux";
+import { message } from "antd";
 import {
   // ClipboardCheck,
   CreditCard,
@@ -20,7 +22,11 @@ import {
   Users,
 } from "lucide-react";
 import type { RootState } from "../../../redux/store";
-import { getConvocationDashboard } from "../../../services/servicesApi";
+import {
+  getConvocationAdminRegDashboard,
+  getDegrees,
+  getPrograms,
+} from "../../../services/servicesApi";
 import {
   StandardModuleTable,
   type ModuleFilterField,
@@ -30,9 +36,8 @@ import { ActionMenu } from "../../../common/ActionMenu";
 import CustomPanel from "../../../common/CustomPanel";
 // import { COLOR } from "../../../utils/colors";
 import { exportToXlsx } from "../../utils/excel";
-import { REGISTRATION_MOCK_DATA } from "./registrationMockData";
 
-const USE_REGISTRATION_MOCK_DATA = true;
+const USE_REGISTRATION_MOCK_DATA = false;
 
 export interface RegistrationDashboardKpi {
   total_students: number;
@@ -152,9 +157,58 @@ const EMPTY_KPI: RegistrationDashboardKpi = {
   total_pass_generated: 0,
 };
 
-const readNumber = (record: Record<string, unknown>, key: string): number => {
-  const value = Number(record[key]);
-  return Number.isFinite(value) && value >= 0 ? value : 0;
+const readNumber = (
+  record: Record<string, unknown>,
+  keys: string | string[],
+): number => {
+  const keyList = Array.isArray(keys) ? keys : [keys];
+  for (const key of keyList) {
+    const raw = record[key];
+    if (raw === undefined || raw === null || raw === "") continue;
+    const value = Number(raw);
+    if (Number.isFinite(value) && value >= 0) {
+      return value;
+    }
+  }
+  return 0;
+};
+
+const extractMasterRecords = (
+  value: unknown,
+  preferredKeys: string[],
+  depth = 0,
+): Record<string, unknown>[] => {
+  if (Array.isArray(value)) {
+    return value.filter(
+      (item): item is Record<string, unknown> =>
+        Boolean(item && typeof item === "object" && !Array.isArray(item)),
+    );
+  }
+  if (depth > 4 || !value || typeof value !== "object") return [];
+  const record = value as Record<string, unknown>;
+  for (const key of preferredKeys) {
+    const list = extractMasterRecords(record[key], preferredKeys, depth + 1);
+    if (list.length > 0) return list;
+  }
+  return [];
+};
+
+const buildMasterIdMap = (
+  response: unknown,
+  preferredKeys: string[],
+  labelKeys: string[],
+  idKeys: string[],
+): Record<string, number> => {
+  const map: Record<string, number> = {};
+  const records = extractMasterRecords(response, preferredKeys);
+  for (const item of records) {
+    const label = readText(item, labelKeys);
+    const id = readNumber(item, idKeys);
+    if (label && id > 0) {
+      map[label.toLowerCase()] = id;
+    }
+  }
+  return map;
 };
 
 const readText = (
@@ -209,19 +263,26 @@ const parseStudentGrid = (raw: unknown): RegistrationStudentRow[] => {
       student_id: readText(item, ["student_id", "stud_id", "reg_no", "register_no"]) || String(idx + 1),
       student_name: readText(item, ["student_name", "name"]),
       official_email: readText(item, ["official_email", "officialmail_id", "email"]),
-      mobile_number: readText(item, ["mobile_number", "mobile_no", "mobile"]),
+      mobile_number: readText(item, ["mobile_number", "stud_mobile_no", "mobile_no", "mobile"]),
       whatsapp_number: readText(item, ["whatsapp_number", "whatsapp_no", "whatsapp"]),
       personal_email: readText(item, ["personal_email", "personalmail_id"]),
       degree: readText(item, ["degree", "stud_degree", "deg_name"]),
-      programme_name: readText(item, ["programme_name", "program_name", "stud_program", "program"]),
+      programme_name: readText(item, ["programme_name", "prog_name", "program_name", "stud_program", "program"]),
       study_mode: readText(item, ["study_mode", "degree_mode", "mode"]),
       receive_type: readText(item, ["receive_type", "grad_type", "graduation_type"]),
-      login_status: readText(item, ["login_status"]),
-      photo_status: readText(item, ["photo_status"]),
-      photo_verification_status: readText(item, ["photo_verification_status", "face_verification_status"]),
-      payment_status: readText(item, ["payment_status"]),
-      guest_status: readText(item, ["guest_status"]),
-      queries_raised_count: readNumber(item, "queries_raised_count"),
+      login_status: readText(item, ["login_status", "LoginStatus"]),
+      photo_status: readText(item, ["photo_status", "PhotoStatus"]),
+      photo_verification_status: readText(item, [
+        "photo_verification_status",
+        "PhotoVerificationStatus",
+        "face_verification_status",
+      ]),
+      payment_status: readText(item, ["payment_status", "PaymentStatus"]),
+      guest_status: readText(item, ["guest_status", "GuestStatus"]),
+      queries_raised_count: readNumber(item, [
+        "queries_raised_count",
+        "no_of_queries",
+      ]),
     }));
 };
 
@@ -296,7 +357,11 @@ const renderStatusBadge = (status: string) => {
 export function RegistrationDashboardPage({
   data: propData,
 }: RegistrationDashboardPageProps = {}) {
-  const { token } = useSelector((state: RootState) => state.authSlice);
+  const { token, userid, userDetails } = useSelector(
+    (state: RootState) => state.authSlice,
+  );
+  const effectiveUserId = Number(userid || userDetails?.userId || 0);
+
   const [kpi, setKpi] = useState<RegistrationDashboardKpi>(() =>
     propData ? parseDashboardKpi(propData) : EMPTY_KPI,
   );
@@ -306,51 +371,162 @@ export function RegistrationDashboardPage({
   const [isLoading, setIsLoading] = useState<boolean>(
     !propData && !USE_REGISTRATION_MOCK_DATA,
   );
-  const [error, setError] = useState<string | null>(null);
   const [selectedStudent, setSelectedStudent] =
     useState<RegistrationStudentRow | null>(null);
+  const [degreeIdByName, setDegreeIdByName] = useState<Record<string, number>>({});
+  const [programIdByName, setProgramIdByName] = useState<Record<string, number>>({});
+  const [masterDegrees, setMasterDegrees] = useState<string[]>([]);
+  const [apiFilterParams, setApiFilterParams] = useState<{
+    degid?: number;
+    programid?: number;
+  }>({});
+  const hasLoadedOnceRef = useRef(false);
 
-  const fetchDashboard = useCallback(async () => {
+  useEffect(() => {
     if (propData || USE_REGISTRATION_MOCK_DATA) return;
-    setIsLoading(true);
-    setError(null);
-    try {
-      const response = await getConvocationDashboard(
-        {
-          convocID: "",
-          gradTypeID: "",
-          degID: "",
-          statusID: "",
-        },
-        token || undefined,
-      );
-      setKpi(parseDashboardKpi(response));
-      setStudents(parseStudentGrid(response));
-    } catch (err) {
-      setKpi(EMPTY_KPI);
-      setStudents([]);
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Failed to load registration dashboard data.",
-      );
-    } finally {
-      setIsLoading(false);
-    }
+
+    let cancelled = false;
+
+    const loadMasterFilters = async () => {
+      try {
+        const [degreeRes, programRes] = await Promise.all([
+          getDegrees(token || undefined),
+          getPrograms(
+            { searchText: "", pageNo: 0, recordCount: 0 },
+            token || undefined,
+          ),
+        ]);
+        if (cancelled) return;
+
+        const degMap = buildMasterIdMap(
+          degreeRes,
+          ["data", "result", "results", "items", "degrees"],
+          ["deg_name", "degree_name", "degreeName", "degree", "name", "label"],
+          ["deg_id", "degree_id", "degreeId", "id"],
+        );
+        const progMap = buildMasterIdMap(
+          programRes,
+          ["data", "result", "results", "items", "programs"],
+          ["program_name", "programName", "program", "prog_name", "name", "label"],
+          ["prog_id", "program_id", "programId", "id"],
+        );
+
+        const degreeLabels = extractMasterRecords(degreeRes, [
+          "data",
+          "result",
+          "results",
+          "items",
+          "degrees",
+        ])
+          .map((item) =>
+            readText(item, ["deg_name", "degree_name", "degreeName", "degree", "name", "label"]),
+          )
+          .filter(Boolean);
+
+        setDegreeIdByName(degMap);
+        setProgramIdByName(progMap);
+        setMasterDegrees(
+          Array.from(new Set(degreeLabels)).sort((a, b) => a.localeCompare(b)),
+        );
+      } catch {
+        // Silently fall back to grid-derived options if master lookup fails
+      }
+    };
+
+    loadMasterFilters();
+
+    return () => {
+      cancelled = true;
+    };
   }, [propData, token]);
 
   useEffect(() => {
-    if (!propData && !USE_REGISTRATION_MOCK_DATA) {
-      fetchDashboard();
+    if (propData || USE_REGISTRATION_MOCK_DATA) return;
+    if (!effectiveUserId) {
+      setKpi(EMPTY_KPI);
+      setStudents([]);
+      setIsLoading(false);
+      return;
     }
-  }, [propData, fetchDashboard]);
 
-  const effectiveSource =
-    propData ?? (USE_REGISTRATION_MOCK_DATA ? REGISTRATION_MOCK_DATA : undefined);
-  const activeKpi = effectiveSource ? parseDashboardKpi(effectiveSource) : kpi;
-  const activeStudents = effectiveSource
-    ? parseStudentGrid(effectiveSource)
-    : students;
+    let cancelled = false;
+    const showInitialLoader = !hasLoadedOnceRef.current;
+
+    const loadDashboard = async () => {
+      if (showInitialLoader) {
+        setIsLoading(true);
+      }
+      try {
+        const response = await getConvocationAdminRegDashboard(
+          {
+            userid: effectiveUserId,
+            degid: apiFilterParams.degid,
+            programid: apiFilterParams.programid,
+          },
+          token || undefined,
+        );
+        if (cancelled) return;
+        hasLoadedOnceRef.current = true;
+        setKpi(parseDashboardKpi(response));
+        setStudents(parseStudentGrid(response));
+      } catch (err) {
+        if (cancelled) return;
+        setKpi(EMPTY_KPI);
+        setStudents([]);
+        message.error(
+          err instanceof Error
+            ? err.message
+            : "Failed to load registration dashboard data.",
+        );
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    loadDashboard();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    propData,
+    effectiveUserId,
+    apiFilterParams.degid,
+    apiFilterParams.programid,
+    token,
+  ]);
+
+  const handleFiltersChange = useCallback(
+    (filters: Record<string, string>) => {
+      const selectedDegree = (filters.degree || "").trim().toLowerCase();
+      const selectedProgram = (
+        filters.programme_name ||
+        filters.program ||
+        filters.prog_name ||
+        ""
+      )
+        .trim()
+        .toLowerCase();
+
+      const nextDegId = selectedDegree ? degreeIdByName[selectedDegree] : undefined;
+      const nextProgramId = selectedProgram
+        ? programIdByName[selectedProgram]
+        : undefined;
+
+      setApiFilterParams((prev) => {
+        if (prev.degid === nextDegId && prev.programid === nextProgramId) {
+          return prev;
+        }
+        return { degid: nextDegId, programid: nextProgramId };
+      });
+    },
+    [degreeIdByName, programIdByName],
+  );
+
+  const activeKpi = propData ? parseDashboardKpi(propData) : kpi;
+  const activeStudents = propData ? parseStudentGrid(propData) : students;
 
   const handleExportExcel = useCallback(() => {
     const headers = [
@@ -393,9 +569,24 @@ export function RegistrationDashboardPage({
     exportToXlsx("Student_Data_Export", "Students", headers, rows);
   }, [activeStudents]);
 
+  const degreeOptions = useMemo(() => {
+    if (masterDegrees.length > 0) return masterDegrees;
+    return getUniqueOptions(activeStudents, "degree");
+  }, [masterDegrees, activeStudents]);
+
   const filterFields = useMemo<ModuleFilterField[]>(
     () => [
-      { label: "Degree", key: "degree", type: "select", options: getUniqueOptions(activeStudents, "degree") },
+      {
+        label: "Degree",
+        key: "degree",
+        type: "select",
+        options: degreeOptions,
+        match: (value, filterValue) => {
+          const id = degreeIdByName[filterValue.trim().toLowerCase()];
+          if (id) return true;
+          return String(value ?? "").trim().toLowerCase() === filterValue.trim().toLowerCase();
+        },
+      },
       { label: "Study Mode", key: "study_mode", type: "select", options: getUniqueOptions(activeStudents, "study_mode") },
       { label: "Login Status", key: "login_status", type: "select", options: YES_NO_FILTER_OPTIONS, match: matchYesNoStatus },
       { label: "Payment Status", key: "payment_status", type: "select", options: YES_NO_FILTER_OPTIONS, match: matchYesNoStatus },
@@ -418,7 +609,7 @@ export function RegistrationDashboardPage({
         },
       },
     ],
-    [activeStudents],
+    [activeStudents, degreeOptions, degreeIdByName],
   );
 
   const columns = useMemo<ColumnDef<RegistrationStudentRow>[]>(
@@ -623,6 +814,7 @@ export function RegistrationDashboardPage({
           "queries_raised_count",
         ]}
         filterFields={filterFields}
+        onFiltersChange={handleFiltersChange}
         itemLabel="students"
         emptyMessage="No student registration records found."
         pageSizeOptions={[10, 25, 50, 100]}

@@ -551,6 +551,12 @@ export async function getCampuses<T = ApiResponse>(
   return getRequest<T>("campus", undefined, token);
 }
 
+export interface ConvocationAdminRegDashboardParams {
+  userid: number | string;
+  degid?: number | string | null;
+  programid?: number | string | null;
+}
+
 export async function getConvocationDashboard<T = ApiResponse>(
   params?: QueryParams | URLSearchParams,
   token?: string,
@@ -560,6 +566,31 @@ export async function getConvocationDashboard<T = ApiResponse>(
     params instanceof URLSearchParams ? params : serializeParams(params),
     token,
   );
+}
+
+export async function getConvocationAdminRegDashboard<T = ApiResponse>(
+  params: ConvocationAdminRegDashboardParams,
+  token?: string,
+): Promise<T> {
+  const query: QueryParams = {
+    userid: String(params.userid),
+  };
+  if (
+    params.degid !== undefined &&
+    params.degid !== null &&
+    String(params.degid).trim() !== ""
+  ) {
+    query.degid = String(params.degid);
+  }
+  if (
+    params.programid !== undefined &&
+    params.programid !== null &&
+    String(params.programid).trim() !== ""
+  ) {
+    query.programid = String(params.programid);
+  }
+
+  return getRequest<T>("convocationadminregdashboard", query, token);
 }
 
 export async function getConvocationStudents<T = ApiResponse>(
@@ -895,6 +926,7 @@ const servicesApi = {
   getInstitutions,
   getCampuses,
   getConvocationDashboard,
+  getConvocationAdminRegDashboard,
   getConvocationStudents,
   getConvocationStaffGraduateList,
   getConvocationStaffGraduateById,

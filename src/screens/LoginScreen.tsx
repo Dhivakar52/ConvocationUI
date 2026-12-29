@@ -313,8 +313,8 @@ const LoginScreen = () => {
                   <label
                     key={key}
                     className={`flex cursor-pointer items-center justify-center rounded-lg px-3 py-2 font-sans text-[13px] font-medium transition-all duration-200 sm:text-[14px] ${active
-                        ? "bg-white text-blue-700 shadow-sm ring-1 ring-slate-200"
-                        : "text-slate-500 hover:text-slate-700"
+                      ? "bg-white text-blue-700 shadow-sm ring-1 ring-slate-200"
+                      : "text-slate-500 hover:text-slate-700"
                       }`}
                   >
                     <input
