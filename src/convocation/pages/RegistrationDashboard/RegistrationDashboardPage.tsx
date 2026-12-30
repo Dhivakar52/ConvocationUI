@@ -32,7 +32,12 @@ import {
   StandardModuleTable,
   type ModuleFilterField,
 } from "../../../common/StandardModuleTable";
-import type { ColumnDef } from "../../../common/Datatable";
+import type { ColumnDef, TableSortState } from "../../../common/Datatable";
+import {
+  compareValuesWithOrder,
+  getNestedValue,
+  resolveColumnId,
+} from "../../../common/tableSortUtils";
 import { ActionMenu } from "../../../common/ActionMenu";
 import CustomPanel from "../../../common/CustomPanel";
 import { COLOR } from "../../../utils/colors";
@@ -334,7 +339,6 @@ const matchYesNoStatus = (value: unknown, filterValue: string): boolean => {
   return mapped.toLowerCase() === filterValue.toLowerCase();
 };
 
-const EXPORT_BATCH_SIZE = 5000;
 const EXPORT_MESSAGE_KEY = "registration-dashboard-excel-export";
 
 const EXPORT_HEADERS = [
@@ -348,9 +352,9 @@ const EXPORT_HEADERS = [
   "Personal Email",
   "Degree",
   "Study Mode",
-  "Login Status",
   "Photo Available",
-  "Photo Verification",
+  "Login Status",
+  "Face Verified",
   "Payment Status",
   "Guest Status",
   "No. of Queries Raised",
@@ -416,51 +420,6 @@ const useTableStickyStyles = createStyles(({ css }) => ({
   `,
 }));
 
-const extractTotalRecordCount = (raw: unknown): number | null => {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const source = raw as Record<string, unknown>;
-  const countKeys = [
-    "total_count",
-    "totalCount",
-    "TotalCount",
-    "total_records",
-    "totalRecords",
-    "total",
-    "recordsTotal",
-  ];
-  for (const key of countKeys) {
-    const rawVal = source[key];
-    if (rawVal === undefined || rawVal === null || rawVal === "") continue;
-    const val = Number(rawVal);
-    if (Number.isFinite(val) && val >= 0) return val;
-  }
-  if (source.dashboard && typeof source.dashboard === "object" && !Array.isArray(source.dashboard)) {
-    const dash = source.dashboard as Record<string, unknown>;
-    for (const key of countKeys) {
-      const rawVal = dash[key];
-      if (rawVal === undefined || rawVal === null || rawVal === "") continue;
-      const val = Number(rawVal);
-      if (Number.isFinite(val) && val >= 0) return val;
-    }
-  }
-  const grid = Array.isArray(source.student_grid) ? source.student_grid : [];
-  if (grid.length > 0 && grid[0] && typeof grid[0] === "object") {
-    const first = grid[0] as Record<string, unknown>;
-    for (const key of countKeys) {
-      const rawVal = first[key];
-      if (rawVal === undefined || rawVal === null || rawVal === "") continue;
-      const val = Number(rawVal);
-      if (Number.isFinite(val) && val >= 0) return val;
-    }
-  }
-  return null;
-};
-
-const yieldToBrowser = () =>
-  new Promise<void>((resolve) => {
-    window.setTimeout(resolve, 0);
-  });
-
 const mapStudentToExportRow = (
   row: RegistrationStudentRow,
   serialNo: number,
@@ -475,8 +434,8 @@ const mapStudentToExportRow = (
     row.personal_email,
     row.degree,
     row.study_mode,
-    STATUS_YES_NO_MAP[row.login_status.trim().toLowerCase()] ?? row.login_status,
     STATUS_YES_NO_MAP[row.photo_status.trim().toLowerCase()] ?? row.photo_status,
+    STATUS_YES_NO_MAP[row.login_status.trim().toLowerCase()] ?? row.login_status,
     STATUS_YES_NO_MAP[row.photo_verification_status.trim().toLowerCase()] ??
     row.photo_verification_status,
     STATUS_YES_NO_MAP[row.payment_status.trim().toLowerCase()] ?? row.payment_status,
@@ -545,18 +504,8 @@ export function RegistrationDashboardPage({
   const [students, setStudents] = useState<RegistrationStudentRow[]>(() =>
     propData ? parseStudentGrid(propData) : [],
   );
-  const [totalCount, setTotalCount] = useState<number>(() =>
-    propData
-      ? extractTotalRecordCount(propData) ?? parseStudentGrid(propData).length
-      : 0,
-  );
-  const [currentPage, setCurrentPage] = useState<number>(1);
-  const [pageSize, setPageSize] = useState<number>(10);
   const [isLoading, setIsLoading] = useState<boolean>(
     !propData && !USE_REGISTRATION_MOCK_DATA,
-  );
-  const [hasLoadedOnce, setHasLoadedOnce] = useState<boolean>(
-    Boolean(propData || USE_REGISTRATION_MOCK_DATA),
   );
   const [selectedStudent, setSelectedStudent] =
     useState<RegistrationStudentRow | null>(null);
@@ -567,10 +516,7 @@ export function RegistrationDashboardPage({
   const loadedDegreesTokenRef = useRef<string | null>(null);
   const [searchText, setSearchText] = useState("");
   const [appliedFilters, setAppliedFilters] = useState<Record<string, string>>({});
-  const [apiFilterParams, setApiFilterParams] = useState<{
-    degid?: number;
-    programid?: number;
-  }>({});
+  const [sortState, setSortState] = useState<TableSortState | null>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState("");
   const isExportingRef = useRef(false);
@@ -620,7 +566,6 @@ export function RegistrationDashboardPage({
     if (!effectiveUserId) {
       setKpi(EMPTY_KPI);
       setStudents([]);
-      setTotalCount(0);
       setIsLoading(false);
       return;
     }
@@ -633,35 +578,21 @@ export function RegistrationDashboardPage({
       try {
         const response = await getConvocationAdminRegDashboard(
           {
-            searchText: searchText.trim(),
-            pageNo: currentPage,
-            recordCount: pageSize,
+            searchText: "",
+            pageNo: 1,
+            recordCount: 4000,
             userid: effectiveUserId,
-            degid: apiFilterParams.degid,
-            programid: apiFilterParams.programid,
           },
           token || undefined,
         );
         if (cancelled || dashboardRequestIdRef.current !== requestId) return;
 
-        const gridRows = parseStudentGrid(response);
-        const parsedTotal = extractTotalRecordCount(response);
-
-        setHasLoadedOnce(true);
         setKpi(parseDashboardKpi(response));
-        setStudents(gridRows);
-        setTotalCount(
-          parsedTotal !== null
-            ? parsedTotal
-            : gridRows.length === 0
-              ? 0
-              : (currentPage - 1) * pageSize + gridRows.length,
-        );
+        setStudents(parseStudentGrid(response));
       } catch (err) {
         if (cancelled || dashboardRequestIdRef.current !== requestId) return;
         setKpi(EMPTY_KPI);
         setStudents([]);
-        setTotalCount(0);
         message.error(
           err instanceof Error
             ? err.message
@@ -679,57 +610,10 @@ export function RegistrationDashboardPage({
     return () => {
       cancelled = true;
     };
-  }, [
-    propData,
-    effectiveUserId,
-    searchText,
-    currentPage,
-    pageSize,
-    apiFilterParams.degid,
-    apiFilterParams.programid,
-    token,
-  ]);
-
-  const handleSearchChange = useCallback((value: string) => {
-    setSearchText(value);
-    setCurrentPage(1);
-  }, []);
+  }, [propData, effectiveUserId, token]);
 
   const handleFiltersChange = useCallback((filters: Record<string, string>) => {
     setAppliedFilters(filters);
-    setCurrentPage(1);
-
-    const selectedDegree = (filters.degree || "").trim();
-    const parsedDegId = selectedDegree ? Number(selectedDegree) : NaN;
-    const nextDegId =
-      Number.isInteger(parsedDegId) && parsedDegId > 0 ? parsedDegId : undefined;
-
-    const selectedProgram = (
-      filters.programid ||
-      filters.programme_id ||
-      ""
-    ).trim();
-    const parsedProgramId = selectedProgram ? Number(selectedProgram) : NaN;
-    const nextProgramId =
-      Number.isInteger(parsedProgramId) && parsedProgramId > 0
-        ? parsedProgramId
-        : undefined;
-
-    setApiFilterParams((prev) => {
-      if (prev.degid === nextDegId && prev.programid === nextProgramId) {
-        return prev;
-      }
-      return { degid: nextDegId, programid: nextProgramId };
-    });
-  }, []);
-
-  const handlePageChange = useCallback((nextPage: number) => {
-    setCurrentPage(nextPage);
-  }, []);
-
-  const handlePageSizeChange = useCallback((nextSize: number) => {
-    setPageSize(nextSize);
-    setCurrentPage(1);
   }, []);
 
   const activeKpi = propData ? parseDashboardKpi(propData) : kpi;
@@ -742,6 +626,14 @@ export function RegistrationDashboardPage({
     return degreeDropdownOptions;
   }, [propData, activeStudents, degreeDropdownOptions]);
 
+  const degreeNameById = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const opt of degreeDropdownOptions) {
+      map[opt.value] = opt.label;
+    }
+    return map;
+  }, [degreeDropdownOptions]);
+
   const filterFields = useMemo<ModuleFilterField[]>(
     () => [
       {
@@ -752,11 +644,11 @@ export function RegistrationDashboardPage({
         loading: isLoadingDegrees,
         placeholder: isLoadingDegrees ? "Loading degrees..." : "Select Degree...",
         match: (value, filterValue) => {
-          const parsedId = Number(filterValue);
-          if (Number.isInteger(parsedId) && parsedId > 0) return true;
+          const targetDegree = (degreeNameById[filterValue] ?? filterValue)
+            .trim()
+            .toLowerCase();
           return (
-            String(value ?? "").trim().toLowerCase() ===
-            filterValue.trim().toLowerCase()
+            String(value ?? "").trim().toLowerCase() === targetDegree
           );
         },
       },
@@ -783,7 +675,7 @@ export function RegistrationDashboardPage({
         },
       },
     ],
-    [activeStudents, degreeOptions, isLoadingDegrees],
+    [activeStudents, degreeOptions, degreeNameById, isLoadingDegrees],
   );
 
   const matchesSearchAndFilters = useCallback(
@@ -815,190 +707,6 @@ export function RegistrationDashboardPage({
     },
     [filterFields],
   );
-
-  const displayedStudents = useMemo(() => {
-    if (propData) return activeStudents;
-    const clientFilterEntries = Object.entries(appliedFilters).filter(
-      ([key, val]) =>
-        Boolean(val && val.trim() !== "") &&
-        key !== "degree" &&
-        key !== "programid" &&
-        key !== "programme_id",
-    );
-    if (clientFilterEntries.length === 0) {
-      return activeStudents;
-    }
-    return activeStudents.filter((row) =>
-      matchesSearchAndFilters(
-        row,
-        "",
-        Object.fromEntries(clientFilterEntries),
-      ),
-    );
-  }, [propData, activeStudents, appliedFilters, matchesSearchAndFilters]);
-
-  const handleExportExcel = useCallback(async () => {
-    if (isExportingRef.current) {
-      message.info("Excel export is already in progress.");
-      return;
-    }
-
-    isExportingRef.current = true;
-    setIsExporting(true);
-    setExportProgress("Preparing export...");
-    message.loading({
-      content: "Preparing Excel export...",
-      key: EXPORT_MESSAGE_KEY,
-      duration: 0,
-    });
-
-    try {
-      const trimmedSearch = searchText.trim();
-      const exportRows: (string | number)[][] = [];
-
-      if (propData || USE_REGISTRATION_MOCK_DATA) {
-        for (const row of activeStudents) {
-          if (matchesSearchAndFilters(row, trimmedSearch, appliedFilters)) {
-            exportRows.push(mapStudentToExportRow(row, exportRows.length + 1));
-          }
-        }
-      } else {
-        if (!effectiveUserId) {
-          throw new Error("User session is unavailable for export.");
-        }
-
-        const getBatchBounds = (rows: RegistrationStudentRow[]) => {
-          if (rows.length === 0) return "";
-          return `${rows[0].student_id}::${rows[rows.length - 1].student_id}::${rows.length}`;
-        };
-
-        const appendMatchingBatch = (rows: RegistrationStudentRow[]) => {
-          const clientOnlyFilters = Object.fromEntries(
-            Object.entries(appliedFilters).filter(
-              ([key, val]) =>
-                Boolean(val && val.trim() !== "") &&
-                key !== "degree" &&
-                key !== "programid" &&
-                key !== "programme_id",
-            ),
-          );
-          for (const row of rows) {
-            if (matchesSearchAndFilters(row, "", clientOnlyFilters)) {
-              exportRows.push(mapStudentToExportRow(row, exportRows.length + 1));
-            }
-          }
-        };
-
-        let totalFetchedRaw = 0;
-        let expectedTotal: number | null = null;
-        let prevBounds = "";
-        let pageNo = 1;
-
-        while (true) {
-          const pageResponse = await getConvocationAdminRegDashboard(
-            {
-              searchText: trimmedSearch,
-              pageNo,
-              recordCount: EXPORT_BATCH_SIZE,
-              userid: effectiveUserId,
-              degid: apiFilterParams.degid,
-              programid: apiFilterParams.programid,
-            },
-            token || undefined,
-          );
-
-          const pageBatch = parseStudentGrid(pageResponse);
-          if (expectedTotal === null) {
-            expectedTotal = extractTotalRecordCount(pageResponse);
-          }
-          if (pageBatch.length === 0) break;
-
-          const currentBounds = getBatchBounds(pageBatch);
-          if (prevBounds && currentBounds === prevBounds) {
-            break;
-          }
-          prevBounds = currentBounds;
-
-          totalFetchedRaw += pageBatch.length;
-          appendMatchingBatch(pageBatch);
-
-          const progressText =
-            expectedTotal && expectedTotal > 0
-              ? `Fetched ${Math.min(totalFetchedRaw, expectedTotal).toLocaleString()} of ${expectedTotal.toLocaleString()} records...`
-              : `Fetched ${totalFetchedRaw.toLocaleString()} records...`;
-          setExportProgress(progressText);
-          message.loading({
-            content: progressText,
-            key: EXPORT_MESSAGE_KEY,
-            duration: 0,
-          });
-          await yieldToBrowser();
-
-          if (pageBatch.length < EXPORT_BATCH_SIZE) break;
-          if (expectedTotal !== null && totalFetchedRaw >= expectedTotal) break;
-
-          pageNo += 1;
-        }
-      }
-
-      if (exportRows.length === 0) {
-        message.warning({
-          content: "No matching student records found to export.",
-          key: EXPORT_MESSAGE_KEY,
-          duration: 3,
-        });
-        return;
-      }
-
-      const generatingText = `Generating Excel (${exportRows.length.toLocaleString()} records)...`;
-      setExportProgress(generatingText);
-      message.loading({
-        content: generatingText,
-        key: EXPORT_MESSAGE_KEY,
-        duration: 0,
-      });
-
-      await exportLargeToXlsx(
-        "Student_Data_Export",
-        "Students",
-        EXPORT_HEADERS,
-        exportRows,
-        (percent) => {
-          const pctText = `Generating Excel (${percent}%)...`;
-          setExportProgress(pctText);
-        },
-      );
-
-      message.success({
-        content: `Exported ${exportRows.length.toLocaleString()} student records to Excel.`,
-        key: EXPORT_MESSAGE_KEY,
-        duration: 4,
-      });
-    } catch (err) {
-      message.error({
-        content:
-          err instanceof Error
-            ? err.message
-            : "Failed to export student registration records.",
-        key: EXPORT_MESSAGE_KEY,
-        duration: 5,
-      });
-    } finally {
-      isExportingRef.current = false;
-      setIsExporting(false);
-      setExportProgress("");
-    }
-  }, [
-    propData,
-    activeStudents,
-    searchText,
-    appliedFilters,
-    effectiveUserId,
-    apiFilterParams.degid,
-    apiFilterParams.programid,
-    token,
-    matchesSearchAndFilters,
-  ]);
 
   const columns = useMemo<ColumnDef<RegistrationStudentRow>[]>(
     () => [
@@ -1131,6 +839,112 @@ export function RegistrationDashboardPage({
     [isDesktop],
   );
 
+  const handleExportExcel = useCallback(async () => {
+    if (isExportingRef.current) {
+      message.info("Excel export is already in progress.");
+      return;
+    }
+
+    isExportingRef.current = true;
+    setIsExporting(true);
+    setExportProgress("Preparing export...");
+    message.loading({
+      content: "Preparing Excel export...",
+      key: EXPORT_MESSAGE_KEY,
+      duration: 0,
+    });
+
+    try {
+      const trimmedSearch = searchText.trim();
+      const matchingRows = activeStudents.filter((row) =>
+        matchesSearchAndFilters(row, trimmedSearch, appliedFilters),
+      );
+
+      if (sortState) {
+        const targetCol = columns.find(
+          (col, idx) => resolveColumnId(col, idx) === sortState.columnKey,
+        );
+        if (targetCol) {
+          const rawPath = targetCol.dataIndex ?? targetCol.accessorKey;
+          const customSorter =
+            typeof targetCol.sorter === "function" ? targetCol.sorter : null;
+          const dir = sortState.order === "descend" ? -1 : 1;
+
+          matchingRows.sort((a, b) => {
+            if (customSorter) {
+              return customSorter(a, b) * dir;
+            }
+            const valA = targetCol.accessorFn
+              ? targetCol.accessorFn(a, 0)
+              : getNestedValue(a, rawPath);
+            const valB = targetCol.accessorFn
+              ? targetCol.accessorFn(b, 0)
+              : getNestedValue(b, rawPath);
+            return compareValuesWithOrder(valA, valB, sortState.order);
+          });
+        }
+      }
+
+      if (matchingRows.length === 0) {
+        message.warning({
+          content: "No matching student records found to export.",
+          key: EXPORT_MESSAGE_KEY,
+          duration: 3,
+        });
+        return;
+      }
+
+      const exportRows = matchingRows.map((row, index) =>
+        mapStudentToExportRow(row, index + 1),
+      );
+
+      const generatingText = `Generating Excel (${exportRows.length.toLocaleString()} records)...`;
+      setExportProgress(generatingText);
+      message.loading({
+        content: generatingText,
+        key: EXPORT_MESSAGE_KEY,
+        duration: 0,
+      });
+
+      await exportLargeToXlsx(
+        "Student_Data_Export",
+        "Students",
+        EXPORT_HEADERS,
+        exportRows,
+        (percent) => {
+          const pctText = `Generating Excel (${percent}%)...`;
+          setExportProgress(pctText);
+        },
+      );
+
+      message.success({
+        content: `Exported ${exportRows.length.toLocaleString()} student records to Excel.`,
+        key: EXPORT_MESSAGE_KEY,
+        duration: 4,
+      });
+    } catch (err) {
+      message.error({
+        content:
+          err instanceof Error
+            ? err.message
+            : "Failed to export student registration records.",
+        key: EXPORT_MESSAGE_KEY,
+        duration: 5,
+      });
+    } finally {
+      isExportingRef.current = false;
+      setIsExporting(false);
+      setExportProgress("");
+    }
+  }, [
+    activeStudents,
+    searchText,
+    appliedFilters,
+    sortState,
+    columns,
+    matchesSearchAndFilters,
+  ]);
+
   return (
     <div className="w-full space-y-5 font-sans">
       <section className="flex flex-col gap-3  sm:flex-row sm:items-center sm:justify-between">
@@ -1198,7 +1012,7 @@ export function RegistrationDashboardPage({
                   {card.title}
                 </p>
                 <p className="m-0 mt-0.5 text-2xl font-bold leading-tight tracking-tight text-[#0a192e] tabular-nums">
-                  {!hasLoadedOnce && isLoading ? "—" : count.toLocaleString()}
+                  {isLoading ? "—" : count.toLocaleString()}
                 </p>
               </div>
             </article>
@@ -1212,31 +1026,21 @@ export function RegistrationDashboardPage({
         title="Student Registration Details"
         icon={Users}
         columns={columns}
-        data={displayedStudents}
+        data={activeStudents}
         rowKey="student_id"
         isLoading={isLoading}
         searchPlaceholder="Search by Student ID, name, email, mobile..."
         serverSearch={{
           value: searchText,
-          onChange: handleSearchChange,
+          onChange: setSearchText,
         }}
-        serverPagination={
-          propData || USE_REGISTRATION_MOCK_DATA
-            ? undefined
-            : {
-              totalRecords: totalCount,
-              page: currentPage,
-              pageSize,
-              onPageChange: handlePageChange,
-              onPageSizeChange: handlePageSizeChange,
-            }
-        }
         searchKeys={SEARCH_KEYS}
         filterFields={filterFields}
         onFiltersChange={handleFiltersChange}
+        onSortChange={setSortState}
         itemLabel="students"
         emptyMessage="No student registration records found."
-        pageSizeOptions={[10, 25, 50, 100]}
+        pageSizeOptions={[5, 10, 25, 50, 100]}
         onExport={handleExportExcel}
         headerExtra={
           isExporting ? (

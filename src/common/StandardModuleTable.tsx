@@ -1,7 +1,17 @@
 import { useMemo, useState, type ComponentType, type ReactNode } from "react";
-import { DatePicker, Input, Select, Tag } from "antd";
+import { DatePicker, Input, Select, Tag, type TableProps } from "antd";
 import dayjs from "dayjs";
-import { DataTable, type ColumnDef, type VisibilityState } from "./Datatable";
+import {
+  DataTable,
+  type ColumnDef,
+  type TableSortState,
+  type VisibilityState,
+} from "./Datatable";
+import {
+  compareValuesWithOrder,
+  getNestedValue,
+  resolveColumnId,
+} from "./tableSortUtils";
 import Pagination from "./Pagination";
 import CustomPanel from "./CustomPanel";
 import { FilterGrid } from "./FilterGrid";
@@ -32,6 +42,7 @@ export interface StandardModuleTableProps<TData extends object> {
   isLoading?: boolean;
   filterFields?: ModuleFilterField[];
   onFiltersChange?: (filters: Record<string, string>) => void;
+  onSortChange?: (sort: TableSortState | null) => void;
   onAdd?: () => void;
   addLabel?: string;
   onExport?: () => void;
@@ -68,6 +79,7 @@ export function StandardModuleTable<TData extends object>({
   isLoading = false,
   filterFields = [],
   onFiltersChange,
+  onSortChange,
   onAdd,
   addLabel = "Add New",
   onExport,
@@ -90,6 +102,7 @@ export function StandardModuleTable<TData extends object>({
 
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [sortState, setSortState] = useState<TableSortState | null>(null);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
 
   const activeFilterCount = useMemo(
@@ -149,15 +162,63 @@ export function StandardModuleTable<TData extends object>({
     serverPagination,
   ]);
 
+  const sortedData = useMemo(() => {
+    if (serverPagination || !sortState) return filteredData;
+
+    const targetCol = columns.find(
+      (col, idx) => resolveColumnId(col, idx) === sortState.columnKey,
+    );
+    if (!targetCol) return filteredData;
+
+    const rawPath = targetCol.dataIndex ?? targetCol.accessorKey;
+    const customSorter =
+      typeof targetCol.sorter === "function" ? targetCol.sorter : null;
+    const dir = sortState.order === "descend" ? -1 : 1;
+
+    return [...filteredData].sort((a, b) => {
+      if (customSorter) {
+        return customSorter(a, b) * dir;
+      }
+      const valA = targetCol.accessorFn
+        ? targetCol.accessorFn(a, 0)
+        : getNestedValue(a, rawPath);
+      const valB = targetCol.accessorFn
+        ? targetCol.accessorFn(b, 0)
+        : getNestedValue(b, rawPath);
+      return compareValuesWithOrder(valA, valB, sortState.order);
+    });
+  }, [filteredData, sortState, columns, serverPagination]);
+
   const paginatedData = useMemo(() => {
-    if (serverPagination) return filteredData;
+    if (serverPagination) return sortedData;
     const start = (currentPage - 1) * pageSize;
-    return filteredData.slice(start, start + pageSize);
-  }, [filteredData, currentPage, pageSize, serverPagination]);
+    return sortedData.slice(start, start + pageSize);
+  }, [sortedData, currentPage, pageSize, serverPagination]);
 
   const totalRecords = serverPagination
     ? serverPagination.totalRecords
-    : filteredData.length;
+    : sortedData.length;
+
+  const handleTableChange: TableProps<TData>["onChange"] = (
+    _pagination,
+    _filters,
+    sorter,
+  ) => {
+    if (serverPagination) return;
+    const activeSorter = Array.isArray(sorter) ? sorter[0] : sorter;
+    const nextSort: TableSortState | null =
+      activeSorter && activeSorter.order
+        ? {
+            columnKey: String(
+              activeSorter.columnKey ?? activeSorter.field ?? "",
+            ),
+            order: activeSorter.order,
+          }
+        : null;
+    setSortState(nextSort);
+    onSortChange?.(nextSort);
+    setCurrentPage(1);
+  };
 
   const activePage = serverPagination ? serverPagination.page : currentPage;
   const activePageSize = serverPagination ? serverPagination.pageSize : pageSize;
@@ -304,6 +365,9 @@ export function StandardModuleTable<TData extends object>({
           skeletonRows={activePageSize || 10}
           emptyMessage={emptyMessage}
           onRowClick={onRowClick}
+          onChange={!serverPagination ? handleTableChange : undefined}
+          externalSort={!serverPagination}
+          sortState={!serverPagination ? sortState : undefined}
           rowIndexOffset={(activePage - 1) * activePageSize}
         />
 

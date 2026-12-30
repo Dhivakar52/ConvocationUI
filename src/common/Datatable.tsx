@@ -4,6 +4,14 @@ import type { TableColumnsType, TableProps } from "antd";
 import { createStyles } from "antd-style";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { COLOR } from "../utils/colors";
+import {
+  compareValues,
+  getNestedValue,
+  resolveColumnId,
+  type TableSortState,
+} from "./tableSortUtils";
+
+export type { TableSortState };
 
 export type VisibilityState = Record<string, boolean>;
 
@@ -77,6 +85,8 @@ export interface DataTableProps<TData extends object, TValue = unknown> {
   size?: TableProps<TData>["size"];
   showSorterTooltip?: boolean;
   onChange?: TableProps<TData>["onChange"];
+  externalSort?: boolean;
+  sortState?: TableSortState | null;
   rowIndexOffset?: number;
 }
 
@@ -225,63 +235,6 @@ const useStyles = createStyles(({ css }) => ({
   `,
 }));
 
-function getNestedValue<TData extends object>(
-  record: TData,
-  path?: keyof TData | string | string[],
-): unknown {
-  if (path == null) return undefined;
-  const parts = Array.isArray(path) ? path : String(path).split(".");
-  let current: unknown = record;
-  for (const part of parts) {
-    if (current == null || typeof current !== "object") return undefined;
-    current = (current as Record<string, unknown>)[part];
-  }
-  return current;
-}
-
-function resolveColumnId<TData, TValue>(
-  col: ColumnDef<TData, TValue>,
-  index: number,
-): string {
-  if (col.id) return col.id;
-  if (col.key != null) return String(col.key);
-  if (typeof col.accessorKey === "string") {
-    return col.accessorKey.replace(/\./g, "_");
-  }
-  if (col.dataIndex != null) {
-    return Array.isArray(col.dataIndex)
-      ? col.dataIndex.join("_")
-      : String(col.dataIndex).replace(/\./g, "_");
-  }
-  return `column_${index}`;
-}
-
-function compareValues(a: unknown, b: unknown): number {
-  if (a == null && b == null) return 0;
-  if (a == null || a === "" || a === "—") return 1;
-  if (b == null || b === "" || b === "—") return -1;
-
-  if (typeof a === "number" && typeof b === "number") {
-    return a - b;
-  }
-
-  const numA = Number(a);
-  const numB = Number(b);
-  if (
-    !Number.isNaN(numA) &&
-    !Number.isNaN(numB) &&
-    String(a).trim() !== "" &&
-    String(b).trim() !== ""
-  ) {
-    return numA - numB;
-  }
-
-  return String(a).localeCompare(String(b), undefined, {
-    numeric: true,
-    sensitivity: "base",
-  });
-}
-
 function resolveHeaderLabel<TData, TValue>(
   col: ColumnDef<TData, TValue>,
   colId: string,
@@ -333,6 +286,8 @@ export function DataTable<TData extends object, TValue = unknown>({
   size = "small",
   showSorterTooltip = false,
   onChange,
+  externalSort = false,
+  sortState,
   rowIndexOffset = 0,
 }: DataTableProps<TData, TValue>) {
   const { styles, cx } = useStyles();
@@ -412,7 +367,13 @@ export function DataTable<TData extends object, TValue = unknown>({
           fixed: resolvedFixed,
           width: resolvedWidth,
           ellipsis: col.ellipsis,
-          sorter: sorterFn,
+          sorter: externalSort ? canSort : sorterFn,
+          ...(externalSort && canSort
+            ? {
+                sortOrder:
+                  sortState?.columnKey === colId ? sortState.order : null,
+              }
+            : {}),
           sortIcon: canSort
             ? ({ sortOrder }) => (
               <span className="inline-flex items-center shrink-0">
@@ -490,6 +451,8 @@ export function DataTable<TData extends object, TValue = unknown>({
     cellClassName,
     isLoading,
     rowIndexOffset,
+    externalSort,
+    sortState,
     cx,
   ]);
 
