@@ -2071,11 +2071,11 @@ export function QueriesSupportPage() {
                         className="w-full resize-none border-none bg-transparent text-[13px] text-[#111827] outline-none placeholder:text-[#94A3B8]"
                       />
 
-                      <div className="border-t border-[#F1F3F7] pt-3 pb-1 w-[40%]">
-                        <span className="block text-[12px] font-semibold text-[#334155] mb-1.5">
+                      <div className="border-t border-[#F1F3F7] pt-3 pb-1 ">
+                        <span className="block text-[12px] font-semibold text-[#334155] mb-1.5 ">
                           {ATTACH_FILE_LABEL}
                         </span>
-                        <label className="flex h-[40px] cursor-pointer items-center gap-2 rounded-[8px] border border-[#D5DEE9] bg-white px-3 text-[12.5px] text-[#667085] transition focus-within:border-[#2459D6] focus-within:ring-1 focus-within:ring-[#2459D6] hover:border-[#94A3B8]">
+                        <label className="flex h-[40px] w-[40%] cursor-pointer items-center gap-2 rounded-[8px] border border-[#D5DEE9] bg-white px-3 text-[12.5px] text-[#667085] transition focus-within:border-[#2459D6] focus-within:ring-1 focus-within:ring-[#2459D6] hover:border-[#94A3B8]">
                           <FileText size={15} className="shrink-0 text-[#2459D6]" />
                           {attachments.length > 0 ? (
                             <>
