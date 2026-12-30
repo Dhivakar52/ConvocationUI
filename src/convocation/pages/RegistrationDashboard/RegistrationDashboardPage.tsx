@@ -9,16 +9,20 @@ import {
 import { useSelector } from "react-redux";
 import { message } from "antd";
 import {
+  BadgeCheck,
+  BookOpen,
   ChevronDown,
   // ClipboardCheck,
   CreditCard,
   Download,
   GraduationCap,
+  Hash,
   Loader2,
   SquareChartGantt,
   LogIn,
   Mail,
   Menu,
+  MessageSquare,
   // MoreVertical,
   // RefreshCw,
   Phone,
@@ -1263,13 +1267,18 @@ export function RegistrationDashboardPage({
         }
         headerTitle={
           selectedStudent ? (
-            <div className="min-w-0">
-              <p className="m-0 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#00458f]">
-                Student Registration Profile
-              </p>
-              <h3 className="m-0 mt-0.5 truncate text-base font-bold text-[#0a192e]">
-                {selectedStudent.student_name || "Student Details"}
-              </h3>
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#eff6ff] text-[#00458f] border border-[#bfdbfe]">
+                <User className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="m-0 text-[10px] font-bold uppercase tracking-[0.09em] text-[#00458f]">
+                  Convocation Registration Dossier
+                </p>
+                <h3 className="m-0 truncate text-sm font-bold text-[#0a192e]">
+                  Student Profile Overview
+                </h3>
+              </div>
             </div>
           ) : undefined
         }
@@ -1279,7 +1288,7 @@ export function RegistrationDashboardPage({
               type="button"
               disabled={downloadingPhotoStudentId !== null}
               onClick={() => void handleDownloadStudentPhoto(selectedStudent)}
-              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[#bfdbfe] bg-[#eff6ff] px-3 text-xs font-semibold text-[#00458f] transition hover:bg-[#dbeafe] disabled:cursor-not-allowed disabled:opacity-55"
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[#00458f]/20 bg-[#00458f] px-3.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-[#003a78] disabled:cursor-not-allowed disabled:opacity-55"
             >
               {downloadingPhotoStudentId === selectedStudent.student_id ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1294,292 +1303,370 @@ export function RegistrationDashboardPage({
             </button>
           ) : undefined
         }
-        width={600}
+        width={620}
         cancelLabel="Close"
       >
         {selectedStudent && (
-          <div className="space-y-4 text-xs">
-            <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs">
-              <div className="h-14 bg-gradient-to-r from-[#00458f] via-[#0b5ab0] to-[#1769e8]" />
-              <div className="px-5 pb-5">
-                <div className="-mt-10 flex flex-col gap-4 sm:flex-row sm:items-end">
-                  <div className="flex h-28 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-white bg-slate-50 shadow-md ring-1 ring-slate-200">
-                    {isLoadingPhoto ? (
-                      <div
-                        role="status"
-                        aria-label="Loading student photo"
-                        className="flex flex-col items-center justify-center gap-1.5 text-slate-500"
-                      >
-                        <Loader2 className="h-5 w-5 animate-spin text-[#00458f]" />
-                        <span className="text-[10px] font-medium">
-                          Loading...
-                        </span>
-                      </div>
-                    ) : selectedPhotoUrl && !photoLoadFailed ? (
-                      <img
-                        src={selectedPhotoUrl}
-                        alt={
-                          selectedStudent.student_name ||
-                          selectedStudent.student_id ||
-                          "Student photo"
-                        }
-                        className="h-full w-full object-cover object-top"
-                        onError={() => {
-                          if (photoObjectUrlRef.current) {
-                            URL.revokeObjectURL(photoObjectUrlRef.current);
-                            photoObjectUrlRef.current = null;
+          <div className="-m-5 min-h-full bg-[#f8fafc] p-5 text-xs">
+            <div className="space-y-4">
+              <section className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm">
+                <div className="relative h-20 overflow-hidden bg-gradient-to-r from-[#00346d] via-[#00458f] to-[#1769e8]">
+                  <div className="pointer-events-none absolute -top-10 -right-8 h-36 w-36 rounded-full bg-white/10 blur-xl" />
+                  <div className="pointer-events-none absolute -bottom-10 left-10 h-28 w-28 rounded-full bg-sky-300/15 blur-xl" />
+                  <div className="relative flex h-full items-start justify-end px-4 pt-3">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/12 px-2.5 py-1 text-[10.5px] font-semibold text-white/95 backdrop-blur-xs">
+                      <BadgeCheck className="h-3.5 w-3.5 text-sky-200" />
+                      {selectedStudent.study_mode || "Registered Candidate"}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="px-5 pb-5">
+                  <div className="-mt-12 flex flex-col gap-4 sm:flex-row sm:items-end">
+                    <div className="relative flex h-32 w-28 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-[3px] border-white bg-slate-100 shadow-lg ring-1 ring-slate-200/80">
+                      {isLoadingPhoto ? (
+                        <div
+                          role="status"
+                          aria-label="Loading student photo"
+                          className="flex flex-col items-center justify-center gap-1.5 text-slate-500"
+                        >
+                          <Loader2 className="h-5 w-5 animate-spin text-[#00458f]" />
+                          <span className="text-[10px] font-semibold">
+                            Loading...
+                          </span>
+                        </div>
+                      ) : selectedPhotoUrl && !photoLoadFailed ? (
+                        <img
+                          src={selectedPhotoUrl}
+                          alt={
+                            selectedStudent.student_name ||
+                            selectedStudent.student_id ||
+                            "Student photo"
                           }
-                          setSelectedPhotoUrl(null);
-                          setPhotoLoadFailed(true);
-                        }}
-                      />
-                    ) : (
-                      <div className="flex flex-col items-center justify-center gap-1 px-2 text-center text-slate-400">
-                        <User className="h-7 w-7 text-slate-300" />
-                        <span className="text-[10px] font-medium leading-tight">
-                          Photo Not Available
-                        </span>
+                          className="h-full w-full object-cover object-top"
+                          onError={() => {
+                            if (photoObjectUrlRef.current) {
+                              URL.revokeObjectURL(photoObjectUrlRef.current);
+                              photoObjectUrlRef.current = null;
+                            }
+                            setSelectedPhotoUrl(null);
+                            setPhotoLoadFailed(true);
+                          }}
+                        />
+                      ) : (
+                        <div className="flex flex-col items-center justify-center gap-1.5 px-2 text-center text-slate-400">
+                          <User className="h-8 w-8 text-slate-300" />
+                          <span className="text-[10px] font-medium leading-tight">
+                            Photo Not Available
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="min-w-0 flex-1 pt-1 sm:pb-0.5">
+                      <h4 className="m-0 truncate text-lg font-bold tracking-tight text-[#0a192e]">
+                        {selectedStudent.student_name || "—"}
+                      </h4>
+                      <p className="m-0 mt-0.5 truncate text-xs font-medium text-slate-500">
+                        {selectedStudent.programme_name ||
+                          selectedStudent.degree ||
+                          "Programme details unavailable"}
+                      </p>
+
+                      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        <div className="flex items-center gap-2 rounded-xl border border-[#bfdbfe]/80 bg-[#eff6ff]/70 px-3 py-1.5">
+                          <Hash className="h-3.5 w-3.5 shrink-0 text-[#00458f]" />
+                          <div className="min-w-0">
+                            <span className="block text-[9.5px] font-semibold uppercase tracking-wider text-[#3b82f6]">
+                              Student ID
+                            </span>
+                            <span className="block truncate text-xs font-bold text-[#00458f] tabular-nums">
+                              {selectedStudent.student_id || "—"}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 rounded-xl border border-slate-200/90 bg-slate-50/90 px-3 py-1.5">
+                          <BookOpen className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+                          <div className="min-w-0">
+                            <span className="block text-[9.5px] font-semibold uppercase tracking-wider text-slate-400">
+                              Registration No
+                            </span>
+                            <span className="block truncate text-xs font-bold text-slate-800 tabular-nums">
+                              {selectedStudent.registration_no || "—"}
+                            </span>
+                          </div>
+                        </div>
                       </div>
-                    )}
-                  </div>
-
-                  <div className="min-w-0 flex-1 pt-1 sm:pt-0">
-                    <h4 className="m-0 truncate text-base font-bold text-[#0a192e]">
-                      {selectedStudent.student_name || "—"}
-                    </h4>
-                    <p className="m-0 mt-0.5 truncate text-xs font-medium text-slate-500">
-                      {[selectedStudent.degree, selectedStudent.study_mode]
-                        .filter(Boolean)
-                        .join(" · ") || "Academic details unavailable"}
-                    </p>
-                    <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1 rounded-md border border-[#bfdbfe] bg-[#eff6ff] px-2.5 py-0.5 text-[11px] font-semibold text-[#00458f] tabular-nums">
-                        <span className="text-[#3b82f6] font-medium">ID:</span>
-                        {selectedStudent.student_id || "—"}
-                      </span>
-                      <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 tabular-nums">
-                        <span className="text-slate-400 font-medium">Reg:</span>
-                        {selectedStudent.registration_no || "—"}
-                      </span>
                     </div>
                   </div>
                 </div>
+              </section>
+
+              <div className="flex items-center justify-between px-1 pt-0.5">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Student Information
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const allOpen =
+                      openDetailSections.contact &&
+                      openDetailSections.academic &&
+                      openDetailSections.status;
+                    const nextState = !allOpen;
+                    setOpenDetailSections({
+                      contact: nextState,
+                      academic: nextState,
+                      status: nextState,
+                    });
+                  }}
+                  className="cursor-pointer border-0 bg-transparent p-0 text-[11px] font-semibold text-[#00458f] hover:underline"
+                >
+                  {openDetailSections.contact &&
+                  openDetailSections.academic &&
+                  openDetailSections.status
+                    ? "Collapse All"
+                    : "Expand All"}
+                </button>
               </div>
-            </section>
 
-            <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs">
-              <button
-                type="button"
-                aria-expanded={openDetailSections.contact}
-                onClick={() =>
-                  setOpenDetailSections((prev) => ({
-                    ...prev,
-                    contact: !prev.contact,
-                  }))
-                }
-                className="flex w-full cursor-pointer items-center justify-between gap-2 bg-transparent px-4 py-3 text-left transition-colors hover:bg-slate-50/70"
-              >
-                <div className="flex items-center gap-2">
-                  <div className="flex h-6 w-6 items-center justify-center rounded-md bg-[#eff6ff] text-[#00458f]">
-                    <Mail className="h-3.5 w-3.5" />
+              <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs transition-shadow hover:shadow-sm">
+                <button
+                  type="button"
+                  aria-expanded={openDetailSections.contact}
+                  onClick={() =>
+                    setOpenDetailSections((prev) => ({
+                      ...prev,
+                      contact: !prev.contact,
+                    }))
+                  }
+                  className="flex w-full cursor-pointer items-center justify-between gap-3 bg-white px-4 py-3.5 text-left transition-colors hover:bg-slate-50/80"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#eff6ff] text-[#00458f] border border-[#bfdbfe]/60">
+                      <Mail className="h-3.5 w-3.5" />
+                    </div>
+                    <div>
+                      <h4 className="m-0 text-xs font-bold tracking-tight text-[#0a192e]">
+                        Contact Information
+                      </h4>
+                      <p className="m-0 text-[10.5px] text-slate-400">
+                        Email addresses &amp; phone numbers
+                      </p>
+                    </div>
                   </div>
-                  <h4 className="m-0 text-[11px] font-bold uppercase tracking-wider text-[#00458f]">
-                    Contact Information
-                  </h4>
-                </div>
-                <ChevronDown
-                  className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${
-                    openDetailSections.contact ? "rotate-180" : ""
-                  }`}
-                />
-              </button>
-              {openDetailSections.contact && (
-                <div className="border-t border-slate-100 p-4 pt-3">
-                  <dl className="m-0 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                    <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
-                      <dt className="text-[11px] font-medium text-slate-500">
-                        Official Email
-                      </dt>
-                      <dd className="m-0 mt-1 break-all font-semibold text-slate-800">
-                        {selectedStudent.official_email || "—"}
-                      </dd>
-                    </div>
-                    <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
-                      <dt className="text-[11px] font-medium text-slate-500">
-                        Personal Email
-                      </dt>
-                      <dd className="m-0 mt-1 break-all font-semibold text-slate-800">
-                        {selectedStudent.personal_email || "—"}
-                      </dd>
-                    </div>
-                    <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
-                      <dt className="flex items-center gap-1 text-[11px] font-medium text-slate-500">
-                        <Phone className="h-3 w-3 text-slate-400" />
-                        Mobile Number
-                      </dt>
-                      <dd className="m-0 mt-1 font-semibold text-slate-800 tabular-nums">
-                        {selectedStudent.mobile_number || "—"}
-                      </dd>
-                    </div>
-                    <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
-                      <dt className="flex items-center gap-1 text-[11px] font-medium text-slate-500">
-                        <Phone className="h-3 w-3 text-emerald-500" />
-                        WhatsApp Number
-                      </dt>
-                      <dd className="m-0 mt-1 font-semibold text-slate-800 tabular-nums">
-                        {selectedStudent.whatsapp_number || "—"}
-                      </dd>
-                    </div>
-                  </dl>
-                </div>
-              )}
-            </section>
-
-            <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs">
-              <button
-                type="button"
-                aria-expanded={openDetailSections.academic}
-                onClick={() =>
-                  setOpenDetailSections((prev) => ({
-                    ...prev,
-                    academic: !prev.academic,
-                  }))
-                }
-                className="flex w-full cursor-pointer items-center justify-between gap-2 bg-transparent px-4 py-3 text-left transition-colors hover:bg-slate-50/70"
-              >
-                <div className="flex items-center gap-2">
-                  <div className="flex h-6 w-6 items-center justify-center rounded-md bg-[#eff6ff] text-[#00458f]">
-                    <GraduationCap className="h-3.5 w-3.5" />
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-50 text-slate-500">
+                    <ChevronDown
+                      className={`h-4 w-4 transition-transform duration-200 ${
+                        openDetailSections.contact ? "rotate-180" : ""
+                      }`}
+                    />
                   </div>
-                  <h4 className="m-0 text-[11px] font-bold uppercase tracking-wider text-[#00458f]">
-                    Academic Details
-                  </h4>
-                </div>
-                <ChevronDown
-                  className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${
-                    openDetailSections.academic ? "rotate-180" : ""
-                  }`}
-                />
-              </button>
-              {openDetailSections.academic && (
-                <div className="border-t border-slate-100 p-4 pt-3">
-                  <dl className="m-0 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                    <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
-                      <dt className="text-[11px] font-medium text-slate-500">
-                        Degree
-                      </dt>
-                      <dd className="m-0 mt-1 font-semibold text-slate-900">
-                        {selectedStudent.degree || "—"}
-                      </dd>
-                    </div>
-                    <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
-                      <dt className="text-[11px] font-medium text-slate-500">
-                        Study Mode
-                      </dt>
-                      <dd className="m-0 mt-1 font-semibold text-slate-800">
-                        {selectedStudent.study_mode || "—"}
-                      </dd>
-                    </div>
-                    {selectedStudent.programme_name && (
-                      <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5 sm:col-span-2">
-                        <dt className="text-[11px] font-medium text-slate-500">
-                          Programme
+                </button>
+                {openDetailSections.contact && (
+                  <div className="border-t border-slate-100 bg-slate-50/40 p-4">
+                    <dl className="m-0 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      <div className="rounded-xl border border-slate-200/70 bg-white px-3.5 py-2.5 shadow-2xs">
+                        <dt className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">
+                          <Mail className="h-3 w-3 text-[#00458f]" />
+                          Official Email
                         </dt>
-                        <dd className="m-0 mt-1 font-semibold text-slate-800">
-                          {selectedStudent.programme_name}
+                        <dd className="m-0 mt-1 break-all text-xs font-semibold text-slate-800">
+                          {selectedStudent.official_email || "—"}
                         </dd>
                       </div>
-                    )}
-                  </dl>
-                </div>
-              )}
-            </section>
-
-            <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs">
-              <button
-                type="button"
-                aria-expanded={openDetailSections.status}
-                onClick={() =>
-                  setOpenDetailSections((prev) => ({
-                    ...prev,
-                    status: !prev.status,
-                  }))
-                }
-                className="flex w-full cursor-pointer items-center justify-between gap-2 bg-transparent px-4 py-3 text-left transition-colors hover:bg-slate-50/70"
-              >
-                <div className="flex items-center gap-2">
-                  <div className="flex h-6 w-6 items-center justify-center rounded-md bg-[#eff6ff] text-[#00458f]">
-                    <ShieldCheck className="h-3.5 w-3.5" />
+                      <div className="rounded-xl border border-slate-200/70 bg-white px-3.5 py-2.5 shadow-2xs">
+                        <dt className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">
+                          <Mail className="h-3 w-3 text-slate-400" />
+                          Personal Email
+                        </dt>
+                        <dd className="m-0 mt-1 break-all text-xs font-semibold text-slate-800">
+                          {selectedStudent.personal_email || "—"}
+                        </dd>
+                      </div>
+                      <div className="rounded-xl border border-slate-200/70 bg-white px-3.5 py-2.5 shadow-2xs">
+                        <dt className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">
+                          <Phone className="h-3 w-3 text-[#00458f]" />
+                          Mobile Number
+                        </dt>
+                        <dd className="m-0 mt-1 text-xs font-semibold text-slate-800 tabular-nums">
+                          {selectedStudent.mobile_number || "—"}
+                        </dd>
+                      </div>
+                      <div className="rounded-xl border border-slate-200/70 bg-white px-3.5 py-2.5 shadow-2xs">
+                        <dt className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">
+                          <MessageSquare className="h-3 w-3 text-emerald-600" />
+                          WhatsApp Number
+                        </dt>
+                        <dd className="m-0 mt-1 text-xs font-semibold text-slate-800 tabular-nums">
+                          {selectedStudent.whatsapp_number || "—"}
+                        </dd>
+                      </div>
+                    </dl>
                   </div>
-                  <h4 className="m-0 text-[11px] font-bold uppercase tracking-wider text-[#00458f]">
-                    Registration &amp; Verification Status
-                  </h4>
-                </div>
-                <ChevronDown
-                  className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${
-                    openDetailSections.status ? "rotate-180" : ""
-                  }`}
-                />
-              </button>
-              {openDetailSections.status && (
-                <div className="border-t border-slate-100 p-4 pt-3">
-                  <dl className="m-0 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                    <div className="flex flex-col justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
-                      <dt className="text-[11px] font-medium text-slate-500">
-                        Login Status
-                      </dt>
-                      <dd className="m-0">
-                        {renderStatusBadge(selectedStudent.login_status)}
-                      </dd>
+                )}
+              </section>
+
+              <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs transition-shadow hover:shadow-sm">
+                <button
+                  type="button"
+                  aria-expanded={openDetailSections.academic}
+                  onClick={() =>
+                    setOpenDetailSections((prev) => ({
+                      ...prev,
+                      academic: !prev.academic,
+                    }))
+                  }
+                  className="flex w-full cursor-pointer items-center justify-between gap-3 bg-white px-4 py-3.5 text-left transition-colors hover:bg-slate-50/80"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#eff6ff] text-[#00458f] border border-[#bfdbfe]/60">
+                      <GraduationCap className="h-3.5 w-3.5" />
                     </div>
-                    <div className="flex flex-col justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
-                      <dt className="text-[11px] font-medium text-slate-500">
-                        Photo Available
-                      </dt>
-                      <dd className="m-0">
-                        {renderStatusBadge(selectedStudent.photo_status)}
-                      </dd>
+                    <div>
+                      <h4 className="m-0 text-xs font-bold tracking-tight text-[#0a192e]">
+                        Academic Details
+                      </h4>
+                      <p className="m-0 text-[10.5px] text-slate-400">
+                        Degree, programme &amp; study mode
+                      </p>
                     </div>
-                    <div className="flex flex-col justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
-                      <dt className="text-[11px] font-medium text-slate-500">
-                        Face Verified
-                      </dt>
-                      <dd className="m-0">
-                        {renderStatusBadge(
-                          selectedStudent.photo_verification_status,
-                        )}
-                      </dd>
+                  </div>
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-50 text-slate-500">
+                    <ChevronDown
+                      className={`h-4 w-4 transition-transform duration-200 ${
+                        openDetailSections.academic ? "rotate-180" : ""
+                      }`}
+                    />
+                  </div>
+                </button>
+                {openDetailSections.academic && (
+                  <div className="border-t border-slate-100 bg-slate-50/40 p-4">
+                    <dl className="m-0 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      <div className="rounded-xl border border-slate-200/70 bg-white px-3.5 py-2.5 shadow-2xs">
+                        <dt className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">
+                          Degree
+                        </dt>
+                        <dd className="m-0 mt-1 text-xs font-bold text-slate-900">
+                          {selectedStudent.degree || "—"}
+                        </dd>
+                      </div>
+                      <div className="rounded-xl border border-slate-200/70 bg-white px-3.5 py-2.5 shadow-2xs">
+                        <dt className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">
+                          Study Mode
+                        </dt>
+                        <dd className="m-0 mt-1 text-xs font-semibold text-slate-800">
+                          {selectedStudent.study_mode || "—"}
+                        </dd>
+                      </div>
+                      {selectedStudent.programme_name && (
+                        <div className="rounded-xl border border-slate-200/70 bg-white px-3.5 py-2.5 shadow-2xs sm:col-span-2">
+                          <dt className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">
+                            Programme
+                          </dt>
+                          <dd className="m-0 mt-1 text-xs font-semibold text-slate-800">
+                            {selectedStudent.programme_name}
+                          </dd>
+                        </div>
+                      )}
+                    </dl>
+                  </div>
+                )}
+              </section>
+
+              <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs transition-shadow hover:shadow-sm">
+                <button
+                  type="button"
+                  aria-expanded={openDetailSections.status}
+                  onClick={() =>
+                    setOpenDetailSections((prev) => ({
+                      ...prev,
+                      status: !prev.status,
+                    }))
+                  }
+                  className="flex w-full cursor-pointer items-center justify-between gap-3 bg-white px-4 py-3.5 text-left transition-colors hover:bg-slate-50/80"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#eff6ff] text-[#00458f] border border-[#bfdbfe]/60">
+                      <ShieldCheck className="h-3.5 w-3.5" />
                     </div>
-                    <div className="flex flex-col justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
-                      <dt className="text-[11px] font-medium text-slate-500">
-                        Payment Status
-                      </dt>
-                      <dd className="m-0">
-                        {renderStatusBadge(selectedStudent.payment_status)}
-                      </dd>
+                    <div>
+                      <h4 className="m-0 text-xs font-bold tracking-tight text-[#0a192e]">
+                        Registration &amp; Verification Status
+                      </h4>
+                      <p className="m-0 text-[10.5px] text-slate-400">
+                        Verification, payment, guest &amp; support summary
+                      </p>
                     </div>
-                    <div className="flex flex-col justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
-                      <dt className="text-[11px] font-medium text-slate-500">
-                        Guest Status
-                      </dt>
-                      <dd className="m-0">
-                        {renderStatusBadge(selectedStudent.guest_status)}
-                      </dd>
-                    </div>
-                    <div className="flex flex-col justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
-                      <dt className="text-[11px] font-medium text-slate-500">
-                        Queries Raised
-                      </dt>
-                      <dd className="m-0">
-                        <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[#eff6ff] px-2 text-xs font-bold text-[#00458f] tabular-nums">
-                          {selectedStudent.queries_raised_count ?? 0}
-                        </span>
-                      </dd>
-                    </div>
-                  </dl>
-                </div>
-              )}
-            </section>
+                  </div>
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-50 text-slate-500">
+                    <ChevronDown
+                      className={`h-4 w-4 transition-transform duration-200 ${
+                        openDetailSections.status ? "rotate-180" : ""
+                      }`}
+                    />
+                  </div>
+                </button>
+                {openDetailSections.status && (
+                  <div className="border-t border-slate-100 bg-slate-50/40 p-4">
+                    <dl className="m-0 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                      <div className="flex flex-col justify-between gap-2 rounded-xl border border-slate-200/70 bg-white px-3.5 py-2.5 shadow-2xs">
+                        <dt className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">
+                          Login Status
+                        </dt>
+                        <dd className="m-0">
+                          {renderStatusBadge(selectedStudent.login_status)}
+                        </dd>
+                      </div>
+                      <div className="flex flex-col justify-between gap-2 rounded-xl border border-slate-200/70 bg-white px-3.5 py-2.5 shadow-2xs">
+                        <dt className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">
+                          Photo Available
+                        </dt>
+                        <dd className="m-0">
+                          {renderStatusBadge(selectedStudent.photo_status)}
+                        </dd>
+                      </div>
+                      <div className="flex flex-col justify-between gap-2 rounded-xl border border-slate-200/70 bg-white px-3.5 py-2.5 shadow-2xs">
+                        <dt className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">
+                          Face Verified
+                        </dt>
+                        <dd className="m-0">
+                          {renderStatusBadge(
+                            selectedStudent.photo_verification_status,
+                          )}
+                        </dd>
+                      </div>
+                      <div className="flex flex-col justify-between gap-2 rounded-xl border border-slate-200/70 bg-white px-3.5 py-2.5 shadow-2xs">
+                        <dt className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">
+                          Payment Status
+                        </dt>
+                        <dd className="m-0">
+                          {renderStatusBadge(selectedStudent.payment_status)}
+                        </dd>
+                      </div>
+                      <div className="flex flex-col justify-between gap-2 rounded-xl border border-slate-200/70 bg-white px-3.5 py-2.5 shadow-2xs">
+                        <dt className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">
+                          Guest Status
+                        </dt>
+                        <dd className="m-0">
+                          {renderStatusBadge(selectedStudent.guest_status)}
+                        </dd>
+                      </div>
+                      <div className="flex flex-col justify-between gap-2 rounded-xl border border-slate-200/70 bg-white px-3.5 py-2.5 shadow-2xs">
+                        <dt className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">
+                          Queries Raised
+                        </dt>
+                        <dd className="m-0">
+                          <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full border border-[#bfdbfe] bg-[#eff6ff] px-2.5 text-xs font-bold text-[#00458f] tabular-nums">
+                            {selectedStudent.queries_raised_count ?? 0}
+                          </span>
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+                )}
+              </section>
+            </div>
           </div>
         )}
       </CustomPanel>
