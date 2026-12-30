@@ -9,22 +9,30 @@ import {
 import { useSelector } from "react-redux";
 import { message } from "antd";
 import {
+  ChevronDown,
   // ClipboardCheck,
   CreditCard,
+  Download,
+  GraduationCap,
   Loader2,
   SquareChartGantt,
   LogIn,
+  Mail,
   Menu,
   // MoreVertical,
   // RefreshCw,
+  Phone,
   ScanFace,
+  ShieldCheck,
   TicketCheck,
+  User,
   UserPlus,
   Users,
 } from "lucide-react";
 import { createStyles } from "antd-style";
 import type { RootState } from "../../../redux/store";
 import {
+  fetchStudentBase64Photo,
   getConvocationAdminRegDashboard,
   getConvocationDegreeProgram,
 } from "../../../services/servicesApi";
@@ -509,6 +517,11 @@ export function RegistrationDashboardPage({
   );
   const [selectedStudent, setSelectedStudent] =
     useState<RegistrationStudentRow | null>(null);
+  const [openDetailSections, setOpenDetailSections] = useState({
+    contact: true,
+    academic: true,
+    status: true,
+  });
   const [degreeDropdownOptions, setDegreeDropdownOptions] = useState<
     Array<{ label: string; value: string }>
   >([]);
@@ -521,6 +534,15 @@ export function RegistrationDashboardPage({
   const [isExporting, setIsExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState("");
   const isExportingRef = useRef(false);
+  const [downloadingPhotoStudentId, setDownloadingPhotoStudentId] = useState<
+    string | null
+  >(null);
+  const downloadingPhotoIdRef = useRef<string | null>(null);
+  const [selectedPhotoUrl, setSelectedPhotoUrl] = useState<string | null>(null);
+  const [isLoadingPhoto, setIsLoadingPhoto] = useState(false);
+  const [photoLoadFailed, setPhotoLoadFailed] = useState(false);
+  const photoObjectUrlRef = useRef<string | null>(null);
+  const photoRequestIdRef = useRef(0);
   const dashboardRequestIdRef = useRef(0);
 
   useEffect(() => {
@@ -613,6 +635,68 @@ export function RegistrationDashboardPage({
       cancelled = true;
     };
   }, [propData, effectiveUserId, selectedDegId, token]);
+
+  useEffect(() => {
+    const revokeActivePhotoUrl = () => {
+      if (photoObjectUrlRef.current) {
+        URL.revokeObjectURL(photoObjectUrlRef.current);
+        photoObjectUrlRef.current = null;
+      }
+    };
+
+    const studentId = String(selectedStudent?.student_id ?? "").trim();
+    if (!studentId) {
+      revokeActivePhotoUrl();
+      setSelectedPhotoUrl(null);
+      setPhotoLoadFailed(false);
+      setIsLoadingPhoto(false);
+      return revokeActivePhotoUrl;
+    }
+
+    let cancelled = false;
+    const requestId = ++photoRequestIdRef.current;
+
+    revokeActivePhotoUrl();
+    setSelectedPhotoUrl(null);
+    setPhotoLoadFailed(false);
+    setIsLoadingPhoto(true);
+
+    const loadStudentPhoto = async () => {
+      try {
+        const { blob } = await fetchStudentBase64Photo(
+          studentId,
+          token || undefined,
+        );
+        if (cancelled || photoRequestIdRef.current !== requestId) return;
+
+        const nextObjectUrl = URL.createObjectURL(blob);
+        if (cancelled || photoRequestIdRef.current !== requestId) {
+          URL.revokeObjectURL(nextObjectUrl);
+          return;
+        }
+
+        revokeActivePhotoUrl();
+        photoObjectUrlRef.current = nextObjectUrl;
+        setSelectedPhotoUrl(nextObjectUrl);
+      } catch {
+        if (cancelled || photoRequestIdRef.current !== requestId) return;
+        revokeActivePhotoUrl();
+        setSelectedPhotoUrl(null);
+        setPhotoLoadFailed(true);
+      } finally {
+        if (!cancelled && photoRequestIdRef.current === requestId) {
+          setIsLoadingPhoto(false);
+        }
+      }
+    };
+
+    void loadStudentPhoto();
+
+    return () => {
+      cancelled = true;
+      revokeActivePhotoUrl();
+    };
+  }, [selectedStudent, token]);
 
   const handleFiltersChange = useCallback((filters: Record<string, string>) => {
     setAppliedFilters(filters);
@@ -724,6 +808,78 @@ export function RegistrationDashboardPage({
       return true;
     },
     [filterFields],
+  );
+
+  const handleDownloadStudentPhoto = useCallback(
+    async (student: RegistrationStudentRow) => {
+      const studentId = String(student.student_id ?? "").trim();
+      if (!studentId) {
+        message.error("Student ID is unavailable for photo download.");
+        return;
+      }
+
+      if (downloadingPhotoIdRef.current) {
+        message.info("A photo download is already in progress.");
+        return;
+      }
+
+      const photoMessageKey = `photo-download-${studentId}`;
+      downloadingPhotoIdRef.current = studentId;
+      setDownloadingPhotoStudentId(studentId);
+      message.loading({
+        content: "Downloading student photo...",
+        key: photoMessageKey,
+        duration: 0,
+      });
+
+      let objectUrl: string | null = null;
+      try {
+        const { blob, fileName } = await fetchStudentBase64Photo(
+          studentId,
+          token || undefined,
+        );
+        const extMatch = /(\.(?:jpe?g|png|webp))$/i.exec(fileName.trim());
+        const fileExtension = extMatch?.[1] || ".jpeg";
+        const rawRegNo = String(student.registration_no ?? "").trim();
+        const safeBaseName = (rawRegNo || studentId).replace(
+          /[\\/:*?"<>|]+/g,
+          "_",
+        );
+        const downloadFileName = `${safeBaseName}${fileExtension}`;
+
+        objectUrl = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = objectUrl;
+        anchor.download = downloadFileName;
+        anchor.style.display = "none";
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+
+        message.success({
+          content: `Downloaded ${downloadFileName}`,
+          key: photoMessageKey,
+          duration: 3,
+        });
+      } catch (err) {
+        message.error({
+          content:
+            err instanceof Error
+              ? err.message
+              : "Student photo is unavailable.",
+          key: photoMessageKey,
+          duration: 4,
+        });
+      } finally {
+        if (objectUrl) {
+          const urlToRevoke = objectUrl;
+          window.setTimeout(() => URL.revokeObjectURL(urlToRevoke), 10000);
+        }
+        downloadingPhotoIdRef.current = null;
+        setDownloadingPhotoStudentId(null);
+      }
+    },
+    [token],
   );
 
   const columns = useMemo<ColumnDef<RegistrationStudentRow>[]>(
@@ -847,14 +1003,37 @@ export function RegistrationDashboardPage({
               {
                 label: "View",
                 icon: <SquareChartGantt className="h-4 w-4 text-[#00458f]" />,
-                onClick: (item) => setSelectedStudent(item),
+                onClick: (item) => {
+                  setOpenDetailSections({
+                    contact: true,
+                    academic: true,
+                    status: true,
+                  });
+                  setSelectedStudent(item);
+                },
+              },
+              {
+                label:
+                  downloadingPhotoStudentId === row.student_id
+                    ? "Downloading..."
+                    : "Photo Download",
+                icon:
+                  downloadingPhotoStudentId === row.student_id ? (
+                    <Loader2 className="h-4 w-4 animate-spin text-[#00458f]" />
+                  ) : (
+                    <Download className="h-4 w-4 text-[#00458f]" />
+                  ),
+                disabled: downloadingPhotoStudentId !== null,
+                onClick: (item) => {
+                  void handleDownloadStudentPhoto(item);
+                },
               },
             ]}
           />
         ),
       },
     ],
-    [isDesktop],
+    [isDesktop, downloadingPhotoStudentId, handleDownloadStudentPhoto],
   );
 
   const handleExportExcel = useCallback(async () => {
@@ -1082,119 +1261,324 @@ export function RegistrationDashboardPage({
             ? `${selectedStudent.student_name || "Student"} (${selectedStudent.student_id})`
             : "Student Details"
         }
-        width={560}
+        headerTitle={
+          selectedStudent ? (
+            <div className="min-w-0">
+              <p className="m-0 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#00458f]">
+                Student Registration Profile
+              </p>
+              <h3 className="m-0 mt-0.5 truncate text-base font-bold text-[#0a192e]">
+                {selectedStudent.student_name || "Student Details"}
+              </h3>
+            </div>
+          ) : undefined
+        }
+        footerExtra={
+          selectedStudent ? (
+            <button
+              type="button"
+              disabled={downloadingPhotoStudentId !== null}
+              onClick={() => void handleDownloadStudentPhoto(selectedStudent)}
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[#bfdbfe] bg-[#eff6ff] px-3 text-xs font-semibold text-[#00458f] transition hover:bg-[#dbeafe] disabled:cursor-not-allowed disabled:opacity-55"
+            >
+              {downloadingPhotoStudentId === selectedStudent.student_id ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Download className="h-3.5 w-3.5" />
+              )}
+              <span>
+                {downloadingPhotoStudentId === selectedStudent.student_id
+                  ? "Downloading..."
+                  : "Download Photo"}
+              </span>
+            </button>
+          ) : undefined
+        }
+        width={600}
         cancelLabel="Close"
       >
         {selectedStudent && (
-          <div className="space-y-5 text-xs">
-            <section className="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
-              <h4 className="m-0 mb-3 text-[11px] font-bold uppercase tracking-wider text-[#00458f]">
-                Personal &amp; Contact Information
-              </h4>
-              <dl className="m-0 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <dt className="text-[11px] text-slate-500">Student ID</dt>
-                  <dd className="m-0 mt-0.5 font-semibold text-slate-900">
-                    {selectedStudent.student_id || "—"}
-                  </dd>
+          <div className="space-y-4 text-xs">
+            <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs">
+              <div className="h-14 bg-gradient-to-r from-[#00458f] via-[#0b5ab0] to-[#1769e8]" />
+              <div className="px-5 pb-5">
+                <div className="-mt-10 flex flex-col gap-4 sm:flex-row sm:items-end">
+                  <div className="flex h-28 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-white bg-slate-50 shadow-md ring-1 ring-slate-200">
+                    {isLoadingPhoto ? (
+                      <div
+                        role="status"
+                        aria-label="Loading student photo"
+                        className="flex flex-col items-center justify-center gap-1.5 text-slate-500"
+                      >
+                        <Loader2 className="h-5 w-5 animate-spin text-[#00458f]" />
+                        <span className="text-[10px] font-medium">
+                          Loading...
+                        </span>
+                      </div>
+                    ) : selectedPhotoUrl && !photoLoadFailed ? (
+                      <img
+                        src={selectedPhotoUrl}
+                        alt={
+                          selectedStudent.student_name ||
+                          selectedStudent.student_id ||
+                          "Student photo"
+                        }
+                        className="h-full w-full object-cover object-top"
+                        onError={() => {
+                          if (photoObjectUrlRef.current) {
+                            URL.revokeObjectURL(photoObjectUrlRef.current);
+                            photoObjectUrlRef.current = null;
+                          }
+                          setSelectedPhotoUrl(null);
+                          setPhotoLoadFailed(true);
+                        }}
+                      />
+                    ) : (
+                      <div className="flex flex-col items-center justify-center gap-1 px-2 text-center text-slate-400">
+                        <User className="h-7 w-7 text-slate-300" />
+                        <span className="text-[10px] font-medium leading-tight">
+                          Photo Not Available
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="min-w-0 flex-1 pt-1 sm:pt-0">
+                    <h4 className="m-0 truncate text-base font-bold text-[#0a192e]">
+                      {selectedStudent.student_name || "—"}
+                    </h4>
+                    <p className="m-0 mt-0.5 truncate text-xs font-medium text-slate-500">
+                      {[selectedStudent.degree, selectedStudent.study_mode]
+                        .filter(Boolean)
+                        .join(" · ") || "Academic details unavailable"}
+                    </p>
+                    <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1 rounded-md border border-[#bfdbfe] bg-[#eff6ff] px-2.5 py-0.5 text-[11px] font-semibold text-[#00458f] tabular-nums">
+                        <span className="text-[#3b82f6] font-medium">ID:</span>
+                        {selectedStudent.student_id || "—"}
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 tabular-nums">
+                        <span className="text-slate-400 font-medium">Reg:</span>
+                        {selectedStudent.registration_no || "—"}
+                      </span>
+                    </div>
+                  </div>
                 </div>
-                <div>
-                  <dt className="text-[11px] text-slate-500">Registration</dt>
-                  <dd className="m-0 mt-0.5 font-semibold text-slate-900">
-                    {selectedStudent.registration_no || "—"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[11px] text-slate-500">Student Name</dt>
-                  <dd className="m-0 mt-0.5 font-semibold text-slate-900">
-                    {selectedStudent.student_name || "—"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[11px] text-slate-500">Official Email</dt>
-                  <dd className="m-0 mt-0.5 break-all font-medium text-slate-800">
-                    {selectedStudent.official_email || "—"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[11px] text-slate-500">Personal Email</dt>
-                  <dd className="m-0 mt-0.5 break-all font-medium text-slate-800">
-                    {selectedStudent.personal_email || "—"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[11px] text-slate-500">Mobile Number</dt>
-                  <dd className="m-0 mt-0.5 font-medium text-slate-800">
-                    {selectedStudent.mobile_number || "—"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[11px] text-slate-500">WhatsApp Number</dt>
-                  <dd className="m-0 mt-0.5 font-medium text-slate-800">
-                    {selectedStudent.whatsapp_number || "—"}
-                  </dd>
-                </div>
-              </dl>
+              </div>
             </section>
 
-            <section className="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
-              <h4 className="m-0 mb-3 text-[11px] font-bold uppercase tracking-wider text-[#00458f]">
-                Academic Details
-              </h4>
-              <dl className="m-0 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <dt className="text-[11px] text-slate-500">Degree</dt>
-                  <dd className="m-0 mt-0.5 font-semibold text-slate-900">
-                    {selectedStudent.degree || "—"}
-                  </dd>
+            <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs">
+              <button
+                type="button"
+                aria-expanded={openDetailSections.contact}
+                onClick={() =>
+                  setOpenDetailSections((prev) => ({
+                    ...prev,
+                    contact: !prev.contact,
+                  }))
+                }
+                className="flex w-full cursor-pointer items-center justify-between gap-2 bg-transparent px-4 py-3 text-left transition-colors hover:bg-slate-50/70"
+              >
+                <div className="flex items-center gap-2">
+                  <div className="flex h-6 w-6 items-center justify-center rounded-md bg-[#eff6ff] text-[#00458f]">
+                    <Mail className="h-3.5 w-3.5" />
+                  </div>
+                  <h4 className="m-0 text-[11px] font-bold uppercase tracking-wider text-[#00458f]">
+                    Contact Information
+                  </h4>
                 </div>
-                <div>
-                  <dt className="text-[11px] text-slate-500">Study Mode</dt>
-                  <dd className="m-0 mt-0.5 font-medium text-slate-800">
-                    {selectedStudent.study_mode || "—"}
-                  </dd>
+                <ChevronDown
+                  className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${
+                    openDetailSections.contact ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+              {openDetailSections.contact && (
+                <div className="border-t border-slate-100 p-4 pt-3">
+                  <dl className="m-0 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
+                      <dt className="text-[11px] font-medium text-slate-500">
+                        Official Email
+                      </dt>
+                      <dd className="m-0 mt-1 break-all font-semibold text-slate-800">
+                        {selectedStudent.official_email || "—"}
+                      </dd>
+                    </div>
+                    <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
+                      <dt className="text-[11px] font-medium text-slate-500">
+                        Personal Email
+                      </dt>
+                      <dd className="m-0 mt-1 break-all font-semibold text-slate-800">
+                        {selectedStudent.personal_email || "—"}
+                      </dd>
+                    </div>
+                    <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
+                      <dt className="flex items-center gap-1 text-[11px] font-medium text-slate-500">
+                        <Phone className="h-3 w-3 text-slate-400" />
+                        Mobile Number
+                      </dt>
+                      <dd className="m-0 mt-1 font-semibold text-slate-800 tabular-nums">
+                        {selectedStudent.mobile_number || "—"}
+                      </dd>
+                    </div>
+                    <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
+                      <dt className="flex items-center gap-1 text-[11px] font-medium text-slate-500">
+                        <Phone className="h-3 w-3 text-emerald-500" />
+                        WhatsApp Number
+                      </dt>
+                      <dd className="m-0 mt-1 font-semibold text-slate-800 tabular-nums">
+                        {selectedStudent.whatsapp_number || "—"}
+                      </dd>
+                    </div>
+                  </dl>
                 </div>
-              </dl>
+              )}
             </section>
 
-            <section className="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
-              <h4 className="m-0 mb-3 text-[11px] font-bold uppercase tracking-wider text-[#00458f]">
-                Registration &amp; Verification Status
-              </h4>
-              <dl className="m-0 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <dt className="mb-1 text-[11px] text-slate-500">Login Status</dt>
-                  <dd className="m-0">{renderStatusBadge(selectedStudent.login_status)}</dd>
+            <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs">
+              <button
+                type="button"
+                aria-expanded={openDetailSections.academic}
+                onClick={() =>
+                  setOpenDetailSections((prev) => ({
+                    ...prev,
+                    academic: !prev.academic,
+                  }))
+                }
+                className="flex w-full cursor-pointer items-center justify-between gap-2 bg-transparent px-4 py-3 text-left transition-colors hover:bg-slate-50/70"
+              >
+                <div className="flex items-center gap-2">
+                  <div className="flex h-6 w-6 items-center justify-center rounded-md bg-[#eff6ff] text-[#00458f]">
+                    <GraduationCap className="h-3.5 w-3.5" />
+                  </div>
+                  <h4 className="m-0 text-[11px] font-bold uppercase tracking-wider text-[#00458f]">
+                    Academic Details
+                  </h4>
                 </div>
-                <div>
-                  <dt className="mb-1 text-[11px] text-slate-500">Photo Available</dt>
-                  <dd className="m-0">{renderStatusBadge(selectedStudent.photo_status)}</dd>
+                <ChevronDown
+                  className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${
+                    openDetailSections.academic ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+              {openDetailSections.academic && (
+                <div className="border-t border-slate-100 p-4 pt-3">
+                  <dl className="m-0 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
+                      <dt className="text-[11px] font-medium text-slate-500">
+                        Degree
+                      </dt>
+                      <dd className="m-0 mt-1 font-semibold text-slate-900">
+                        {selectedStudent.degree || "—"}
+                      </dd>
+                    </div>
+                    <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
+                      <dt className="text-[11px] font-medium text-slate-500">
+                        Study Mode
+                      </dt>
+                      <dd className="m-0 mt-1 font-semibold text-slate-800">
+                        {selectedStudent.study_mode || "—"}
+                      </dd>
+                    </div>
+                    {selectedStudent.programme_name && (
+                      <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5 sm:col-span-2">
+                        <dt className="text-[11px] font-medium text-slate-500">
+                          Programme
+                        </dt>
+                        <dd className="m-0 mt-1 font-semibold text-slate-800">
+                          {selectedStudent.programme_name}
+                        </dd>
+                      </div>
+                    )}
+                  </dl>
                 </div>
-                <div>
-                  <dt className="mb-1 text-[11px] text-slate-500">
-                    Face Verified Status
-                  </dt>
-                  <dd className="m-0">
-                    {renderStatusBadge(selectedStudent.photo_verification_status)}
-                  </dd>
+              )}
+            </section>
+
+            <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs">
+              <button
+                type="button"
+                aria-expanded={openDetailSections.status}
+                onClick={() =>
+                  setOpenDetailSections((prev) => ({
+                    ...prev,
+                    status: !prev.status,
+                  }))
+                }
+                className="flex w-full cursor-pointer items-center justify-between gap-2 bg-transparent px-4 py-3 text-left transition-colors hover:bg-slate-50/70"
+              >
+                <div className="flex items-center gap-2">
+                  <div className="flex h-6 w-6 items-center justify-center rounded-md bg-[#eff6ff] text-[#00458f]">
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                  </div>
+                  <h4 className="m-0 text-[11px] font-bold uppercase tracking-wider text-[#00458f]">
+                    Registration &amp; Verification Status
+                  </h4>
                 </div>
-                <div>
-                  <dt className="mb-1 text-[11px] text-slate-500">Payment Status</dt>
-                  <dd className="m-0">{renderStatusBadge(selectedStudent.payment_status)}</dd>
+                <ChevronDown
+                  className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${
+                    openDetailSections.status ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+              {openDetailSections.status && (
+                <div className="border-t border-slate-100 p-4 pt-3">
+                  <dl className="m-0 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                    <div className="flex flex-col justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
+                      <dt className="text-[11px] font-medium text-slate-500">
+                        Login Status
+                      </dt>
+                      <dd className="m-0">
+                        {renderStatusBadge(selectedStudent.login_status)}
+                      </dd>
+                    </div>
+                    <div className="flex flex-col justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
+                      <dt className="text-[11px] font-medium text-slate-500">
+                        Photo Available
+                      </dt>
+                      <dd className="m-0">
+                        {renderStatusBadge(selectedStudent.photo_status)}
+                      </dd>
+                    </div>
+                    <div className="flex flex-col justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
+                      <dt className="text-[11px] font-medium text-slate-500">
+                        Face Verified
+                      </dt>
+                      <dd className="m-0">
+                        {renderStatusBadge(
+                          selectedStudent.photo_verification_status,
+                        )}
+                      </dd>
+                    </div>
+                    <div className="flex flex-col justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
+                      <dt className="text-[11px] font-medium text-slate-500">
+                        Payment Status
+                      </dt>
+                      <dd className="m-0">
+                        {renderStatusBadge(selectedStudent.payment_status)}
+                      </dd>
+                    </div>
+                    <div className="flex flex-col justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
+                      <dt className="text-[11px] font-medium text-slate-500">
+                        Guest Status
+                      </dt>
+                      <dd className="m-0">
+                        {renderStatusBadge(selectedStudent.guest_status)}
+                      </dd>
+                    </div>
+                    <div className="flex flex-col justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
+                      <dt className="text-[11px] font-medium text-slate-500">
+                        Queries Raised
+                      </dt>
+                      <dd className="m-0">
+                        <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[#eff6ff] px-2 text-xs font-bold text-[#00458f] tabular-nums">
+                          {selectedStudent.queries_raised_count ?? 0}
+                        </span>
+                      </dd>
+                    </div>
+                  </dl>
                 </div>
-                <div>
-                  <dt className="mb-1 text-[11px] text-slate-500">Guest Status</dt>
-                  <dd className="m-0">{renderStatusBadge(selectedStudent.guest_status)}</dd>
-                </div>
-                <div>
-                  <dt className="mb-1 text-[11px] text-slate-500">
-                    No. of Queries Raised
-                  </dt>
-                  <dd className="m-0 font-semibold text-[#00458f] tabular-nums">
-                    {selectedStudent.queries_raised_count ?? 0}
-                  </dd>
-                </div>
-              </dl>
+              )}
             </section>
           </div>
         )}

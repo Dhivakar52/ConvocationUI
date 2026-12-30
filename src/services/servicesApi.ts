@@ -854,6 +854,148 @@ export async function uploadConvocationFiles(
   return Array.isArray(response.data) ? response.data : [];
 }
 
+export interface StudentPhotoDownloadResult {
+  blob: Blob;
+  fileName: string;
+}
+
+const extractFilenameFromContentDisposition = (
+  headerValue?: string | null,
+): string | null => {
+  if (!headerValue) return null;
+
+  const utf8Match = /filename\*\s*=\s*UTF-8''([^;\r\n]+)/i.exec(headerValue);
+  if (utf8Match?.[1]) {
+    try {
+      const decoded = decodeURIComponent(
+        utf8Match[1].trim().replace(/^["']|["']$/g, ""),
+      );
+      const base = decoded.split(/[\\/]/).pop()?.trim();
+      if (base) return base;
+    } catch {
+      // Fallback to standard filename= parsing
+    }
+  }
+
+  const standardMatch = /filename\s*=\s*(?:"([^"]+)"|'([^']+)'|([^;\r\n]+))/i.exec(
+    headerValue,
+  );
+  const rawName = (
+    standardMatch?.[1] ||
+    standardMatch?.[2] ||
+    standardMatch?.[3] ||
+    ""
+  ).trim();
+  if (!rawName) return null;
+  const cleanName = rawName.split(/[\\/]/).pop()?.trim();
+  return cleanName || null;
+};
+
+const extractBlobErrorMessage = async (
+  blob: Blob,
+  fallbackMessage: string,
+): Promise<string> => {
+  try {
+    const text = (await blob.text()).trim();
+    if (!text) return fallbackMessage;
+    try {
+      const parsed = JSON.parse(text) as Record<string, unknown>;
+      const msg = parsed.message ?? parsed.error ?? parsed.title ?? parsed.detail;
+      if (typeof msg === "string" && msg.trim()) {
+        return msg.trim();
+      }
+    } catch {
+      if (!text.startsWith("<") && text.length <= 200) {
+        return text;
+      }
+    }
+  } catch {
+    // Ignore blob read error
+  }
+  return fallbackMessage;
+};
+
+export async function fetchStudentBase64Photo(
+  studentid: string | number,
+  token?: string,
+): Promise<StudentPhotoDownloadResult> {
+  const trimmedId = String(studentid ?? "").trim();
+  if (!trimmedId) {
+    throw new Error("Student ID is required to download photo.");
+  }
+
+  try {
+    const response = await axiosInstance.get<Blob>("fetchstudentbse64photo", {
+      params: { studentid: trimmedId },
+      responseType: "blob",
+      headers: {
+        Accept: "image/jpeg, image/*, application/octet-stream, */*",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+    });
+
+    const rawBlob = response.data;
+    if (!(rawBlob instanceof Blob) || rawBlob.size === 0) {
+      throw new Error("Student photo is unavailable.");
+    }
+
+    const mimeType = (rawBlob.type || "").toLowerCase();
+    if (
+      mimeType.includes("application/json") ||
+      mimeType.includes("text/plain") ||
+      mimeType.includes("text/html")
+    ) {
+      const errorMsg = await extractBlobErrorMessage(
+        rawBlob,
+        "Student photo is unavailable.",
+      );
+      throw new Error(errorMsg);
+    }
+
+    const rawHeaders = response.headers as
+      | (Record<string, unknown> & { get?: (name: string) => unknown })
+      | undefined;
+    const headerValue =
+      typeof rawHeaders?.get === "function"
+        ? rawHeaders.get("content-disposition")
+        : (rawHeaders?.["content-disposition"] ??
+          rawHeaders?.["Content-Disposition"]);
+    const contentDisposition =
+      typeof headerValue === "string" ? headerValue : undefined;
+
+    const extractedName =
+      extractFilenameFromContentDisposition(contentDisposition);
+    const fallbackName = `${trimmedId}.jpeg`;
+    let fileName = extractedName || fallbackName;
+    if (!/\.(jpe?g|png|webp)$/i.test(fileName)) {
+      fileName = `${fileName}.jpeg`;
+    }
+
+    const blob = rawBlob.type
+      ? rawBlob
+      : new Blob([rawBlob], { type: "image/jpeg" });
+
+    return { blob, fileName };
+  } catch (error: unknown) {
+    if (
+      error &&
+      typeof error === "object" &&
+      "response" in error &&
+      (error as { response?: { data?: unknown } }).response?.data instanceof Blob
+    ) {
+      const errBlob = (error as { response: { data: Blob } }).response.data;
+      const parsedMessage = await extractBlobErrorMessage(
+        errBlob,
+        "Failed to download student photo.",
+      );
+      throw new Error(parsedMessage);
+    }
+    throw error instanceof Error
+      ? error
+      : new Error("Failed to download student photo.");
+  }
+}
+
 export async function previewConvocationFile(
   fileName: string,
   token?: string,
@@ -1000,6 +1142,7 @@ const servicesApi = {
   updateConvocationQuery,
   getConvocationLookup,
   uploadConvocationFiles,
+  fetchStudentBase64Photo,
   previewConvocationFile,
   downloadConvocationFile,
   fetchConvocationAttachmentBlob,
