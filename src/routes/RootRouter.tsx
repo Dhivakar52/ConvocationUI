@@ -113,7 +113,7 @@ const IdvRedirect: React.FC<{ loginHint?: string }> = ({ loginHint }) => {
 
 const LoginRoute: React.FC<{
   token: string | undefined;
-  userType?: "admin" | "student" | "faculty" | "";
+  userType?: "admin" | "student" | "faculty" | "test_admin" | "";
   enrol_status_id?: number;
   student_id?: string;
   emp_id?: string;
@@ -150,7 +150,7 @@ const LoginRoute: React.FC<{
     }
   }
 
-  if (userType === "admin") {
+  if (userType === "admin" || userType === "test_admin") {
     return <Navigate to="/admin/dashboard" replace />;
   }
 

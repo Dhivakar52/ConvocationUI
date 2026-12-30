@@ -516,6 +516,7 @@ export function RegistrationDashboardPage({
   const loadedDegreesTokenRef = useRef<string | null>(null);
   const [searchText, setSearchText] = useState("");
   const [appliedFilters, setAppliedFilters] = useState<Record<string, string>>({});
+  const [selectedDegId, setSelectedDegId] = useState<number | undefined>(undefined);
   const [sortState, setSortState] = useState<TableSortState | null>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState("");
@@ -582,6 +583,7 @@ export function RegistrationDashboardPage({
             pageNo: 1,
             recordCount: 4000,
             userid: effectiveUserId,
+            ...(selectedDegId !== undefined ? { degid: selectedDegId } : {}),
           },
           token || undefined,
         );
@@ -610,10 +612,17 @@ export function RegistrationDashboardPage({
     return () => {
       cancelled = true;
     };
-  }, [propData, effectiveUserId, token]);
+  }, [propData, effectiveUserId, selectedDegId, token]);
 
   const handleFiltersChange = useCallback((filters: Record<string, string>) => {
     setAppliedFilters(filters);
+    const rawDegree = (filters.degree || "").trim();
+    const parsedDegId = Number(rawDegree);
+    const nextDegId =
+      rawDegree !== "" && Number.isInteger(parsedDegId) && parsedDegId > 0
+        ? parsedDegId
+        : undefined;
+    setSelectedDegId((prev) => (prev === nextDegId ? prev : nextDegId));
   }, []);
 
   const activeKpi = propData ? parseDashboardKpi(propData) : kpi;
@@ -644,6 +653,15 @@ export function RegistrationDashboardPage({
         loading: isLoadingDegrees,
         placeholder: isLoadingDegrees ? "Loading degrees..." : "Select Degree...",
         match: (value, filterValue) => {
+          const parsedFilterId = Number(filterValue);
+          if (
+            !propData &&
+            !USE_REGISTRATION_MOCK_DATA &&
+            Number.isInteger(parsedFilterId) &&
+            parsedFilterId > 0
+          ) {
+            return true;
+          }
           const targetDegree = (degreeNameById[filterValue] ?? filterValue)
             .trim()
             .toLowerCase();
@@ -675,7 +693,7 @@ export function RegistrationDashboardPage({
         },
       },
     ],
-    [activeStudents, degreeOptions, degreeNameById, isLoadingDegrees],
+    [propData, activeStudents, degreeOptions, degreeNameById, isLoadingDegrees],
   );
 
   const matchesSearchAndFilters = useCallback(

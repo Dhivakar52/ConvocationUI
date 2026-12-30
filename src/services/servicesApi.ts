@@ -140,6 +140,7 @@ export interface ConvocationQueryRecord {
   convocation_id: number | null;
   student_id: number | null;
   student_name: string | null;
+  registration_no?: string | null;
   category_id: number | null;
   query_category: string | null;
   subject: string | null;

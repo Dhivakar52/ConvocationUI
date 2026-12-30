@@ -1,25 +1,28 @@
 export const USER_ROLES = {
   STUDENT: 1,
   FACULTY: 2,
-  ADMIN: 9,
+  ADMIN: 3,
+  Test_ADMIN: 9,
 } as const;
 
 export const USER_TYPES = {
   STUDENT: 1,
   FACULTY: 2,
-  ADMIN: 9,
+  ADMIN: 3,
+  Test_ADMIN: 9,
 } as const;
 
 export const CONVOCATION_LOGIN_TYPE = 1 as const;
 
 export type UserRoleId = (typeof USER_ROLES)[keyof typeof USER_ROLES];
 export type UserTypeId = (typeof USER_TYPES)[keyof typeof USER_TYPES];
-export type LoginRoleKey = "student" | "faculty" | "admin";
+export type LoginRoleKey = "student" | "faculty" | "admin" | "test_admin";
 
 export const ROLE_KEY_BY_ID: Record<number, LoginRoleKey> = {
   [USER_ROLES.STUDENT]: "student",
   [USER_ROLES.FACULTY]: "faculty",
   [USER_ROLES.ADMIN]: "admin",
+  [USER_ROLES.Test_ADMIN]: "test_admin",
 };
 
 export const ADMIN_SCREEN_ROUTE_MAP: Record<string, string> = {

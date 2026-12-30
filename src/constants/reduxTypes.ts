@@ -46,7 +46,7 @@ type INITIAL_STATE = {
   role?: number;
   userid?: number;
   username?: string;
-  userType?: "admin" | "student" | "faculty" | "";
+  userType?: "admin" | "student" | "faculty" | "test_admin" | "";
   userDetail?: I_STUDENT | I_STUDENT[];
   enrol_status_id?: number;
   student_id?: string;

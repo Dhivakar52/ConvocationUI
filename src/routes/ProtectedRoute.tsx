@@ -10,7 +10,7 @@ import {
 
 interface ProtectedRouteProps {
   token: string | undefined;
-  userType?: "admin" | "student" | "faculty" | "";
+  userType?: "admin" | "student" | "faculty" | "test_admin" | "";
 }
 
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ token, userType }) => {
@@ -20,7 +20,10 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ token, userType }) => {
 
   if (
     !token ||
-    (userType !== "admin" && userType !== "student" && userType !== "faculty")
+    (userType !== "admin" &&
+      userType !== "test_admin" &&
+      userType !== "student" &&
+      userType !== "faculty")
   ) {
     return <Navigate to="/" replace />;
   }
