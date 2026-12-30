@@ -1,13 +1,13 @@
 export const USER_ROLES = {
   STUDENT: 1,
   FACULTY: 2,
-  ADMIN: 3,
+  ADMIN: 9,
 } as const;
 
 export const USER_TYPES = {
   STUDENT: 1,
   FACULTY: 2,
-  ADMIN: 3,
+  ADMIN: 9,
 } as const;
 
 export const CONVOCATION_LOGIN_TYPE = 1 as const;
