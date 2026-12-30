@@ -9,7 +9,6 @@ import {
 import { useSelector } from "react-redux";
 import { message } from "antd";
 import {
-  BookOpen,
   Check,
   ChevronDown,
   // ClipboardCheck,
@@ -554,7 +553,6 @@ export function RegistrationDashboardPage({
     useState<RegistrationStudentRow | null>(null);
   const [openDetailSections, setOpenDetailSections] = useState({
     contact: true,
-    academic: true,
     status: true,
   });
   const [degreeDropdownOptions, setDegreeDropdownOptions] = useState<
@@ -1041,7 +1039,6 @@ export function RegistrationDashboardPage({
                 onClick: (item) => {
                   setOpenDetailSections({
                     contact: true,
-                    academic: true,
                     status: true,
                   });
                   setSelectedStudent(item);
@@ -1385,12 +1382,22 @@ export function RegistrationDashboardPage({
                     <h4 className="m-0 truncate text-[17px] font-bold tracking-tight text-white">
                       {selectedStudent.student_name || "—"}
                     </h4>
-                    <p className="m-0 mt-1 truncate text-xs font-medium text-blue-100/90">
-                      {selectedStudent.programme_name ||
-                        selectedStudent.degree ||
+                    <p className="m-0 mt-1 line-clamp-2 text-xs font-medium text-blue-100/95">
+                      {selectedStudent.programme_name &&
+                        selectedStudent.programme_name !== selectedStudent.degree
+                        ? [selectedStudent.degree, selectedStudent.programme_name]
+                          .filter(Boolean)
+                          .join(" · ")
+                        : selectedStudent.degree ||
+                        selectedStudent.programme_name ||
                         "—"}
                     </p>
-                    <div className="mt-2.5">
+                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                      {selectedStudent.degree && (
+                        <span className="inline-flex items-center rounded-full border border-white/15 bg-white/15 px-3 py-0.5 text-[11px] font-semibold text-white">
+                          Degree: {selectedStudent.degree}
+                        </span>
+                      )}
                       <span className="inline-flex items-center rounded-full border border-white/15 bg-white/15 px-3 py-0.5 text-[11px] font-semibold text-white">
                         Study mode: {selectedStudent.study_mode || "—"}
                       </span>
@@ -1421,92 +1428,6 @@ export function RegistrationDashboardPage({
               <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xs">
                 <button
                   type="button"
-                  aria-expanded={openDetailSections.status}
-                  onClick={() =>
-                    setOpenDetailSections((prev) => ({
-                      ...prev,
-                      status: !prev.status,
-                    }))
-                  }
-                  className="flex w-full cursor-pointer items-center justify-between gap-3 bg-white px-4 py-3.5 text-left transition-colors hover:bg-slate-50/70"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#eff6ff] text-[#1d4ed8]">
-                      <ShieldCheck className="h-3.5 w-3.5" />
-                    </div>
-                    <h4 className="m-0 text-[11px] font-bold uppercase tracking-[0.06em] text-[#1e3a8a]">
-                      Registration &amp; Verification Status
-                    </h4>
-                  </div>
-                  <ChevronDown
-                    className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${
-                      openDetailSections.status ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
-                {openDetailSections.status && (
-                  <div className="border-t border-slate-100 p-4 pt-3.5">
-                    <dl className="m-0 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                      <div className="rounded-xl bg-[#f8fafc] px-3 py-2.5">
-                        <dt className="text-[11px] font-medium text-slate-500">
-                          Login
-                        </dt>
-                        <dd className="m-0 mt-1">
-                          {renderPanelStatusValue(selectedStudent.login_status)}
-                        </dd>
-                      </div>
-                      <div className="rounded-xl bg-[#f8fafc] px-3 py-2.5">
-                        <dt className="text-[11px] font-medium text-slate-500">
-                          Photo
-                        </dt>
-                        <dd className="m-0 mt-1">
-                          {renderPanelStatusValue(selectedStudent.photo_status)}
-                        </dd>
-                      </div>
-                      <div className="rounded-xl bg-[#f8fafc] px-3 py-2.5">
-                        <dt className="text-[11px] font-medium text-slate-500">
-                          Face verified
-                        </dt>
-                        <dd className="m-0 mt-1">
-                          {renderPanelStatusValue(
-                            selectedStudent.photo_verification_status,
-                          )}
-                        </dd>
-                      </div>
-                      <div className="rounded-xl bg-[#f8fafc] px-3 py-2.5">
-                        <dt className="text-[11px] font-medium text-slate-500">
-                          Payment
-                        </dt>
-                        <dd className="m-0 mt-1">
-                          {renderPanelStatusValue(
-                            selectedStudent.payment_status,
-                          )}
-                        </dd>
-                      </div>
-                      <div className="rounded-xl bg-[#f8fafc] px-3 py-2.5">
-                        <dt className="text-[11px] font-medium text-slate-500">
-                          Guest
-                        </dt>
-                        <dd className="m-0 mt-1">
-                          {renderPanelStatusValue(selectedStudent.guest_status)}
-                        </dd>
-                      </div>
-                      <div className="rounded-xl bg-[#f8fafc] px-3 py-2.5">
-                        <dt className="text-[11px] font-medium text-slate-500">
-                          Queries raised
-                        </dt>
-                        <dd className="m-0 mt-1 text-[13px] font-bold text-[#1e3a8a] tabular-nums">
-                          {selectedStudent.queries_raised_count ?? 0}
-                        </dd>
-                      </div>
-                    </dl>
-                  </div>
-                )}
-              </section>
-
-              <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xs">
-                <button
-                  type="button"
                   aria-expanded={openDetailSections.contact}
                   onClick={() =>
                     setOpenDetailSections((prev) => ({
@@ -1525,9 +1446,8 @@ export function RegistrationDashboardPage({
                     </h4>
                   </div>
                   <ChevronDown
-                    className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${
-                      openDetailSections.contact ? "rotate-180" : ""
-                    }`}
+                    className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${openDetailSections.contact ? "rotate-180" : ""
+                      }`}
                   />
                 </button>
                 {openDetailSections.contact && (
@@ -1591,75 +1511,89 @@ export function RegistrationDashboardPage({
               <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xs">
                 <button
                   type="button"
-                  aria-expanded={openDetailSections.academic}
+                  aria-expanded={openDetailSections.status}
                   onClick={() =>
                     setOpenDetailSections((prev) => ({
                       ...prev,
-                      academic: !prev.academic,
+                      status: !prev.status,
                     }))
                   }
                   className="flex w-full cursor-pointer items-center justify-between gap-3 bg-white px-4 py-3.5 text-left transition-colors hover:bg-slate-50/70"
                 >
                   <div className="flex items-center gap-2.5">
                     <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#eff6ff] text-[#1d4ed8]">
-                      <GraduationCap className="h-3.5 w-3.5" />
+                      <ShieldCheck className="h-3.5 w-3.5" />
                     </div>
                     <h4 className="m-0 text-[11px] font-bold uppercase tracking-[0.06em] text-[#1e3a8a]">
-                      Academic Details
+                      Registration &amp; Verification Status
                     </h4>
                   </div>
                   <ChevronDown
-                    className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${
-                      openDetailSections.academic ? "rotate-180" : ""
-                    }`}
+                    className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${openDetailSections.status ? "rotate-180" : ""
+                      }`}
                   />
                 </button>
-                {openDetailSections.academic && (
-                  <dl className="m-0 divide-y divide-slate-100 border-t border-slate-100 px-4">
-                    <div className="flex items-center justify-between gap-3 py-3">
-                      <div className="min-w-0">
+                {openDetailSections.status && (
+                  <div className="border-t border-slate-100 p-4 pt-3.5">
+                    <dl className="m-0 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                      <div className="rounded-xl bg-[#f8fafc] px-3 py-2.5">
                         <dt className="text-[11px] font-medium text-slate-500">
-                          Degree
+                          Login
                         </dt>
-                        <dd className="m-0 mt-0.5 text-[13px] font-bold text-[#0f172a]">
-                          {selectedStudent.degree || "—"}
+                        <dd className="m-0 mt-1">
+                          {renderPanelStatusValue(selectedStudent.login_status)}
                         </dd>
                       </div>
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-blue-100 bg-[#eff6ff]/70 text-[#2563eb]">
-                        <GraduationCap className="h-4 w-4" />
-                      </span>
-                    </div>
-                    {selectedStudent.programme_name && (
-                      <div className="flex items-center justify-between gap-3 py-3">
-                        <div className="min-w-0">
-                          <dt className="text-[11px] font-medium text-slate-500">
-                            Programme
-                          </dt>
-                          <dd className="m-0 mt-0.5 text-[13px] font-bold text-[#0f172a]">
-                            {selectedStudent.programme_name}
-                          </dd>
-                        </div>
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-blue-100 bg-[#eff6ff]/70 text-[#2563eb]">
-                          <BookOpen className="h-4 w-4" />
-                        </span>
-                      </div>
-                    )}
-                    <div className="flex items-center justify-between gap-3 py-3">
-                      <div className="min-w-0">
+                      <div className="rounded-xl bg-[#f8fafc] px-3 py-2.5">
                         <dt className="text-[11px] font-medium text-slate-500">
-                          Study mode
+                          Photo
                         </dt>
-                        <dd className="m-0 mt-0.5 text-[13px] font-bold text-[#0f172a]">
-                          {selectedStudent.study_mode || "—"}
+                        <dd className="m-0 mt-1">
+                          {renderPanelStatusValue(selectedStudent.photo_status)}
                         </dd>
                       </div>
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-blue-100 bg-[#eff6ff]/70 text-[#2563eb]">
-                        <BookOpen className="h-4 w-4" />
-                      </span>
-                    </div>
-                  </dl>
+                      <div className="rounded-xl bg-[#f8fafc] px-3 py-2.5">
+                        <dt className="text-[11px] font-medium text-slate-500">
+                          Face verified
+                        </dt>
+                        <dd className="m-0 mt-1">
+                          {renderPanelStatusValue(
+                            selectedStudent.photo_verification_status,
+                          )}
+                        </dd>
+                      </div>
+                      <div className="rounded-xl bg-[#f8fafc] px-3 py-2.5">
+                        <dt className="text-[11px] font-medium text-slate-500">
+                          Payment
+                        </dt>
+                        <dd className="m-0 mt-1">
+                          {renderPanelStatusValue(
+                            selectedStudent.payment_status,
+                          )}
+                        </dd>
+                      </div>
+                      <div className="rounded-xl bg-[#f8fafc] px-3 py-2.5">
+                        <dt className="text-[11px] font-medium text-slate-500">
+                          Guest
+                        </dt>
+                        <dd className="m-0 mt-1">
+                          {renderPanelStatusValue(selectedStudent.guest_status)}
+                        </dd>
+                      </div>
+                      <div className="rounded-xl bg-[#f8fafc] px-3 py-2.5">
+                        <dt className="text-[11px] font-medium text-slate-500">
+                          Queries raised
+                        </dt>
+                        <dd className="m-0 mt-1 text-[13px] font-bold text-[#1e3a8a] tabular-nums">
+                          {selectedStudent.queries_raised_count ?? 0}
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
                 )}
               </section>
+
+
             </div>
           </div>
         )}
