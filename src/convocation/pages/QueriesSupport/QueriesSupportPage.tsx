@@ -1136,6 +1136,7 @@ export function QueriesSupportPage() {
           </span>
         )
       case 'pending':
+      case 'reopened':
         return (
           <span className="inline-flex items-center px-3 py-0.5 rounded-[4px] text-[11px] font-semibold bg-[#FEF3C7] text-[#D97706]">
             {value}
@@ -1454,39 +1455,56 @@ export function QueriesSupportPage() {
     [statusOptions],
   )
 
-  const pendingStatusOption = useMemo(
+  const reopenStatusOption = useMemo(
     () =>
       statusOptions.find((opt) => {
         const label = opt.label.trim().toLowerCase()
+        return label === 'reopen' || label === 'reopen' || label.includes('reopen')
+      }) ??
+      statusOptions.find((opt) => {
+        const label = opt.label.trim().toLowerCase()
         return label === 'pending' || label.includes('pending') || label === 'open'
-      }) ?? null,
+      }) ??
+      null,
     [statusOptions],
   )
 
-  const isCurrentQueryResolved = useMemo(() => {
-    if (!currentDetail) return false
+  const statusActionType = useMemo<'resolve' | 'reopen' | null>(() => {
+    if (!currentDetail) return null
     const label = (currentDetail.query_status || '').trim().toLowerCase()
-    if (label.includes('resolv')) return true
     if (
-      resolvedStatusOption &&
-      currentDetail.status_id != null &&
-      String(currentDetail.status_id) === resolvedStatusOption.id
+      label === 'pending' ||
+      label.includes('pending') ||
+      label === 'reopened' ||
+      label === 'reopen' ||
+      label.includes('reopen') ||
+      label === 'open' ||
+      label === 'responded'
     ) {
-      return true
+      return 'resolve'
     }
-    return false
+    if (
+      label === 'resolved' ||
+      label.includes('resolv') ||
+      (resolvedStatusOption &&
+        currentDetail.status_id != null &&
+        String(currentDetail.status_id) === resolvedStatusOption.id)
+    ) {
+      return 'reopen'
+    }
+    return 'resolve'
   }, [currentDetail, resolvedStatusOption])
 
   const handleOpenStatusConfirm = (action: 'resolve' | 'reopen') => {
     if (isSavingStatus || statusSubmitLockRef.current || !currentDetail) return
     const targetOption =
-      action === 'reopen' ? pendingStatusOption : resolvedStatusOption
+      action === 'reopen' ? reopenStatusOption : resolvedStatusOption
     if (!targetOption) {
       setNotification({
         type: 'error',
         message:
           action === 'reopen'
-            ? 'Pending status option is unavailable. Please retry loading statuses.'
+            ? 'Reopened status option is unavailable. Please retry loading statuses.'
             : 'Resolved status option is unavailable. Please retry loading statuses.',
       })
       setTimeout(() => setNotification(null), 4000)
@@ -1507,7 +1525,7 @@ export function QueriesSupportPage() {
 
     const targetOption =
       statusConfirmAction === 'reopen'
-        ? pendingStatusOption
+        ? reopenStatusOption
         : resolvedStatusOption
     const nextStatusId = Number(targetOption?.id)
     if (!Number.isInteger(nextStatusId) || nextStatusId <= 0) {
@@ -1832,7 +1850,7 @@ export function QueriesSupportPage() {
                             Status:
                           </span>
                           {renderStatusBadge(currentDetail.query_status)}
-                          {isCurrentQueryResolved ? (
+                          {statusActionType === 'reopen' ? (
                             <button
                               type="button"
                               onClick={() => handleOpenStatusConfirm('reopen')}
@@ -1840,13 +1858,13 @@ export function QueriesSupportPage() {
                                 isLoadingStatuses ||
                                 isRefreshingDetail ||
                                 isSavingStatus ||
-                                !pendingStatusOption
+                                !reopenStatusOption
                               }
                               className="inline-flex h-8 items-center justify-center rounded-lg border border-[#00458F] bg-white px-3.5 text-[12px] font-semibold text-[#00458F] transition hover:bg-[#EFF6FF] cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
                             >
                               Reopen
                             </button>
-                          ) : (
+                          ) : statusActionType === 'resolve' ? (
                             <button
                               type="button"
                               onClick={() => handleOpenStatusConfirm('resolve')}
@@ -1860,7 +1878,7 @@ export function QueriesSupportPage() {
                             >
                               Resolved
                             </button>
-                          )}
+                          ) : null}
                           {statusesError && (
                             <button
                               type="button"
