@@ -52,7 +52,14 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ token, userType }) => {
       );
     }
 
-    if (!isPathAuthorized(location.pathname, userAccess)) {
+    const isHardcodedAdminMenu =
+      (userType === "admin" || userType === "test_admin") &&
+      location.pathname.replace(/\/+$/, "") === "/admin/dashboard/user-list";
+
+    if (
+      !isHardcodedAdminMenu &&
+      !isPathAuthorized(location.pathname, userAccess)
+    ) {
       return <Navigate to={landingPath} replace />;
     }
   }

@@ -51,6 +51,7 @@ import {
 } from "../utils/dynamicMenu";
 import ScreenUnavailableView from "../components/view/ScreenUnavailableView";
 import RegistrationDashboardPage from "../convocation/pages/RegistrationDashboard/RegistrationDashboardPage";
+import UserListPage from "../convocation/pages/UserList/UserListPage";
 import type { ConvocationUserAccess } from "../services/servicesApi";
 import {
   Armchair,
@@ -61,6 +62,7 @@ import {
   CalendarCheck2,
   PackageCheck,
   Shirt,
+  UserCog,
   Users,
 } from "lucide-react";
 // Lazy load screens
@@ -446,7 +448,35 @@ const RootRouter: React.FC = () => {
       title: "Convocation Invite",
       path: "/admin/dashboard/convocation-invite",
     },
+    {
+      icon: (isActive) => (
+        <UserCog color={COLOR.white} opacity={isActive ? 1 : 0.45} size={18} />
+      ),
+      onClick: () => { },
+      title: "User List",
+      path: "/admin/dashboard/user-list",
+    },
   ];
+
+  const userListMenuItem: T_SIDENAV = {
+    icon: (isActive) => (
+      <UserCog color={COLOR.white} opacity={isActive ? 1 : 0.45} size={18} />
+    ),
+    onClick: () => { },
+    title: "User List",
+    path: "/admin/dashboard/user-list",
+  };
+
+  const adminSideNav: T_SIDENAV[] = hasDynamicNav
+    ? [
+        ...dynamicNav,
+        ...(dynamicNav.some(
+          (item) => item.path === "/admin/dashboard/user-list",
+        )
+          ? []
+          : [userListMenuItem]),
+      ]
+    : side_nav_data_for_admin;
 
   const side_nav_data_for_faculty: T_SIDENAV[] = [
     // {
@@ -572,13 +602,7 @@ const RootRouter: React.FC = () => {
             {/* Admin Dashboard */}
             <Route
               path="/admin/dashboard"
-              element={
-                <DashboardScreen
-                  side_nav_data={
-                    hasDynamicNav ? dynamicNav : side_nav_data_for_admin
-                  }
-                />
-              }
+              element={<DashboardScreen side_nav_data={adminSideNav} />}
             >
               <Route index element={<AdminDashboard />} />
               <Route path="studentInfo" element={<AdminStudentInfo />} />
@@ -618,6 +642,7 @@ const RootRouter: React.FC = () => {
                 path="registration-dashboard"
                 element={<RegistrationDashboardPage />}
               />
+              <Route path="user-list" element={<UserListPage />} />
               <Route
                 path="convocation-invite"
                 element={<ConvocationInviteScreen />}

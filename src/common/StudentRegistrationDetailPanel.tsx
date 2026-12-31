@@ -1,4 +1,10 @@
-import { useState, type ComponentType, type ReactNode } from "react";
+import {
+  useCallback,
+  useMemo,
+  useState,
+  type ComponentType,
+  type ReactNode,
+} from "react";
 import { message } from "antd";
 import {
   Armchair,
@@ -12,6 +18,7 @@ import {
   DoorOpen,
   Download,
   GraduationCap,
+  History,
   Loader2,
   Mail,
   MessageSquare,
@@ -30,6 +37,12 @@ import {
   downloadMockGuestPass,
   downloadMockSelfPass,
 } from "./mockPassDownload";
+import VerificationPaymentHistoryPanel from "./VerificationPaymentHistoryPanel";
+import type { StudentHistoryKind } from "./studentHistoryUtils";
+import {
+  getStudentFaceVerificationHistory,
+  getStudentPaymentHistory,
+} from "../convocation/data/verificationPaymentHistoryMock";
 
 export interface StudentGuestRecord {
   id: string;
@@ -300,6 +313,55 @@ function StudentDetailContent({
     null,
   );
   const [isDownloadingSelfPass, setIsDownloadingSelfPass] = useState(false);
+
+  const [activeHistoryTab, setActiveHistoryTab] =
+    useState<StudentHistoryKind | null>(null);
+  const [renderedHistoryTab, setRenderedHistoryTab] =
+    useState<StudentHistoryKind | null>(null);
+
+  const faceAttempts = useMemo(
+    () =>
+      getStudentFaceVerificationHistory({
+        student_id: student.student_id,
+        registration_no: student.registration_no,
+        photo_verification_status: student.photo_verification_status,
+        payment_status: student.payment_status,
+      }),
+    [
+      student.student_id,
+      student.registration_no,
+      student.photo_verification_status,
+      student.payment_status,
+    ],
+  );
+
+  const paymentAttempts = useMemo(
+    () =>
+      getStudentPaymentHistory({
+        student_id: student.student_id,
+        registration_no: student.registration_no,
+        photo_verification_status: student.photo_verification_status,
+        payment_status: student.payment_status,
+      }),
+    [
+      student.student_id,
+      student.registration_no,
+      student.photo_verification_status,
+      student.payment_status,
+    ],
+  );
+
+  const handleToggleHistoryTab = useCallback(
+    (tab: StudentHistoryKind) => {
+      if (activeHistoryTab === tab) {
+        setActiveHistoryTab(null);
+        return;
+      }
+      setRenderedHistoryTab(tab);
+      setActiveHistoryTab(tab);
+    },
+    [activeHistoryTab],
+  );
 
   const handleGuestPassDownload = async (
     guest: StudentGuestRecord,
@@ -591,22 +653,54 @@ function StudentDetailContent({
                     {renderPanelStatusValue(student.login_status)}
                   </dd>
                 </div>
-                <div className="rounded-xl bg-[#f8fafc] px-3 py-2.5">
-                  <dt className="text-[12px] font-semibold text-slate-700">
-                    Face verified
+                <button
+                  type="button"
+                  aria-expanded={activeHistoryTab === "face"}
+                  onClick={() => handleToggleHistoryTab("face")}
+                  className={`cursor-pointer rounded-xl border px-3 py-2.5 text-left transition ${
+                    activeHistoryTab === "face"
+                      ? "border-[#2563eb] bg-[#eff6ff] ring-1 ring-[#2563eb]/20"
+                      : "border-transparent bg-[#f8fafc] hover:border-[#93c5fd] hover:bg-[#f0f7ff]"
+                  }`}
+                >
+                  <dt className="flex items-center justify-between gap-1 text-[12px] font-semibold text-slate-700">
+                    <span>Face verified</span>
+                    <History
+                      className={`h-3 w-3 shrink-0 ${
+                        activeHistoryTab === "face"
+                          ? "text-[#1d4ed8]"
+                          : "text-slate-400"
+                      }`}
+                    />
                   </dt>
                   <dd className="m-0 mt-1">
                     {renderPanelStatusValue(student.photo_verification_status)}
                   </dd>
-                </div>
-                <div className="rounded-xl bg-[#f8fafc] px-3 py-2.5">
-                  <dt className="text-[12px] font-semibold text-slate-700">
-                    Payment
+                </button>
+                <button
+                  type="button"
+                  aria-expanded={activeHistoryTab === "payment"}
+                  onClick={() => handleToggleHistoryTab("payment")}
+                  className={`cursor-pointer rounded-xl border px-3 py-2.5 text-left transition ${
+                    activeHistoryTab === "payment"
+                      ? "border-[#2563eb] bg-[#eff6ff] ring-1 ring-[#2563eb]/20"
+                      : "border-transparent bg-[#f8fafc] hover:border-[#93c5fd] hover:bg-[#f0f7ff]"
+                  }`}
+                >
+                  <dt className="flex items-center justify-between gap-1 text-[12px] font-semibold text-slate-700">
+                    <span>Payment</span>
+                    <History
+                      className={`h-3 w-3 shrink-0 ${
+                        activeHistoryTab === "payment"
+                          ? "text-[#1d4ed8]"
+                          : "text-slate-400"
+                      }`}
+                    />
                   </dt>
                   <dd className="m-0 mt-1">
                     {renderPanelStatusValue(student.payment_status)}
                   </dd>
-                </div>
+                </button>
                 <div className="rounded-xl bg-[#f8fafc] px-3 py-2.5">
                   <dt className="text-[12px] font-semibold text-slate-700">
                     Guest
@@ -624,6 +718,26 @@ function StudentDetailContent({
                   </dd>
                 </div>
               </dl>
+
+              <div
+                className={`grid transition-all duration-300 ease-in-out ${
+                  activeHistoryTab
+                    ? "mt-3 grid-rows-[1fr] opacity-100"
+                    : "mt-0 grid-rows-[0fr] opacity-0 pointer-events-none"
+                }`}
+              >
+                <div className="overflow-hidden">
+                  {renderedHistoryTab && (
+                    <VerificationPaymentHistoryPanel
+                      kind={renderedHistoryTab}
+                      studentId={student.student_id}
+                      registrationNo={student.registration_no}
+                      faceAttempts={faceAttempts}
+                      paymentAttempts={paymentAttempts}
+                    />
+                  )}
+                </div>
+              </div>
             </div>
           )}
         </section>
