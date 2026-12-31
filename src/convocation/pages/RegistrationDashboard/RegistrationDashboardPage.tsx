@@ -1538,20 +1538,21 @@ export function RegistrationDashboardPage({
                     <dl className="m-0 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                       <div className="rounded-xl bg-[#f8fafc] px-3 py-2.5">
                         <dt className="text-[11px] font-medium text-slate-500">
-                          Login
-                        </dt>
-                        <dd className="m-0 mt-1">
-                          {renderPanelStatusValue(selectedStudent.login_status)}
-                        </dd>
-                      </div>
-                      <div className="rounded-xl bg-[#f8fafc] px-3 py-2.5">
-                        <dt className="text-[11px] font-medium text-slate-500">
                           Photo
                         </dt>
                         <dd className="m-0 mt-1">
                           {renderPanelStatusValue(selectedStudent.photo_status)}
                         </dd>
                       </div>
+                      <div className="rounded-xl bg-[#f8fafc] px-3 py-2.5">
+                        <dt className="text-[11px] font-medium text-slate-500">
+                          Login
+                        </dt>
+                        <dd className="m-0 mt-1">
+                          {renderPanelStatusValue(selectedStudent.login_status)}
+                        </dd>
+                      </div>
+
                       <div className="rounded-xl bg-[#f8fafc] px-3 py-2.5">
                         <dt className="text-[11px] font-medium text-slate-500">
                           Face verified

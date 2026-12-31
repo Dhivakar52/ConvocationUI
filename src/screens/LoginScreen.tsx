@@ -302,15 +302,15 @@ const LoginScreen = () => {
             <div
               role="radiogroup"
               aria-label="Account type"
-              className="mt-6 grid grid-cols-1 gap-1 rounded-xl bg-slate-100 p-1"
+              className="mt-6 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1"
             >
               {(
                 [
                   // { key: "student", label: "Student" },
-                  // { key: "faculty", label: "Faculty" },
+                  { key: "faculty", label: "Faculty" },
                   { key: "admin", label: "Admin" },
                 ] as const
-              ).filter(({ key }) => key === "admin")
+              )
                 .map(({ key, label }) => {
                   const active = logintype[key];
                   return (
