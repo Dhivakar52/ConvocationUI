@@ -42,13 +42,24 @@ interface CertificateBundlePageProps {
   onNavigateToVerification?: () => void
 }
 
-const certificateBundleStudents = createCertificateBundleRoster(initialStudents, 10)
+const certificateBundleStudents = createCertificateBundleRoster(initialStudents, 1)
 const certificateBundleGroups = buildCertificateBundleGroups(certificateBundleStudents)
 const bundleIdByStudentId = new Map(
   certificateBundleGroups.flatMap((bundle) =>
     bundle.students.map((student) => [student.id, bundle.id] as const),
   ),
 )
+
+const formatStudyModeCode = (value?: string): string => {
+  const normalized = (value || '').trim().toLowerCase()
+  if (normalized === 'online education' || normalized === 'online' || normalized === 'oe') {
+    return 'OE'
+  }
+  if (normalized === 'distance education' || normalized === 'distance' || normalized === 'de') {
+    return 'DE'
+  }
+  return value?.trim() || '—'
+}
 
 const certificateFallbackStudents: Student[] = certificateBundleStudents.map((student) => {
   return {
@@ -187,26 +198,30 @@ export function CertificateBundlePage({
     )
   }
 
-  // Export CSV matching user spreadsheet columns
+  // Export CSV matching table columns
   const handleExportCSV = useCallback(() => {
     const headers = [
-      'S.No.',
+      'S.No',
+      'Registration',
+      'Student Name',
+      'Official Email',
+      'Mobile Number',
       'Degree',
-      'Program',
-      'Registration Number',
-      'Name',
+      'Study Mode',
       'Bundle ID',
       'Faculty Assigned',
     ]
 
     const rows = filteredStudents.map((s, idx) => [
       idx + 1,
-      s.degree || s.level || '—',
-      s.program || s.department,
       s.registrationNumber || s.id,
       s.name,
-      s.bundleId || 'BND-001',
-      s.facultyAssigned || 'Dr. Faculty',
+      s.officialEmail || s.email || '—',
+      s.mobileNumber || '—',
+      s.degree || s.level || '—',
+      formatStudyModeCode(s.graduationType || s.degreeMode),
+      s.bundleId || 'BND-2026-001',
+      s.facultyAssigned || 'Not assigned',
     ])
 
     exportToCSV(`srm_certificate_bundles_${Date.now()}`, headers, rows)
@@ -230,21 +245,52 @@ export function CertificateBundlePage({
 
   const bundleFilterFields = useMemo<ModuleFilterField[]>(() => {
     const degrees = Array.from(new Set(students.map((s) => s.degree || s.level).filter(Boolean) as string[]))
-    const programs = Array.from(new Set(students.map((s) => s.program || s.department).filter(Boolean) as string[]))
     return [
       { label: 'Degree', key: 'degree', type: 'select', options: degrees },
-      { label: 'Program', key: 'program', type: 'select', options: programs },
+      {
+        label: 'Study Mode',
+        key: 'graduationType',
+        type: 'select',
+        options: [
+          { label: 'OE', value: 'OE' },
+          { label: 'DE', value: 'DE' },
+        ],
+        match: (val, filterVal) =>
+          formatStudyModeCode(String(val ?? '')) === filterVal,
+      },
     ]
   }, [students])
 
   const bundleColumns = useMemo<ColumnDef<Student>[]>(() => [
-    { id: 'sno', header: 'S.No.', enableSorting: false, enableHiding: false, width: 68, render: (_val, _s, index) => <span className="table-sno">{index + 1}</span> },
+    { id: 'sno', header: 'S.No', enableSorting: false, enableHiding: false, width: 68, render: (_val, _s, index) => <span className="table-sno">{index + 1}</span> },
+    { id: 'registrationNumber', accessorKey: 'registrationNumber', header: 'Registration', render: (_val, s) => <RegistrationNumberButton value={s.registrationNumber || s.id} onClick={() => setSelectedStudent(s)} /> },
+    { id: 'name', accessorKey: 'name', header: 'Student Name', enableHiding: false, render: (_val, s) => <strong className="table-student-name">{s.name}</strong> },
+    { id: 'officialEmail', accessorKey: 'officialEmail', header: 'Official Email', render: (_val, s) => s.officialEmail || s.email || '—' },
+    { id: 'mobileNumber', accessorKey: 'mobileNumber', header: 'Mobile Number', render: (_val, s) => <span className="tabular-nums">{s.mobileNumber || '—'}</span> },
+    {
+      id: 'studyMode',
+      accessorKey: 'graduationType',
+      accessorFn: (s) => formatStudyModeCode(s.graduationType || s.degreeMode),
+      header: 'Study Mode',
+      align: 'center',
+      render: (_val, s) => {
+        const mode = formatStudyModeCode(s.graduationType || s.degreeMode)
+        return (
+          <span
+            className={`inline-flex items-center rounded-[4px] border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${mode === 'OE'
+                ? 'border-[#bfdbfe] bg-[#eff6ff] text-[#1d4ed8]'
+                : 'border-slate-200 bg-slate-50 text-slate-700'
+              }`}
+          >
+            {mode}
+          </span>
+        )
+      },
+    },
     { id: 'degree', accessorKey: 'degree', header: 'Degree', render: (_val, s) => <span className={s.level === 'PG' ? 'table-badge-pg' : 'table-badge-ug'}>{s.degree || s.level || '—'}</span> },
-    { id: 'program', accessorKey: 'program', header: 'Program', render: (_val, s) => <span className="table-course-badge">{s.program || s.department}</span> },
-    { id: 'registrationNumber', accessorKey: 'registrationNumber', header: 'Registration No.', render: (_val, s) => <RegistrationNumberButton value={s.registrationNumber || s.id} onClick={() => setSelectedStudent(s)} /> },
-    { id: 'name', accessorKey: 'name', header: 'Name', enableHiding: false, render: (_val, s) => <strong className="table-student-name">{s.name}</strong> },
+
     { id: 'bundleId', accessorKey: 'bundleId', header: 'Bundle ID', render: (_val, s) => s.bundleId ? <span className="table-bundle-pill"><Package size={12} /> {s.bundleId}</span> : <span className="muted">—</span> },
-    { id: 'facultyAssigned', accessorKey: 'facultyAssigned', header: 'Faculty Assigned', render: (_val, s) => <div className={`bundle-faculty-display ${s.facultyAssigned ? 'assigned' : 'unassigned'}`}><UserRoundCheck size={15} aria-hidden="true" /><span>{s.facultyAssigned || 'Not assigned'}</span></div> },
+    { id: 'facultyAssigned', accessorKey: 'facultyAssigned', header: 'Faculty Assigned', render: (_val, s) => <div className={`bundle-faculty-display !rounded-[4px] ${s.facultyAssigned ? 'assigned' : 'unassigned'}`}><UserRoundCheck size={15} aria-hidden="true" /><span>{s.facultyAssigned || 'Not assigned'}</span></div> },
     { id: 'action', header: 'Action', enableSorting: false, enableHiding: false, meta: { type: 'actions', sticky: 'right' }, width: 76, render: (_val, s) => <ActionMenu<Student> item={s} onView={(student) => setSelectedStudent(student)} /> },
   ], [])
 
@@ -353,9 +399,9 @@ export function CertificateBundlePage({
         data={filteredStudents}
         rowKey="id"
         isLoading={isLoadingStudents}
-        searchPlaceholder="Search name, reg no, bundle or faculty..."
+        searchPlaceholder="Search reg no, name, email, mobile, bundle..."
         searchField={(s) =>
-          `${s.name} ${s.registrationNumber || s.id} ${s.program || s.department} ${s.bundleId || ''} ${s.facultyAssigned || ''} ${s.seatNumber || s.seat}`
+          `${s.name} ${s.registrationNumber || s.id} ${s.officialEmail || s.email || ''} ${s.mobileNumber || ''} ${s.degree || s.level || ''} ${formatStudyModeCode(s.graduationType || s.degreeMode)} ${s.graduationType || ''} ${s.bundleId || ''} ${s.facultyAssigned || 'Not assigned'}`
         }
         filterFields={bundleFilterFields}
         itemLabel="students"

@@ -22,6 +22,7 @@ export interface SeatAllocation {
   type?: 'student' | 'faculty' | 'staff'
   role?: string
   department?: string
+  facultyName?: string
   email?: string
   assignedStudentCount?: number
   studentCapacity?: number
@@ -1163,6 +1164,12 @@ export function SeatingLayout({
                 <dt>Department</dt>
                 <dd>{selected.department || 'Student'}</dd>
               </div>
+              {selected.facultyName && (
+                <div>
+                  <dt>Faculty Assigned</dt>
+                  <dd>{selected.facultyName}</dd>
+                </div>
+              )}
               <div>
                 <dt>Tier</dt>
                 <dd>{selectedRowConfig?.tier === 'balcony' ? 'Balcony Level (Upper Tier)' : 'Ground Floor (Lower Tier)'}</dd>

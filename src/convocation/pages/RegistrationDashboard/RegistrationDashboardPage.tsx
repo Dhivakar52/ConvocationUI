@@ -9,28 +9,16 @@ import {
 import { useSelector } from "react-redux";
 import { message } from "antd";
 import {
-  Check,
-  ChevronDown,
-  // ClipboardCheck,
   CreditCard,
   Download,
-  GraduationCap,
   Loader2,
   SquareChartGantt,
   LogIn,
-  Mail,
   Menu,
-  MessageSquare,
-  // MoreVertical,
-  // RefreshCw,
-  Phone,
   ScanFace,
-  ShieldCheck,
   TicketCheck,
-  User,
   UserPlus,
   Users,
-  X,
 } from "lucide-react";
 import { createStyles } from "antd-style";
 import type { RootState } from "../../../redux/store";
@@ -50,7 +38,7 @@ import {
   resolveColumnId,
 } from "../../../common/tableSortUtils";
 import { ActionMenu } from "../../../common/ActionMenu";
-import CustomPanel from "../../../common/CustomPanel";
+import { StudentRegistrationDetailPanel } from "../../../common/StudentRegistrationDetailPanel";
 import { COLOR } from "../../../utils/colors";
 import { exportLargeToXlsx } from "../../utils/excel";
 
@@ -483,37 +471,6 @@ const renderStatusBadge = (status: string) => {
   );
 };
 
-const renderPanelStatusValue = (status: string) => {
-  const value = status.trim();
-  if (!value) {
-    return <span className="text-[13px] font-semibold text-slate-400">—</span>;
-  }
-
-  const mapped = STATUS_YES_NO_MAP[value.toLowerCase()];
-
-  if (mapped === "Yes") {
-    return (
-      <span className="inline-flex items-center gap-1 text-[13px] font-bold text-[#15803d]">
-        <Check className="h-3.5 w-3.5 stroke-[2.6]" />
-        <span>Yes</span>
-      </span>
-    );
-  }
-
-  if (mapped === "No") {
-    return (
-      <span className="inline-flex items-center gap-1 text-[13px] font-bold text-[#dc2626]">
-        <X className="h-3.5 w-3.5 stroke-[2.4]" />
-        <span>No</span>
-      </span>
-    );
-  }
-
-  return (
-    <span className="text-[13px] font-bold text-slate-700">{value}</span>
-  );
-};
-
 export function RegistrationDashboardPage({
   data: propData,
 }: RegistrationDashboardPageProps = {}) {
@@ -551,10 +508,6 @@ export function RegistrationDashboardPage({
   );
   const [selectedStudent, setSelectedStudent] =
     useState<RegistrationStudentRow | null>(null);
-  const [openDetailSections, setOpenDetailSections] = useState({
-    contact: true,
-    status: true,
-  });
   const [degreeDropdownOptions, setDegreeDropdownOptions] = useState<
     Array<{ label: string; value: string }>
   >([]);
@@ -968,8 +921,9 @@ export function RegistrationDashboardPage({
         fixed: isDesktop ? "left" : undefined,
       },
       { id: "mobile_number", accessorKey: "mobile_number", header: "Mobile Number" },
-      { id: "degree", accessorKey: "degree", header: "Degree" },
       { id: "study_mode", accessorKey: "study_mode", header: "Study Mode" },
+      { id: "degree", accessorKey: "degree", header: "Degree" },
+
       {
         id: "photo_status",
         accessorKey: "photo_status",
@@ -1037,10 +991,6 @@ export function RegistrationDashboardPage({
                 label: "View",
                 icon: <SquareChartGantt className="h-4 w-4 text-[#00458f]" />,
                 onClick: (item) => {
-                  setOpenDetailSections({
-                    contact: true,
-                    status: true,
-                  });
                   setSelectedStudent(item);
                 },
               },
@@ -1285,26 +1235,20 @@ export function RegistrationDashboardPage({
         }
       />
 
-      <CustomPanel
-        isOpen={Boolean(selectedStudent)}
+      <StudentRegistrationDetailPanel
+        student={selectedStudent}
         onClose={() => setSelectedStudent(null)}
-        title={
-          selectedStudent
-            ? `${selectedStudent.student_name || "Student"} (${selectedStudent.student_id})`
-            : "Student Details"
-        }
-        headerTitle={
-          selectedStudent ? (
-            <div className="min-w-0">
-              <p className="m-0 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#1d4ed8]">
-                Student Registration Profile
-              </p>
-              <h3 className="m-0 mt-0.5 truncate text-base font-bold text-[#0f172a]">
-                {selectedStudent.student_name || "Student Details"}
-              </h3>
-            </div>
-          ) : undefined
-        }
+        photoUrl={selectedPhotoUrl}
+        isLoadingPhoto={isLoadingPhoto}
+        photoLoadFailed={photoLoadFailed}
+        onPhotoError={() => {
+          if (photoObjectUrlRef.current) {
+            URL.revokeObjectURL(photoObjectUrlRef.current);
+            photoObjectUrlRef.current = null;
+          }
+          setSelectedPhotoUrl(null);
+          setPhotoLoadFailed(true);
+        }}
         footerExtra={
           selectedStudent ? (
             <button
@@ -1326,279 +1270,7 @@ export function RegistrationDashboardPage({
             </button>
           ) : undefined
         }
-        width={520}
-        cancelLabel="Close"
-      >
-        {selectedStudent && (
-          <div className="-m-5 min-h-full bg-[#f8fafc] p-5 text-xs">
-            <div className="space-y-4">
-              <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0c275a] via-[#123986] to-[#1a4dc7] text-white shadow-md">
-                <GraduationCap
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -top-2 right-4 h-28 w-28 text-white/[0.08]"
-                />
-                <div className="relative flex items-center gap-4 p-5">
-                  <div className="flex h-28 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-white/85 bg-[#dbeafe] shadow-md">
-                    {isLoadingPhoto ? (
-                      <div
-                        role="status"
-                        aria-label="Loading student photo"
-                        className="flex flex-col items-center justify-center gap-1.5 text-[#00458f]"
-                      >
-                        <Loader2 className="h-5 w-5 animate-spin" />
-                        <span className="text-[10px] font-semibold">
-                          Loading...
-                        </span>
-                      </div>
-                    ) : selectedPhotoUrl && !photoLoadFailed ? (
-                      <img
-                        src={selectedPhotoUrl}
-                        alt={
-                          selectedStudent.student_name ||
-                          selectedStudent.student_id ||
-                          "Student photo"
-                        }
-                        className="h-full w-full object-cover object-top"
-                        onError={() => {
-                          if (photoObjectUrlRef.current) {
-                            URL.revokeObjectURL(photoObjectUrlRef.current);
-                            photoObjectUrlRef.current = null;
-                          }
-                          setSelectedPhotoUrl(null);
-                          setPhotoLoadFailed(true);
-                        }}
-                      />
-                    ) : (
-                      <div className="flex flex-col items-center justify-center gap-1 px-2 text-center text-[#334155]">
-                        <User className="h-9 w-9 text-[#334155]/75" />
-                        <span className="text-[9.5px] font-semibold leading-tight text-[#334155]/85">
-                          Photo Not Available
-                        </span>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-                    <h4 className="m-0 truncate text-[17px] font-bold tracking-tight text-white">
-                      {selectedStudent.student_name || "—"}
-                    </h4>
-                    <p className="m-0 mt-1 line-clamp-2 text-xs font-medium text-blue-100/95">
-                      {selectedStudent.programme_name &&
-                        selectedStudent.programme_name !== selectedStudent.degree
-                        ? [selectedStudent.degree, selectedStudent.programme_name]
-                          .filter(Boolean)
-                          .join(" · ")
-                        : selectedStudent.degree ||
-                        selectedStudent.programme_name ||
-                        "—"}
-                    </p>
-                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                      {selectedStudent.degree && (
-                        <span className="inline-flex items-center rounded-full border border-white/15 bg-white/15 px-3 py-0.5 text-[11px] font-semibold text-white">
-                          Degree: {selectedStudent.degree}
-                        </span>
-                      )}
-                      <span className="inline-flex items-center rounded-full border border-white/15 bg-white/15 px-3 py-0.5 text-[11px] font-semibold text-white">
-                        Study mode: {selectedStudent.study_mode || "—"}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-[auto_1fr] divide-x divide-white/15 border-t border-white/15 bg-[#091f49]/45">
-                  <div className="px-5 py-3">
-                    <span className="block text-[10px] font-semibold uppercase tracking-wider text-blue-200/80">
-                      Student ID
-                    </span>
-                    <span className="mt-0.5 block font-mono text-xs font-bold tracking-wide text-white tabular-nums">
-                      {selectedStudent.student_id || "—"}
-                    </span>
-                  </div>
-                  <div className="min-w-0 px-5 py-3">
-                    <span className="block text-[10px] font-semibold uppercase tracking-wider text-blue-200/80">
-                      Register Number
-                    </span>
-                    <span className="mt-0.5 block truncate font-mono text-xs font-bold tracking-wide text-white tabular-nums">
-                      {selectedStudent.registration_no || "—"}
-                    </span>
-                  </div>
-                </div>
-              </section>
-
-              <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xs">
-                <button
-                  type="button"
-                  aria-expanded={openDetailSections.contact}
-                  onClick={() =>
-                    setOpenDetailSections((prev) => ({
-                      ...prev,
-                      contact: !prev.contact,
-                    }))
-                  }
-                  className="flex w-full cursor-pointer items-center justify-between gap-3 bg-white px-4 py-3.5 text-left transition-colors hover:bg-slate-50/70"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#eff6ff] text-[#1d4ed8]">
-                      <Mail className="h-3.5 w-3.5" />
-                    </div>
-                    <h4 className="m-0 text-[11px] font-bold uppercase tracking-[0.06em] text-[#1e3a8a]">
-                      Contact Information
-                    </h4>
-                  </div>
-                  <ChevronDown
-                    className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${openDetailSections.contact ? "rotate-180" : ""
-                      }`}
-                  />
-                </button>
-                {openDetailSections.contact && (
-                  <dl className="m-0 divide-y divide-slate-100 border-t border-slate-100 px-4">
-                    <div className="flex items-center justify-between gap-3 py-3">
-                      <div className="min-w-0">
-                        <dt className="text-[11px] font-medium text-slate-500">
-                          Official email
-                        </dt>
-                        <dd className="m-0 mt-0.5 break-all text-[13px] font-bold text-[#0f172a]">
-                          {selectedStudent.official_email || "—"}
-                        </dd>
-                      </div>
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-blue-100 bg-[#eff6ff]/70 text-[#2563eb]">
-                        <Mail className="h-4 w-4" />
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-3 py-3">
-                      <div className="min-w-0">
-                        <dt className="text-[11px] font-medium text-slate-500">
-                          Personal email
-                        </dt>
-                        <dd className="m-0 mt-0.5 break-all text-[13px] font-bold text-[#0f172a]">
-                          {selectedStudent.personal_email || "—"}
-                        </dd>
-                      </div>
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-blue-100 bg-[#eff6ff]/70 text-[#2563eb]">
-                        <Mail className="h-4 w-4" />
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-3 py-3">
-                      <div className="min-w-0">
-                        <dt className="text-[11px] font-medium text-slate-500">
-                          Mobile number
-                        </dt>
-                        <dd className="m-0 mt-0.5 text-[13px] font-bold text-[#0f172a] tabular-nums">
-                          {selectedStudent.mobile_number || "—"}
-                        </dd>
-                      </div>
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-blue-100 bg-[#eff6ff]/70 text-[#2563eb]">
-                        <Phone className="h-4 w-4" />
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-3 py-3">
-                      <div className="min-w-0">
-                        <dt className="text-[11px] font-medium text-slate-500">
-                          WhatsApp number
-                        </dt>
-                        <dd className="m-0 mt-0.5 text-[13px] font-bold text-[#0f172a] tabular-nums">
-                          {selectedStudent.whatsapp_number || "—"}
-                        </dd>
-                      </div>
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-blue-100 bg-[#eff6ff]/70 text-[#2563eb]">
-                        <MessageSquare className="h-4 w-4" />
-                      </span>
-                    </div>
-                  </dl>
-                )}
-              </section>
-
-              <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xs">
-                <button
-                  type="button"
-                  aria-expanded={openDetailSections.status}
-                  onClick={() =>
-                    setOpenDetailSections((prev) => ({
-                      ...prev,
-                      status: !prev.status,
-                    }))
-                  }
-                  className="flex w-full cursor-pointer items-center justify-between gap-3 bg-white px-4 py-3.5 text-left transition-colors hover:bg-slate-50/70"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#eff6ff] text-[#1d4ed8]">
-                      <ShieldCheck className="h-3.5 w-3.5" />
-                    </div>
-                    <h4 className="m-0 text-[11px] font-bold uppercase tracking-[0.06em] text-[#1e3a8a]">
-                      Registration &amp; Verification Status
-                    </h4>
-                  </div>
-                  <ChevronDown
-                    className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${openDetailSections.status ? "rotate-180" : ""
-                      }`}
-                  />
-                </button>
-                {openDetailSections.status && (
-                  <div className="border-t border-slate-100 p-4 pt-3.5">
-                    <dl className="m-0 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                      <div className="rounded-xl bg-[#f8fafc] px-3 py-2.5">
-                        <dt className="text-[11px] font-medium text-slate-500">
-                          Photo
-                        </dt>
-                        <dd className="m-0 mt-1">
-                          {renderPanelStatusValue(selectedStudent.photo_status)}
-                        </dd>
-                      </div>
-                      <div className="rounded-xl bg-[#f8fafc] px-3 py-2.5">
-                        <dt className="text-[11px] font-medium text-slate-500">
-                          Login
-                        </dt>
-                        <dd className="m-0 mt-1">
-                          {renderPanelStatusValue(selectedStudent.login_status)}
-                        </dd>
-                      </div>
-
-                      <div className="rounded-xl bg-[#f8fafc] px-3 py-2.5">
-                        <dt className="text-[11px] font-medium text-slate-500">
-                          Face verified
-                        </dt>
-                        <dd className="m-0 mt-1">
-                          {renderPanelStatusValue(
-                            selectedStudent.photo_verification_status,
-                          )}
-                        </dd>
-                      </div>
-                      <div className="rounded-xl bg-[#f8fafc] px-3 py-2.5">
-                        <dt className="text-[11px] font-medium text-slate-500">
-                          Payment
-                        </dt>
-                        <dd className="m-0 mt-1">
-                          {renderPanelStatusValue(
-                            selectedStudent.payment_status,
-                          )}
-                        </dd>
-                      </div>
-                      <div className="rounded-xl bg-[#f8fafc] px-3 py-2.5">
-                        <dt className="text-[11px] font-medium text-slate-500">
-                          Guest
-                        </dt>
-                        <dd className="m-0 mt-1">
-                          {renderPanelStatusValue(selectedStudent.guest_status)}
-                        </dd>
-                      </div>
-                      <div className="rounded-xl bg-[#f8fafc] px-3 py-2.5">
-                        <dt className="text-[11px] font-medium text-slate-500">
-                          Queries raised
-                        </dt>
-                        <dd className="m-0 mt-1 text-[13px] font-bold text-[#1e3a8a] tabular-nums">
-                          {selectedStudent.queries_raised_count ?? 0}
-                        </dd>
-                      </div>
-                    </dl>
-                  </div>
-                )}
-              </section>
-
-
-            </div>
-          </div>
-        )}
-      </CustomPanel>
+      />
     </div>
   );
 }
