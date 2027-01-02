@@ -81,6 +81,8 @@ const DashboardNavbarView = ({
     location.pathname === "/admin/dashboard/convocation";
   const isAdminRegistrationDashboard =
     location.pathname === "/admin/dashboard/registration-dashboard";
+  const isAdminUserList =
+    location.pathname === "/admin/dashboard/user-list";
   const isAdminFacultyInfo =
     location.pathname === "/admin/dashboard/facultyInfo";
   const isAdminDefaulterReport =
@@ -592,6 +594,18 @@ const DashboardNavbarView = ({
               Registration Dashboard
             </h1>
 
+          </div>
+        </section>
+      )}
+
+      {isAdminUserList && (
+        <section
+          className={`flex w-full min-w-0 items-center justify-between gap-3 transition-[padding] duration-200 ${headerOffsetClass}`}
+        >
+          <div className="min-w-0">
+            <h1 className="truncate text-[16px] font-semibold leading-tight text-[#080B12]">
+              User List
+            </h1>
           </div>
         </section>
       )}
