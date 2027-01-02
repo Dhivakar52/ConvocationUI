@@ -723,6 +723,61 @@ export async function getConvocationAdminRegDashboardV1<T = ApiResponse>(
   return getRequest<T>("convocationadminregdashboard_v1", query, token);
 }
 
+export interface PaymentHistoryParams {
+  userid: number | string;
+  studentid: number | string;
+}
+
+export interface PaymentHistoryDashboard {
+  total_payment_attempts?: number | null;
+  successful_payments?: number | null;
+  failed_payments?: number | null;
+  cancelled_payments?: number | null;
+  [key: string]: unknown;
+}
+
+export interface PaymentHistoryRecord {
+  payment_id?: number | string | null;
+  transaction_id?: string | null;
+  order_id?: string | null;
+  razorpay_payment_id?: string | null;
+  razorpay_order_id?: string | null;
+  amount?: number | string | null;
+  payment_amount?: number | string | null;
+  currency?: string | null;
+  payment_status?: string | null;
+  status?: string | null;
+  payment_date?: string | null;
+  payment_time?: string | null;
+  created_date?: string | null;
+  created_at?: string | null;
+  failure_reason?: string | null;
+  error_description?: string | null;
+  remarks?: string | null;
+  attempt_no?: number | string | null;
+  [key: string]: unknown;
+}
+
+export interface PaymentHistoryResponse {
+  dashboard?: PaymentHistoryDashboard | null;
+  payment_history?: PaymentHistoryRecord[] | null;
+  [key: string]: unknown;
+}
+
+export async function getPaymentHistory<T = PaymentHistoryResponse>(
+  params: PaymentHistoryParams,
+  token?: string,
+): Promise<T> {
+  return getRequest<T>(
+    "paymenthistory",
+    {
+      userid: String(params.userid),
+      studentid: String(params.studentid),
+    },
+    token,
+  );
+}
+
 export async function getConvocationStudents<T = ApiResponse>(
   params?: QueryParams | URLSearchParams,
   token?: string,
@@ -1201,6 +1256,7 @@ const servicesApi = {
   getConvocationDegreeProgram,
   getConvocationAdminRegDashboard,
   getConvocationAdminRegDashboardV1,
+  getPaymentHistory,
   getConvocationStudents,
   getConvocationStaffGraduateList,
   getConvocationStaffGraduateById,

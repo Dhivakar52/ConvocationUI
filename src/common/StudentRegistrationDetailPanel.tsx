@@ -1,11 +1,16 @@
 import {
   useCallback,
+  useEffect,
   useMemo,
+  useRef,
   useState,
   type ComponentType,
   type ReactNode,
 } from "react";
+import { useSelector } from "react-redux";
 import { message } from "antd";
+import type { RootState } from "../redux/store";
+import { getPaymentHistory } from "../services/servicesApi";
 import {
   Armchair,
   CalendarCheck2,
@@ -38,11 +43,14 @@ import {
   downloadMockSelfPass,
 } from "./mockPassDownload";
 import VerificationPaymentHistoryPanel from "./VerificationPaymentHistoryPanel";
-import type { StudentHistoryKind } from "./studentHistoryUtils";
 import {
-  getStudentFaceVerificationHistory,
-  getStudentPaymentHistory,
-} from "../convocation/data/verificationPaymentHistoryMock";
+  EMPTY_PAYMENT_HISTORY_SUMMARY,
+  parsePaymentHistoryResponse,
+  type NormalizedPaymentAttempt,
+  type PaymentHistorySummary,
+  type StudentHistoryKind,
+} from "./studentHistoryUtils";
+import { getStudentFaceVerificationHistory } from "../convocation/data/verificationPaymentHistoryMock";
 
 export interface StudentGuestRecord {
   id: string;
@@ -314,10 +322,32 @@ function StudentDetailContent({
   );
   const [isDownloadingSelfPass, setIsDownloadingSelfPass] = useState(false);
 
+  const authState = useSelector((state: RootState) => state.authSlice);
+  const { token, userid, emp_id, userDetails } = authState;
+  const effectiveUserId =
+    userid || userDetails?.userId || userDetails?.userRefId || emp_id || "";
+
   const [activeHistoryTab, setActiveHistoryTab] =
     useState<StudentHistoryKind | null>(null);
   const [renderedHistoryTab, setRenderedHistoryTab] =
     useState<StudentHistoryKind | null>(null);
+
+  const [paymentSummary, setPaymentSummary] = useState<PaymentHistorySummary>(
+    EMPTY_PAYMENT_HISTORY_SUMMARY,
+  );
+  const [paymentAttempts, setPaymentAttempts] = useState<
+    NormalizedPaymentAttempt[]
+  >([]);
+  const [isLoadingPayment, setIsLoadingPayment] = useState(false);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
+  const paymentRequestIdRef = useRef(0);
+  const inFlightPaymentStudentIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      paymentRequestIdRef.current += 1;
+    };
+  }, []);
 
   const faceAttempts = useMemo(
     () =>
@@ -335,21 +365,63 @@ function StudentDetailContent({
     ],
   );
 
-  const paymentAttempts = useMemo(
-    () =>
-      getStudentPaymentHistory({
-        student_id: student.student_id,
-        registration_no: student.registration_no,
-        photo_verification_status: student.photo_verification_status,
-        payment_status: student.payment_status,
-      }),
-    [
-      student.student_id,
-      student.registration_no,
-      student.photo_verification_status,
-      student.payment_status,
-    ],
-  );
+  const loadPaymentHistory = useCallback(async () => {
+    const targetStudentId = String(student.student_id ?? "").trim();
+    if (!targetStudentId) {
+      setPaymentError("Student ID is unavailable for payment history.");
+      setPaymentSummary(EMPTY_PAYMENT_HISTORY_SUMMARY);
+      setPaymentAttempts([]);
+      return;
+    }
+    if (!effectiveUserId) {
+      setPaymentError("Logged-in user ID is unavailable.");
+      setPaymentSummary(EMPTY_PAYMENT_HISTORY_SUMMARY);
+      setPaymentAttempts([]);
+      return;
+    }
+
+    if (inFlightPaymentStudentIdRef.current === targetStudentId) {
+      return;
+    }
+
+    const requestId = ++paymentRequestIdRef.current;
+    inFlightPaymentStudentIdRef.current = targetStudentId;
+
+    setPaymentSummary(EMPTY_PAYMENT_HISTORY_SUMMARY);
+    setPaymentAttempts([]);
+    setPaymentError(null);
+    setIsLoadingPayment(true);
+
+    try {
+      const response = await getPaymentHistory(
+        {
+          userid: effectiveUserId,
+          studentid: targetStudentId,
+        },
+        token || undefined,
+      );
+      if (paymentRequestIdRef.current !== requestId) return;
+
+      const parsed = parsePaymentHistoryResponse(response);
+      setPaymentSummary(parsed.dashboard);
+      setPaymentAttempts(parsed.attempts);
+    } catch (err) {
+      if (paymentRequestIdRef.current !== requestId) return;
+      const errMsg =
+        err instanceof Error ? err.message : "Failed to load payment history.";
+      setPaymentError(errMsg);
+      setPaymentSummary(EMPTY_PAYMENT_HISTORY_SUMMARY);
+      setPaymentAttempts([]);
+      message.error(errMsg);
+    } finally {
+      if (inFlightPaymentStudentIdRef.current === targetStudentId) {
+        inFlightPaymentStudentIdRef.current = null;
+      }
+      if (paymentRequestIdRef.current === requestId) {
+        setIsLoadingPayment(false);
+      }
+    }
+  }, [student.student_id, effectiveUserId, token]);
 
   const handleToggleHistoryTab = useCallback(
     (tab: StudentHistoryKind) => {
@@ -359,8 +431,11 @@ function StudentDetailContent({
       }
       setRenderedHistoryTab(tab);
       setActiveHistoryTab(tab);
+      if (tab === "payment") {
+        void loadPaymentHistory();
+      }
     },
-    [activeHistoryTab],
+    [activeHistoryTab, loadPaymentHistory],
   );
 
   const handleGuestPassDownload = async (
@@ -734,6 +809,20 @@ function StudentDetailContent({
                       registrationNo={student.registration_no}
                       faceAttempts={faceAttempts}
                       paymentAttempts={paymentAttempts}
+                      paymentSummary={paymentSummary}
+                      isLoading={
+                        renderedHistoryTab === "payment"
+                          ? isLoadingPayment
+                          : false
+                      }
+                      error={
+                        renderedHistoryTab === "payment" ? paymentError : null
+                      }
+                      onRetry={
+                        renderedHistoryTab === "payment"
+                          ? () => void loadPaymentHistory()
+                          : undefined
+                      }
                     />
                   )}
                 </div>
