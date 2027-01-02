@@ -171,6 +171,7 @@ export interface ConvocationQueryDetailParams {
 export interface ConvocationLookupItem {
   lookup_id?: number;
   lookup_ref_id?: number;
+  lookupref_id?: number;
   lookup_detail_id?: number;
   lookup_name?: string;
   lookup_value?: string;
@@ -647,6 +648,79 @@ export async function getConvocationAdminRegDashboard<T = ApiResponse>(
   }
 
   return getRequest<T>("convocationadminregdashboard", query, token);
+}
+
+export interface ConvocationAdminRegDashboardV1Params {
+  p_user_id: number | string;
+  p_student_id?: number | string | null;
+  p_page_no?: number;
+  p_record_count?: number;
+  p_search_text?: string;
+  p_deg_id?: number | string | null;
+  p_prog_id?: number | string | null;
+  p_study_mode_id?: number | string | null;
+  p_photo_status_id?: number | string | null;
+  p_login_status_id?: number | string | null;
+  p_face_verified_status_id?: number | string | null;
+  p_payment_status_id?: number | string | null;
+  p_guest_status_id?: number | string | null;
+  p_no_of_queries_id?: number | string | null;
+  p_breakfast_status_id?: number | string | null;
+  p_lunch_status_id?: number | string | null;
+  p_hall_entry_status_id?: number | string | null;
+  p_kit_issue_status_id?: number | string | null;
+  p_sort_column?: string | null;
+  p_sort_order?: 1 | 2 | "1" | "2" | null;
+}
+
+export async function getConvocationAdminRegDashboardV1<T = ApiResponse>(
+  params: ConvocationAdminRegDashboardV1Params,
+  token?: string,
+): Promise<T> {
+  const query: QueryParams = {
+    p_user_id: String(params.p_user_id),
+  };
+
+  if (params.p_page_no !== undefined && params.p_page_no !== null) {
+    query.p_page_no = params.p_page_no;
+  }
+  if (params.p_record_count !== undefined && params.p_record_count !== null) {
+    query.p_record_count = params.p_record_count;
+  }
+  if (params.p_search_text !== undefined && params.p_search_text !== null) {
+    const trimmed = String(params.p_search_text).trim();
+    if (trimmed !== "") {
+      query.p_search_text = trimmed;
+    }
+  }
+
+  const optionalStringParams: Array<[keyof ConvocationAdminRegDashboardV1Params, string]> = [
+    ["p_student_id", "p_student_id"],
+    ["p_deg_id", "p_deg_id"],
+    ["p_prog_id", "p_prog_id"],
+    ["p_study_mode_id", "p_study_mode_id"],
+    ["p_photo_status_id", "p_photo_status_id"],
+    ["p_login_status_id", "p_login_status_id"],
+    ["p_face_verified_status_id", "p_face_verified_status_id"],
+    ["p_payment_status_id", "p_payment_status_id"],
+    ["p_guest_status_id", "p_guest_status_id"],
+    ["p_no_of_queries_id", "p_no_of_queries_id"],
+    ["p_breakfast_status_id", "p_breakfast_status_id"],
+    ["p_lunch_status_id", "p_lunch_status_id"],
+    ["p_hall_entry_status_id", "p_hall_entry_status_id"],
+    ["p_kit_issue_status_id", "p_kit_issue_status_id"],
+    ["p_sort_column", "p_sort_column"],
+    ["p_sort_order", "p_sort_order"],
+  ];
+
+  for (const [paramKey, queryKey] of optionalStringParams) {
+    const val = params[paramKey];
+    if (val !== undefined && val !== null && String(val).trim() !== "") {
+      query[queryKey] = String(val).trim();
+    }
+  }
+
+  return getRequest<T>("convocationadminregdashboard_v1", query, token);
 }
 
 export async function getConvocationStudents<T = ApiResponse>(
@@ -1126,6 +1200,7 @@ const servicesApi = {
   getConvocationDashboard,
   getConvocationDegreeProgram,
   getConvocationAdminRegDashboard,
+  getConvocationAdminRegDashboardV1,
   getConvocationStudents,
   getConvocationStaffGraduateList,
   getConvocationStaffGraduateById,

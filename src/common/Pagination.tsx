@@ -24,6 +24,7 @@ export interface PaginationProps {
   pageSizeOptions?: number[];
   itemLabel?: string;
   showWhenEmpty?: boolean;
+  disabled?: boolean;
   className?: string;
 }
 
@@ -126,6 +127,7 @@ export const Pagination = ({
   pageSizeOptions = [5, 10, 25, 50, 100],
   itemLabel = "records",
   showWhenEmpty = false,
+  disabled = false,
   className = "",
 }: PaginationProps) => {
   const { styles, cx } = useStyles();
@@ -152,13 +154,16 @@ export const Pagination = ({
     effectiveTotal === 0 ? 0 : Math.min(currentPage * pageSize, effectiveTotal);
 
   const handlePageChange = (nextPage: number, nextSize?: number) => {
+    if (disabled) return;
     if (nextSize && nextSize !== pageSize) {
       if (table) {
         table.setPageSize(nextSize);
         table.setPageIndex(0);
       } else {
         onPageSizeChange?.(nextSize);
-        onPageChange?.(1);
+        if (!onPageSizeChange) {
+          onPageChange?.(1);
+        }
       }
       return;
     }
@@ -174,12 +179,15 @@ export const Pagination = ({
   };
 
   const handlePageSizeSelect = (nextSize: number) => {
+    if (disabled) return;
     if (table) {
       table.setPageSize(nextSize);
       table.setPageIndex(0);
     } else {
       onPageSizeChange?.(nextSize);
-      onPageChange?.(1);
+      if (!onPageSizeChange) {
+        onPageChange?.(1);
+      }
     }
   };
 
@@ -214,6 +222,7 @@ export const Pagination = ({
             <Select<number>
               size="small"
               aria-label="Records per page"
+              disabled={disabled}
               value={pageSize}
               onChange={handlePageSizeSelect}
               options={pageSizeOptions.map((size) => ({
@@ -229,6 +238,7 @@ export const Pagination = ({
           current={currentPage}
           pageSize={pageSize}
           total={effectiveTotal}
+          disabled={disabled}
           onChange={handlePageChange}
           showSizeChanger={false}
           showLessItems
