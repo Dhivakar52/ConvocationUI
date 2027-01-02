@@ -60,6 +60,10 @@ export interface StandardModuleTableProps<TData extends object> {
     value: string;
     onChange: (value: string) => void;
   };
+  serverSort?: {
+    sortState: TableSortState | null;
+    onChange: (sort: TableSortState | null) => void;
+  };
   pageSizeOptions?: number[];
   itemLabel?: string;
   className?: string;
@@ -88,6 +92,7 @@ export function StandardModuleTable<TData extends object>({
   onRowClick,
   serverPagination,
   serverSearch,
+  serverSort,
   pageSizeOptions = [5, 10, 25, 50, 100],
   itemLabel = "records",
   className = "",
@@ -162,8 +167,10 @@ export function StandardModuleTable<TData extends object>({
     serverPagination,
   ]);
 
+  const activeSortState = serverSort ? serverSort.sortState : sortState;
+
   const sortedData = useMemo(() => {
-    if (serverPagination || !sortState) return filteredData;
+    if (serverPagination || serverSort || !sortState) return filteredData;
 
     const targetCol = columns.find(
       (col, idx) => resolveColumnId(col, idx) === sortState.columnKey,
@@ -187,7 +194,7 @@ export function StandardModuleTable<TData extends object>({
         : getNestedValue(b, rawPath);
       return compareValuesWithOrder(valA, valB, sortState.order);
     });
-  }, [filteredData, sortState, columns, serverPagination]);
+  }, [filteredData, sortState, columns, serverPagination, serverSort]);
 
   const paginatedData = useMemo(() => {
     if (serverPagination) return sortedData;
@@ -204,7 +211,7 @@ export function StandardModuleTable<TData extends object>({
     _filters,
     sorter,
   ) => {
-    if (serverPagination) return;
+    if (serverPagination && !serverSort) return;
     const activeSorter = Array.isArray(sorter) ? sorter[0] : sorter;
     const nextSort: TableSortState | null =
       activeSorter && activeSorter.order
@@ -215,6 +222,11 @@ export function StandardModuleTable<TData extends object>({
             order: activeSorter.order,
           }
         : null;
+    if (serverSort) {
+      serverSort.onChange(nextSort);
+      onSortChange?.(nextSort);
+      return;
+    }
     setSortState(nextSort);
     onSortChange?.(nextSort);
     setCurrentPage(1);
@@ -298,6 +310,7 @@ export function StandardModuleTable<TData extends object>({
             columnVisibility={columnVisibility}
             onColumnVisibilityChange={setColumnVisibility}
             searchValue={searchValue}
+            searchDelay={serverSearch ? 450 : 300}
             onSearchChange={(val) => {
               onSearchChange(val);
               if (!serverPagination) setCurrentPage(1);
@@ -365,9 +378,9 @@ export function StandardModuleTable<TData extends object>({
           skeletonRows={activePageSize || 10}
           emptyMessage={emptyMessage}
           onRowClick={onRowClick}
-          onChange={!serverPagination ? handleTableChange : undefined}
-          externalSort={!serverPagination}
-          sortState={!serverPagination ? sortState : undefined}
+          onChange={!serverPagination || serverSort ? handleTableChange : undefined}
+          externalSort={!serverPagination || Boolean(serverSort)}
+          sortState={!serverPagination || serverSort ? activeSortState : undefined}
           rowIndexOffset={(activePage - 1) * activePageSize}
         />
 
@@ -377,6 +390,7 @@ export function StandardModuleTable<TData extends object>({
               currentPage={activePage}
               pageSize={activePageSize}
               totalRecords={totalRecords}
+              disabled={isLoading && Boolean(serverPagination)}
               onPageChange={handlePageChange}
               onPageSizeChange={handlePageSizeChange}
               pageSizeOptions={pageSizeOptions}
@@ -417,7 +431,12 @@ export function StandardModuleTable<TData extends object>({
                       placeholder={
                         field.placeholder || `Select ${field.label}...`
                       }
-                      value={val || undefined}
+                      value={
+                        val === "" &&
+                        normalizedOptions.some((opt) => opt.value === "")
+                          ? ""
+                          : val || undefined
+                      }
                       onChange={(newVal) =>
                         setFilterValues((prev) => ({
                           ...prev,

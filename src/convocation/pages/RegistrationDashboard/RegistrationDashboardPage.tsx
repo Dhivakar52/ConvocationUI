@@ -6,7 +6,6 @@ import {
   useState,
   type ComponentType,
 } from "react";
-import { useSelector } from "react-redux";
 import { message } from "antd";
 import {
   CreditCard,
@@ -21,66 +20,37 @@ import {
   Users,
 } from "lucide-react";
 import { createStyles } from "antd-style";
-import type { RootState } from "../../../redux/store";
-import {
-  fetchStudentBase64Photo,
-  getConvocationAdminRegDashboard,
-  getConvocationDegreeProgram,
-} from "../../../services/servicesApi";
+import { fetchStudentBase64Photo } from "../../../services/servicesApi";
 import {
   StandardModuleTable,
   type ModuleFilterField,
 } from "../../../common/StandardModuleTable";
 import type { ColumnDef, TableSortState } from "../../../common/Datatable";
-import {
-  compareValuesWithOrder,
-  getNestedValue,
-  resolveColumnId,
-} from "../../../common/tableSortUtils";
 import { ActionMenu } from "../../../common/ActionMenu";
 import { StudentRegistrationDetailPanel } from "../../../common/StudentRegistrationDetailPanel";
 import { COLOR } from "../../../utils/colors";
 import { exportLargeToXlsx } from "../../utils/excel";
+import { useRegistrationDashboardV1 } from "../../hooks/useRegistrationDashboardV1";
+import {
+  EMPTY_REGISTRATION_KPI,
+  filterAndSortStudents,
+  mapStudentToExportRow,
+  parseDashboardKpi,
+  parseStudentGrid,
+  REG_DASHBOARD_EXPORT_HEADERS,
+  STATUS_YES_NO_MAP,
+  type RegistrationDashboardApiResponse,
+  type RegistrationDashboardKpi,
+  type RegistrationStudentRow,
+} from "../../utils/regDashboardV1";
+
+export type {
+  RegistrationDashboardApiResponse,
+  RegistrationDashboardKpi,
+  RegistrationStudentRow,
+};
 
 const USE_REGISTRATION_MOCK_DATA = false;
-
-export interface RegistrationDashboardKpi {
-  total_students: number;
-  total_successfully_login_students: number;
-  total_face_verified: number;
-  total_success_payment: number;
-  total_payment_failed: number;
-  total_payment_initiated: number;
-  total_registered_students: number;
-  total_guests: number;
-  total_pass_generated: number;
-}
-
-export interface RegistrationStudentRow {
-  student_id: string;
-  registration_no: string;
-  student_name: string;
-  official_email: string;
-  mobile_number: string;
-  whatsapp_number: string;
-  personal_email: string;
-  degree: string;
-  programme_name: string;
-  study_mode: string;
-  receive_type: string;
-  login_status: string;
-  photo_status: string;
-  photo_verification_status: string;
-  payment_status: string;
-  guest_status: string;
-  queries_raised_count: number;
-}
-
-export interface RegistrationDashboardApiResponse {
-  dashboard?: Partial<RegistrationDashboardKpi> & Record<string, unknown>;
-  student_grid?: Record<string, unknown>[];
-  [key: string]: unknown;
-}
 
 export interface RegistrationDashboardPageProps {
   data?: RegistrationDashboardApiResponse;
@@ -106,18 +76,27 @@ const KPI_CARDS: KpiCardConfig[] = [
   },
   {
     key: "total_successfully_login_students",
-    title: "Successful Login",
+    title: "Successfully Login",
     icon: LogIn,
     accentColor: "#2563eb",
     cardBorderLeft: "#0ea5e9",
     softBg: "#eff6ff",
   },
+  // {
+  //   key: "total_registered_students",
+  //   title: "Registered Students",
+  //   icon: ClipboardCheck,
+  //   accentColor: "#0284c7",
+  //   cardBorderLeft: "#0ea5e9",
+  //   softBg: "#f0f9ff",
+  // },
+
   {
     key: "total_face_verified",
     title: "Face Verified",
     icon: ScanFace,
     accentColor: "#059669",
-    cardBorderLeft: "#0ea5e9",
+    cardBorderLeft: "#10b981",
     softBg: "#ecfdf5",
   },
   {
@@ -128,14 +107,6 @@ const KPI_CARDS: KpiCardConfig[] = [
     cardBorderLeft: "#16a34a",
     softBg: "#f0fdf4",
   },
-  // {
-  //   key: "total_registered_students",
-  //   title: "Registered Students",
-  //   icon: ClipboardCheck,
-  //   accentColor: "#0284c7",
-  //   cardBorderLeft: "#f97316",
-  //   softBg: "#f0f9ff",
-  // },
   {
     key: "total_guests",
     title: "Guests Added",
@@ -148,156 +119,28 @@ const KPI_CARDS: KpiCardConfig[] = [
     key: "total_pass_generated",
     title: "Pass Generated",
     icon: TicketCheck,
-
     accentColor: "#d97706",
     cardBorderLeft: "#f97316",
     softBg: "#fff7ed",
   },
+
+  // {
+  //   key: "total_payment_failed",
+  //   title: "Failed Payment",
+  //   icon: AlertCircle,
+  //   accentColor: "#dc2626",
+  //   cardBorderLeft: "#ef4444",
+  //   softBg: "#fef2f2",
+  // },
+  // {
+  //   key: "total_payment_initiated",
+  //   title: "Payment Initiated",
+  //   icon: Clock,
+  //   accentColor: "#7c3aed",
+  //   cardBorderLeft: "#8b5cf6",
+  //   softBg: "#f5f3ff",
+  // },
 ];
-
-const EMPTY_KPI: RegistrationDashboardKpi = {
-  total_students: 0,
-  total_successfully_login_students: 0,
-  total_face_verified: 0,
-  total_success_payment: 0,
-  total_payment_failed: 0,
-  total_payment_initiated: 0,
-  total_registered_students: 0,
-  total_guests: 0,
-  total_pass_generated: 0,
-};
-
-const readNumber = (
-  record: Record<string, unknown>,
-  keys: string | string[],
-): number => {
-  const keyList = Array.isArray(keys) ? keys : [keys];
-  for (const key of keyList) {
-    const raw = record[key];
-    if (raw === undefined || raw === null || raw === "") continue;
-    const value = Number(raw);
-    if (Number.isFinite(value) && value >= 0) {
-      return value;
-    }
-  }
-  return 0;
-};
-
-const parseDegreeDropdownOptions = (
-  response: unknown,
-): Array<{ label: string; value: string }> => {
-  const rawList = Array.isArray(response)
-    ? response
-    : response && typeof response === "object"
-      ? (response as Record<string, unknown>).data
-      : null;
-
-  if (!Array.isArray(rawList)) return [];
-
-  const seen = new Set<string>();
-  const options: Array<{ label: string; value: string }> = [];
-
-  for (const item of rawList) {
-    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
-    const record = item as Record<string, unknown>;
-    const rawId = record.deg_id ?? record.degree_id ?? record.id;
-    const idNum = Number(rawId);
-    const label = readText(record, [
-      "deg_name",
-      "degree_name",
-      "degreeName",
-      "degree",
-      "name",
-      "label",
-    ]);
-
-    if (!Number.isFinite(idNum) || idNum <= 0 || !label) continue;
-    const value = String(idNum);
-    if (seen.has(value)) continue;
-    seen.add(value);
-    options.push({ label, value });
-  }
-
-  return options;
-};
-
-const readText = (
-  record: Record<string, unknown>,
-  keys: string[],
-): string => {
-  for (const key of keys) {
-    const val = record[key];
-    if (val !== undefined && val !== null && String(val).trim() !== "") {
-      return String(val).trim();
-    }
-  }
-  return "";
-};
-
-const parseDashboardKpi = (raw: unknown): RegistrationDashboardKpi => {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-    return EMPTY_KPI;
-  }
-  const source = raw as Record<string, unknown>;
-  const dash =
-    source.dashboard &&
-      typeof source.dashboard === "object" &&
-      !Array.isArray(source.dashboard)
-      ? (source.dashboard as Record<string, unknown>)
-      : source;
-
-  return {
-    total_students: readNumber(dash, "total_students"),
-    total_successfully_login_students: readNumber(
-      dash,
-      "total_successfully_login_students",
-    ),
-    total_face_verified: readNumber(dash, "total_face_verified"),
-    total_success_payment: readNumber(dash, "total_success_payment"),
-    total_payment_failed: readNumber(dash, "total_payment_failed"),
-    total_payment_initiated: readNumber(dash, "total_payment_initiated"),
-    total_registered_students: readNumber(dash, "total_registered_students"),
-    total_guests: readNumber(dash, "total_guests"),
-    total_pass_generated: readNumber(dash, "total_pass_generated"),
-  };
-};
-
-const parseStudentGrid = (raw: unknown): RegistrationStudentRow[] => {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-    return [];
-  }
-  const source = raw as Record<string, unknown>;
-  const rows = Array.isArray(source.student_grid) ? source.student_grid : [];
-
-  return rows
-    .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object"))
-    .map((item, idx) => ({
-      student_id: readText(item, ["student_id", "stud_id", "reg_no", "register_no"]) || String(idx + 1),
-      registration_no: readText(item, ["registration_no", "reg_no", "register_no", "stud_reg_no"]),
-      student_name: readText(item, ["student_name", "name"]),
-      official_email: readText(item, ["officialmail_id", "official_email", "email"]),
-      mobile_number: readText(item, ["stud_mobile_no", "mobile_number", "mobile_no", "mobile"]),
-      whatsapp_number: readText(item, ["whatsapp_no", "whatsapp_number", "whatsapp"]),
-      personal_email: readText(item, ["personal_email", "personalmail_id"]),
-      degree: readText(item, ["degree", "stud_degree", "deg_name"]),
-      programme_name: readText(item, ["prog_name", "programme_name", "program_name", "stud_program", "program"]),
-      study_mode: readText(item, ["study_mode", "degree_mode", "mode"]),
-      receive_type: readText(item, ["receive_type", "grad_type", "graduation_type"]),
-      login_status: readText(item, ["LoginStatus", "login_status"]),
-      photo_status: readText(item, ["PhotoStatus", "photo_status"]),
-      photo_verification_status: readText(item, [
-        "PhotoVerificationStatus",
-        "photo_verification_status",
-        "face_verification_status",
-      ]),
-      payment_status: readText(item, ["PaymentStatus", "payment_status"]),
-      guest_status: readText(item, ["GuestStatus", "guest_status"]),
-      queries_raised_count: readNumber(item, [
-        "no_of_queries",
-        "queries_raised_count",
-      ]),
-    }));
-};
 
 const getUniqueOptions = (
   rows: RegistrationStudentRow[],
@@ -310,22 +153,6 @@ const getUniqueOptions = (
         .filter((val) => val !== ""),
     ),
   ).sort((a, b) => a.localeCompare(b));
-
-const STATUS_YES_NO_MAP: Record<string, "Yes" | "No"> = {
-  yes: "Yes",
-  no: "No",
-  loggedin: "Yes",
-  "logged in": "Yes",
-  "yet to login": "No",
-  "photo available": "Yes",
-  "photo not available": "No",
-  "photo verification completed": "Yes",
-  "photo verification not done": "No",
-  "payment completed": "Yes",
-  "not initiated": "No",
-  "guest added": "Yes",
-  "guest not added": "No",
-};
 
 const YES_NO_FILTER_OPTIONS = [
   { label: "Yes", value: "Yes" },
@@ -340,24 +167,34 @@ const matchYesNoStatus = (value: unknown, filterValue: string): boolean => {
 
 const EXPORT_MESSAGE_KEY = "registration-dashboard-excel-export";
 
-const EXPORT_HEADERS = [
-  "S.No",
-  "Student ID",
-  "Registration",
-  "Student Name",
-  "Official Email",
-  "Mobile Number",
-  "WhatsApp Number",
-  "Personal Email",
-  "Degree",
-  "Study Mode",
-  "Photo Available",
-  "Login Status",
-  "Face Verified",
-  "Payment Status",
-  "Guest Status",
-  "No. of Queries Raised",
-];
+const renderStatusBadge = (status: string) => {
+  const value = status.trim();
+  if (!value) return <span className="text-slate-400">—</span>;
+
+  const mapped = STATUS_YES_NO_MAP[value.toLowerCase()];
+
+  if (mapped === "Yes") {
+    return (
+      <span className="inline-flex items-center rounded border border-[#bbf7d0] bg-[#f0fdf4] px-2.5 py-0.5 text-[11px] font-semibold text-[#15803d] whitespace-nowrap">
+        Yes
+      </span>
+    );
+  }
+
+  if (mapped === "No") {
+    return (
+      <span className="inline-flex items-center rounded border border-[#fecaca] bg-[#fef2f2] px-2.5 py-0.5 text-[11px] font-semibold text-[#b91c1c] whitespace-nowrap">
+        No
+      </span>
+    );
+  }
+
+  return (
+    <span className="inline-flex items-center rounded border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 whitespace-nowrap">
+      {value}
+    </span>
+  );
+};
 
 const SEARCH_KEYS: (keyof RegistrationStudentRow)[] = [
   "student_id",
@@ -419,66 +256,13 @@ const useTableStickyStyles = createStyles(({ css }) => ({
   `,
 }));
 
-const mapStudentToExportRow = (
-  row: RegistrationStudentRow,
-  serialNo: number,
-): (string | number)[] => [
-    serialNo,
-    row.student_id,
-    row.registration_no,
-    row.student_name,
-    row.official_email,
-    row.mobile_number,
-    row.whatsapp_number,
-    row.personal_email,
-    row.degree,
-    row.study_mode,
-    STATUS_YES_NO_MAP[row.photo_status.trim().toLowerCase()] ?? row.photo_status,
-    STATUS_YES_NO_MAP[row.login_status.trim().toLowerCase()] ?? row.login_status,
-    STATUS_YES_NO_MAP[row.photo_verification_status.trim().toLowerCase()] ??
-    row.photo_verification_status,
-    STATUS_YES_NO_MAP[row.payment_status.trim().toLowerCase()] ?? row.payment_status,
-    STATUS_YES_NO_MAP[row.guest_status.trim().toLowerCase()] ?? row.guest_status,
-    row.queries_raised_count ?? 0,
-  ];
-
-const renderStatusBadge = (status: string) => {
-  const value = status.trim();
-  if (!value) return <span className="text-slate-400">—</span>;
-
-  const mapped = STATUS_YES_NO_MAP[value.toLowerCase()];
-
-  if (mapped === "Yes") {
-    return (
-      <span className="inline-flex items-center rounded border border-[#bbf7d0] bg-[#f0fdf4] px-2.5 py-0.5 text-[11px] font-semibold text-[#15803d] whitespace-nowrap">
-        Yes
-      </span>
-    );
-  }
-
-  if (mapped === "No") {
-    return (
-      <span className="inline-flex items-center rounded border border-[#fecaca] bg-[#fef2f2] px-2.5 py-0.5 text-[11px] font-semibold text-[#b91c1c] whitespace-nowrap">
-        No
-      </span>
-    );
-  }
-
-  return (
-    <span className="inline-flex items-center rounded border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 whitespace-nowrap">
-      {value}
-    </span>
-  );
-};
-
 export function RegistrationDashboardPage({
   data: propData,
 }: RegistrationDashboardPageProps = {}) {
   const { styles } = useTableStickyStyles();
-  const { token, userid, userDetails } = useSelector(
-    (state: RootState) => state.authSlice,
-  );
-  const effectiveUserId = Number(userid || userDetails?.userId || 0);
+  const isLiveMode = !propData && !USE_REGISTRATION_MOCK_DATA;
+  const v1 = useRegistrationDashboardV1({ enabled: isLiveMode });
+  const token = v1.token;
 
   const [isDesktop, setIsDesktop] = useState<boolean>(() =>
     typeof window === "undefined"
@@ -497,26 +281,15 @@ export function RegistrationDashboardPage({
     return () => mediaQuery.removeEventListener("change", handleMediaChange);
   }, []);
 
-  const [kpi, setKpi] = useState<RegistrationDashboardKpi>(() =>
-    propData ? parseDashboardKpi(propData) : EMPTY_KPI,
-  );
-  const [students, setStudents] = useState<RegistrationStudentRow[]>(() =>
-    propData ? parseStudentGrid(propData) : [],
-  );
-  const [isLoading, setIsLoading] = useState<boolean>(
-    !propData && !USE_REGISTRATION_MOCK_DATA,
-  );
   const [selectedStudent, setSelectedStudent] =
     useState<RegistrationStudentRow | null>(null);
-  const [degreeDropdownOptions, setDegreeDropdownOptions] = useState<
-    Array<{ label: string; value: string }>
-  >([]);
-  const [isLoadingDegrees, setIsLoadingDegrees] = useState<boolean>(false);
-  const loadedDegreesTokenRef = useRef<string | null>(null);
-  const [searchText, setSearchText] = useState("");
-  const [appliedFilters, setAppliedFilters] = useState<Record<string, string>>({});
-  const [selectedDegId, setSelectedDegId] = useState<number | undefined>(undefined);
-  const [sortState, setSortState] = useState<TableSortState | null>(null);
+  const [propSearchText, setPropSearchText] = useState("");
+  const [propAppliedFilters, setPropAppliedFilters] = useState<
+    Record<string, string>
+  >({});
+  const [propSortState, setPropSortState] = useState<TableSortState | null>(
+    null,
+  );
   const [isExporting, setIsExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState("");
   const isExportingRef = useRef(false);
@@ -529,98 +302,6 @@ export function RegistrationDashboardPage({
   const [photoLoadFailed, setPhotoLoadFailed] = useState(false);
   const photoObjectUrlRef = useRef<string | null>(null);
   const photoRequestIdRef = useRef(0);
-  const dashboardRequestIdRef = useRef(0);
-
-  useEffect(() => {
-    if (propData || USE_REGISTRATION_MOCK_DATA) return;
-    const tokenKey = token || "";
-    if (loadedDegreesTokenRef.current === tokenKey) return;
-
-    let cancelled = false;
-
-    const loadDegreeOptions = async () => {
-      setIsLoadingDegrees(true);
-      try {
-        const degreeRes = await getConvocationDegreeProgram(
-          { isdegree: true },
-          token || undefined,
-        );
-        if (cancelled) return;
-        loadedDegreesTokenRef.current = tokenKey;
-        setDegreeDropdownOptions(parseDegreeDropdownOptions(degreeRes));
-      } catch (err) {
-        if (cancelled) return;
-        setDegreeDropdownOptions([]);
-        message.error(
-          err instanceof Error
-            ? err.message
-            : "Failed to load degree options.",
-        );
-      } finally {
-        if (!cancelled) {
-          setIsLoadingDegrees(false);
-        }
-      }
-    };
-
-    loadDegreeOptions();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [propData, token]);
-
-  useEffect(() => {
-    if (propData || USE_REGISTRATION_MOCK_DATA) return;
-    if (!effectiveUserId) {
-      setKpi(EMPTY_KPI);
-      setStudents([]);
-      setIsLoading(false);
-      return;
-    }
-
-    let cancelled = false;
-    const requestId = ++dashboardRequestIdRef.current;
-
-    const loadDashboard = async () => {
-      setIsLoading(true);
-      try {
-        const response = await getConvocationAdminRegDashboard(
-          {
-            searchText: "",
-            pageNo: 1,
-            recordCount: 4000,
-            userid: effectiveUserId,
-            ...(selectedDegId !== undefined ? { degid: selectedDegId } : {}),
-          },
-          token || undefined,
-        );
-        if (cancelled || dashboardRequestIdRef.current !== requestId) return;
-
-        setKpi(parseDashboardKpi(response));
-        setStudents(parseStudentGrid(response));
-      } catch (err) {
-        if (cancelled || dashboardRequestIdRef.current !== requestId) return;
-        setKpi(EMPTY_KPI);
-        setStudents([]);
-        message.error(
-          err instanceof Error
-            ? err.message
-            : "Failed to load registration dashboard data.",
-        );
-      } finally {
-        if (!cancelled && dashboardRequestIdRef.current === requestId) {
-          setIsLoading(false);
-        }
-      }
-    };
-
-    loadDashboard();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [propData, effectiveUserId, selectedDegId, token]);
 
   useEffect(() => {
     const revokeActivePhotoUrl = () => {
@@ -684,69 +365,69 @@ export function RegistrationDashboardPage({
     };
   }, [selectedStudent, token]);
 
-  const handleFiltersChange = useCallback((filters: Record<string, string>) => {
-    setAppliedFilters(filters);
-    const rawDegree = (filters.degree || "").trim();
-    const parsedDegId = Number(rawDegree);
-    const nextDegId =
-      rawDegree !== "" && Number.isInteger(parsedDegId) && parsedDegId > 0
-        ? parsedDegId
-        : undefined;
-    setSelectedDegId((prev) => (prev === nextDegId ? prev : nextDegId));
-  }, []);
+  const propKpi = useMemo(
+    () => (propData ? parseDashboardKpi(propData) : EMPTY_REGISTRATION_KPI),
+    [propData],
+  );
+  const propStudents = useMemo(
+    () => (propData ? parseStudentGrid(propData) : []),
+    [propData],
+  );
 
-  const activeKpi = propData ? parseDashboardKpi(propData) : kpi;
-  const activeStudents = propData ? parseStudentGrid(propData) : students;
+  const activeKpi = isLiveMode ? v1.kpi : propKpi;
+  const activeStudents = isLiveMode ? v1.students : propStudents;
+  const isLoading = isLiveMode ? v1.isLoading : false;
+  const isInitialKpiLoading = isLiveMode ? v1.isLoading && !v1.hasLoadedOnce : false;
 
-  const degreeOptions = useMemo(() => {
-    if (propData || USE_REGISTRATION_MOCK_DATA) {
-      return getUniqueOptions(activeStudents, "degree");
-    }
-    return degreeDropdownOptions;
-  }, [propData, activeStudents, degreeDropdownOptions]);
-
-  const degreeNameById = useMemo(() => {
-    const map: Record<string, string> = {};
-    for (const opt of degreeDropdownOptions) {
-      map[opt.value] = opt.label;
-    }
-    return map;
-  }, [degreeDropdownOptions]);
-
-  const filterFields = useMemo<ModuleFilterField[]>(
+  const propFilterFields = useMemo<ModuleFilterField[]>(
     () => [
       {
         label: "Degree",
         key: "degree",
         type: "select",
-        options: degreeOptions,
-        loading: isLoadingDegrees,
-        placeholder: isLoadingDegrees ? "Loading degrees..." : "Select Degree...",
-        match: (value, filterValue) => {
-          const parsedFilterId = Number(filterValue);
-          if (
-            !propData &&
-            !USE_REGISTRATION_MOCK_DATA &&
-            Number.isInteger(parsedFilterId) &&
-            parsedFilterId > 0
-          ) {
-            return true;
-          }
-          const targetDegree = (degreeNameById[filterValue] ?? filterValue)
-            .trim()
-            .toLowerCase();
-          return (
-            String(value ?? "").trim().toLowerCase() === targetDegree
-          );
-        },
+        options: getUniqueOptions(propStudents, "degree"),
       },
-      { label: "Study Mode", key: "study_mode", type: "select", options: getUniqueOptions(activeStudents, "study_mode") },
-      { label: "Photo Available", key: "photo_status", type: "select", options: YES_NO_FILTER_OPTIONS, match: matchYesNoStatus },
-      { label: "Login Status", key: "login_status", type: "select", options: YES_NO_FILTER_OPTIONS, match: matchYesNoStatus },
-
-      { label: "Face Verified Status", key: "photo_verification_status", type: "select", options: YES_NO_FILTER_OPTIONS, match: matchYesNoStatus },
-      { label: "Payment Status", key: "payment_status", type: "select", options: YES_NO_FILTER_OPTIONS, match: matchYesNoStatus },
-      { label: "Guest Status", key: "guest_status", type: "select", options: YES_NO_FILTER_OPTIONS, match: matchYesNoStatus },
+      {
+        label: "Study Mode",
+        key: "study_mode",
+        type: "select",
+        options: getUniqueOptions(propStudents, "study_mode"),
+      },
+      {
+        label: "Photo Available",
+        key: "photo_status",
+        type: "select",
+        options: YES_NO_FILTER_OPTIONS,
+        match: matchYesNoStatus,
+      },
+      {
+        label: "Login Status",
+        key: "login_status",
+        type: "select",
+        options: YES_NO_FILTER_OPTIONS,
+        match: matchYesNoStatus,
+      },
+      {
+        label: "Face Verified Status",
+        key: "photo_verification_status",
+        type: "select",
+        options: YES_NO_FILTER_OPTIONS,
+        match: matchYesNoStatus,
+      },
+      {
+        label: "Payment Status",
+        key: "payment_status",
+        type: "select",
+        options: YES_NO_FILTER_OPTIONS,
+        match: matchYesNoStatus,
+      },
+      {
+        label: "Guest Status",
+        key: "guest_status",
+        type: "select",
+        options: YES_NO_FILTER_OPTIONS,
+        match: matchYesNoStatus,
+      },
       {
         label: "No of Queries",
         key: "queries_raised_count",
@@ -758,43 +439,17 @@ export function RegistrationDashboardPage({
         match: (value, filterValue) => {
           const count = Number(value ?? 0);
           if (filterValue === "0") return Number.isFinite(count) && count === 0;
-          if (filterValue === "More than 0") return Number.isFinite(count) && count > 0;
+          if (filterValue === "More than 0") {
+            return Number.isFinite(count) && count > 0;
+          }
           return true;
         },
       },
     ],
-    [propData, activeStudents, degreeOptions, degreeNameById, isLoadingDegrees],
+    [propStudents],
   );
 
-  const matchesSearchAndFilters = useCallback(
-    (row: RegistrationStudentRow, query: string, filters: Record<string, string>) => {
-      if (query) {
-        const lowerQuery = query.toLowerCase();
-        const matchesQuery = SEARCH_KEYS.some((key) => {
-          const val = row[key];
-          return val != null && String(val).toLowerCase().includes(lowerQuery);
-        });
-        if (!matchesQuery) return false;
-      }
-
-      for (const [key, filterValue] of Object.entries(filters)) {
-        if (!filterValue || filterValue.trim() === "") continue;
-        const itemVal = row[key as keyof RegistrationStudentRow];
-        const field = filterFields.find((f) => f.key === key);
-        if (field?.match) {
-          if (!field.match(itemVal, filterValue)) return false;
-          continue;
-        }
-        if (itemVal == null) return false;
-        if (String(itemVal).toLowerCase() !== filterValue.toLowerCase()) {
-          return false;
-        }
-      }
-
-      return true;
-    },
-    [filterFields],
-  );
+  const filterFields = isLiveMode ? v1.filterFields : propFilterFields;
 
   const handleDownloadStudentPhoto = useCallback(
     async (student: RegistrationStudentRow) => {
@@ -919,10 +574,26 @@ export function RegistrationDashboardPage({
         header: "Official Email",
         width: 210,
         fixed: isDesktop ? "left" : undefined,
+        render: (_val, row) => row.official_email || "—",
       },
-      { id: "mobile_number", accessorKey: "mobile_number", header: "Mobile Number" },
-      { id: "study_mode", accessorKey: "study_mode", header: "Study Mode" },
-      { id: "degree", accessorKey: "degree", header: "Degree" },
+      {
+        id: "mobile_number",
+        accessorKey: "mobile_number",
+        header: "Mobile Number",
+        render: (_val, row) => row.mobile_number || "—",
+      },
+      {
+        id: "study_mode",
+        accessorKey: "study_mode",
+        header: "Study Mode",
+        render: (_val, row) => row.study_mode || "—",
+      },
+      {
+        id: "degree",
+        accessorKey: "degree",
+        header: "Degree",
+        render: (_val, row) => row.degree || "—",
+      },
 
       {
         id: "photo_status",
@@ -1034,34 +705,21 @@ export function RegistrationDashboardPage({
     });
 
     try {
-      const trimmedSearch = searchText.trim();
-      const matchingRows = activeStudents.filter((row) =>
-        matchesSearchAndFilters(row, trimmedSearch, appliedFilters),
-      );
+      let matchingRows: RegistrationStudentRow[];
 
-      if (sortState) {
-        const targetCol = columns.find(
-          (col, idx) => resolveColumnId(col, idx) === sortState.columnKey,
+      if (isLiveMode) {
+        setExportProgress("Fetching matching records...");
+        matchingRows = await v1.fetchAllMatchingForExport();
+      } else {
+        matchingRows = filterAndSortStudents(
+          propStudents,
+          propSearchText,
+          propAppliedFilters,
+          filterFields,
+          propSortState,
+          columns,
+          SEARCH_KEYS,
         );
-        if (targetCol) {
-          const rawPath = targetCol.dataIndex ?? targetCol.accessorKey;
-          const customSorter =
-            typeof targetCol.sorter === "function" ? targetCol.sorter : null;
-          const dir = sortState.order === "descend" ? -1 : 1;
-
-          matchingRows.sort((a, b) => {
-            if (customSorter) {
-              return customSorter(a, b) * dir;
-            }
-            const valA = targetCol.accessorFn
-              ? targetCol.accessorFn(a, 0)
-              : getNestedValue(a, rawPath);
-            const valB = targetCol.accessorFn
-              ? targetCol.accessorFn(b, 0)
-              : getNestedValue(b, rawPath);
-            return compareValuesWithOrder(valA, valB, sortState.order);
-          });
-        }
       }
 
       if (matchingRows.length === 0) {
@@ -1088,7 +746,7 @@ export function RegistrationDashboardPage({
       await exportLargeToXlsx(
         "Student_Data_Export",
         "Students",
-        EXPORT_HEADERS,
+        REG_DASHBOARD_EXPORT_HEADERS,
         exportRows,
         (percent) => {
           const pctText = `Generating Excel (${percent}%)...`;
@@ -1116,12 +774,14 @@ export function RegistrationDashboardPage({
       setExportProgress("");
     }
   }, [
-    activeStudents,
-    searchText,
-    appliedFilters,
-    sortState,
+    isLiveMode,
+    v1,
+    propStudents,
+    propSearchText,
+    propAppliedFilters,
+    filterFields,
+    propSortState,
     columns,
-    matchesSearchAndFilters,
   ]);
 
   return (
@@ -1150,18 +810,18 @@ export function RegistrationDashboardPage({
         )} */}
       </section>
 
-      {/* {error && (
+      {isLiveMode && v1.error && (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
-          <span>{error}</span>
+          <span>{v1.error}</span>
           <button
             type="button"
-            onClick={fetchDashboard}
+            onClick={() => void v1.refetch()}
             className="rounded-md border border-rose-300 bg-white px-2.5 py-1 font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer"
           >
             Retry
           </button>
         </div>
-      )} */}
+      )}
 
       <section
         aria-label="Registration KPI metrics"
@@ -1191,7 +851,7 @@ export function RegistrationDashboardPage({
                   {card.title}
                 </p>
                 <p className="m-0 mt-0.5 text-2xl font-bold leading-tight tracking-tight text-[#0a192e] tabular-nums">
-                  {isLoading ? "—" : count.toLocaleString()}
+                  {isInitialKpiLoading ? "—" : count.toLocaleString()}
                 </p>
               </div>
             </article>
@@ -1209,14 +869,42 @@ export function RegistrationDashboardPage({
         rowKey="student_id"
         isLoading={isLoading}
         searchPlaceholder="Search by Student ID, name, email, mobile..."
-        serverSearch={{
-          value: searchText,
-          onChange: setSearchText,
-        }}
+        serverSearch={
+          isLiveMode
+            ? {
+                value: v1.searchText,
+                onChange: v1.handleSearchChange,
+              }
+            : {
+                value: propSearchText,
+                onChange: setPropSearchText,
+              }
+        }
+        serverPagination={
+          isLiveMode
+            ? {
+                totalRecords: v1.totalRecords,
+                page: v1.pageNo,
+                pageSize: v1.pageSize,
+                onPageChange: v1.handlePageChange,
+                onPageSizeChange: v1.handlePageSizeChange,
+              }
+            : undefined
+        }
+        serverSort={
+          isLiveMode
+            ? {
+                sortState: v1.sortState,
+                onChange: v1.handleSortChange,
+              }
+            : undefined
+        }
         searchKeys={SEARCH_KEYS}
         filterFields={filterFields}
-        onFiltersChange={handleFiltersChange}
-        onSortChange={setSortState}
+        onFiltersChange={
+          isLiveMode ? v1.handleFiltersChange : setPropAppliedFilters
+        }
+        onSortChange={isLiveMode ? undefined : setPropSortState}
         itemLabel="students"
         emptyMessage="No student registration records found."
         pageSizeOptions={[5, 10, 25, 50, 100]}

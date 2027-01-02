@@ -583,15 +583,17 @@ export function StaffPortalPage({
                 <div className="certificate-handover-section">
                   <div className="checklist-kicker">
                     <h4>Degree Certificate Handover</h4>
-                    <span className={`overall-status-pill ${selectedStudent.certificateAcknowledged ? 'success' : selectedStudent.degreeDistributed ? 'info' : 'pending'}`}>
-                      {selectedStudent.certificateAcknowledged
-                        ? 'Handover Completed'
-                        : selectedStudent.certificateReceived
-                          ? 'Student Confirmed · Acknowledge Required'
-                          : selectedStudent.degreeDistributed
-                            ? 'Awaiting Student Receipt'
-                            : 'Pending Staff Issuance'}
-                    </span>
+                    {/* {(selectedStudent.certificateAcknowledged ||
+                      selectedStudent.certificateReceived ||
+                      selectedStudent.degreeDistributed) && (
+                      <span className={`overall-status-pill ${selectedStudent.certificateAcknowledged ? 'success' : 'info'}`}>
+                        {selectedStudent.certificateAcknowledged
+                          ? 'Handover Completed'
+                          : selectedStudent.certificateReceived
+                            ? 'Student Confirmed · Acknowledge Required'
+                            : 'Awaiting Student Receipt'}
+                      </span>
+                    )} */}
                   </div>
                   <div className={`staff-kit-card certificate-handover-card ${selectedStudent.degreeDistributed ? 'issued' : 'pending'}`}>
                     <div className="kit-card-icon">
@@ -607,10 +609,10 @@ export function StaffPortalPage({
                               ? `Student Confirmed ${selectedStudent.certificateReceivedAt || ''}`
                               : selectedStudent.degreeDistributed
                                 ? `Certificate Issued ${selectedStudent.degreeDistributedAt || ''}`
-                                : 'Awaiting Staff Issuance'}
+                                : 'Pending'}
                         </span>
                       </div>
-                      <p>
+                      {/* <p>
                         {selectedStudent.certificateAcknowledged
                           ? 'The student confirmation has been acknowledged. Certificate handover is complete.'
                           : selectedStudent.certificateReceived
@@ -618,7 +620,7 @@ export function StaffPortalPage({
                             : selectedStudent.degreeDistributed
                               ? 'Certificate issuance recorded. Waiting for the graduate to confirm receipt.'
                               : 'Mark issued only after the certificate is handed directly to the selected graduate.'}
-                      </p>
+                      </p> */}
                     </div>
                     <button
                       type="button"
@@ -651,8 +653,8 @@ export function StaffPortalPage({
                           : selectedStudent.certificateReceived
                             ? 'Acknowledge Student Confirmation'
                             : selectedStudent.degreeDistributed
-                              ? 'Mark Issuance Pending'
-                              : 'Mark Certificate Issued'}
+                              ? 'Completed'
+                              : 'Awaiting Staff Issuance'}
                     </button>
                   </div>
                 </div>

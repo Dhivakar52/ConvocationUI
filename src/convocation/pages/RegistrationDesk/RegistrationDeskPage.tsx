@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { message } from 'antd'
 import {
   Check,
   CheckCircle2,
@@ -13,22 +14,21 @@ import {
   ScanFace,
   SquareChartGantt,
   UserCheck,
-  Users,
   Utensils,
   X,
 } from 'lucide-react'
-import {
-  REGISTRATION_DESK_MOCK_STUDENTS,
-  type RegistrationDeskStudent,
-  type YesNoStatus,
-} from '../../data/registrationDeskMock'
 import { students as initialLegacyStudents } from '../../data/mockData'
 import { QRScannerCamera, QRStudentApprovalCard } from '../../components/common'
-import { StandardModuleTable, type ModuleFilterField } from '../../../common/StandardModuleTable'
+import { StandardModuleTable } from '../../../common/StandardModuleTable'
 import type { ColumnDef } from '../../../common/Datatable'
 import { ActionMenu } from '../../../common/ActionMenu'
 import CustomPanel from '../../../common/CustomPanel'
 import { exportToCSV } from '../../utils'
+import { useRegistrationDeskV1 } from '../../hooks/useRegistrationDeskV1'
+import {
+  normalizeDeskYesNoStatus,
+  type RegistrationDeskStudentRow,
+} from '../../utils/regDeskV1'
 
 interface RegistrationDeskPageProps {
   query?: string
@@ -40,21 +40,17 @@ interface RegistrationDeskPageProps {
   onNavigateToVerification?: () => void
 }
 
-const DESK_SEARCH_KEYS: (keyof RegistrationDeskStudent)[] = [
-  'registrationNumber',
-  'studentName',
-  'officialEmail',
-  'mobileNumber',
-  'studyMode',
+const DESK_SEARCH_KEYS: (keyof RegistrationDeskStudentRow)[] = [
+  'registration_no',
+  'student_name',
+  'officialmail_id',
+  'stud_mobile_no',
+  'study_mode',
   'degree',
 ]
 
-const YES_NO_FILTER_OPTIONS = [
-  { label: 'Yes', value: 'Yes' },
-  { label: 'No', value: 'No' },
-]
-
-const renderYesNoBadge = (status: YesNoStatus) => {
+const renderYesNoBadge = (rawStatus: unknown) => {
+  const status = normalizeDeskYesNoStatus(rawStatus)
   if (status === 'Yes') {
     return (
       <span className="inline-flex items-center gap-1 rounded border border-[#bbf7d0] bg-[#f0fdf4] px-2.5 py-0.5 text-[11px] font-semibold text-[#15803d] whitespace-nowrap">
@@ -64,22 +60,32 @@ const renderYesNoBadge = (status: YesNoStatus) => {
     )
   }
 
+  if (status === 'No') {
+    return (
+      <span className="inline-flex items-center gap-1 rounded border border-[#fecaca] bg-[#fef2f2] px-2.5 py-0.5 text-[11px] font-semibold text-[#b91c1c] whitespace-nowrap">
+        <X className="h-3 w-3 shrink-0 stroke-[2.5]" />
+        <span>No</span>
+      </span>
+    )
+  }
+
+  const fallbackText = String(rawStatus ?? '').trim()
+  if (!fallbackText) {
+    return <span className="text-slate-400">—</span>
+  }
+
   return (
-    <span className="inline-flex items-center gap-1 rounded border border-[#fecaca] bg-[#fef2f2] px-2.5 py-0.5 text-[11px] font-semibold text-[#b91c1c] whitespace-nowrap">
-      <X className="h-3 w-3 shrink-0 stroke-[2.5]" />
-      <span>No</span>
+    <span className="inline-flex items-center rounded border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 whitespace-nowrap">
+      {fallbackText}
     </span>
   )
 }
 
 export function RegistrationDeskPage({
-  query = '',
-  levelFilter = 'All',
-  courseFilter = 'All',
-  statusFilter = 'All',
   onNavigateToVerification,
 }: RegistrationDeskPageProps) {
   const navigate = useNavigate()
+  const v1 = useRegistrationDeskV1()
 
   const handleFaceVerification = () => {
     if (onNavigateToVerification) {
@@ -93,142 +99,62 @@ export function RegistrationDeskPage({
     }
   }
 
-  const [students] = useState<RegistrationDeskStudent[]>(
-    () => [...REGISTRATION_DESK_MOCK_STUDENTS],
-  )
-  const [isLoading] = useState(false)
   const [selectedStudent, setSelectedStudent] =
-    useState<RegistrationDeskStudent | null>(null)
+    useState<RegistrationDeskStudentRow | null>(null)
   const [notification, setNotification] = useState<string | null>(null)
   const [scannerOpen, setScannerOpen] = useState(false)
   const [hasQrDetected, setHasQrDetected] = useState(false)
 
-  const filteredStudents = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return students.filter((student) => {
-      const searchMatch =
-        !q ||
-        student.studentName.toLowerCase().includes(q) ||
-        student.registrationNumber.toLowerCase().includes(q) ||
-        student.officialEmail.toLowerCase().includes(q) ||
-        student.mobileNumber.toLowerCase().includes(q) ||
-        student.degree.toLowerCase().includes(q) ||
-        student.studyMode.toLowerCase().includes(q)
+  const handleExportCSV = useCallback(async () => {
+    try {
+      const exportSource = await v1.fetchAllMatchingForExport()
+      const headers = [
+        'S.No',
+        'Registration',
+        'Student Name',
+        'Official Email',
+        'Mobile Number',
+        'Study Mode',
+        'Degree',
+        'Auditorium Entry',
+        'Academic Gown',
+        'Breakfast',
+        'Lunch',
+      ]
 
-      const levelMatch =
-        levelFilter === 'All' ||
-        student.degree.toLowerCase() === levelFilter.toLowerCase()
+      const rows = exportSource.map((s, idx) => [
+        idx + 1,
+        s.registration_no || '',
+        s.student_name || '',
+        s.officialmail_id || '',
+        s.stud_mobile_no || '',
+        s.study_mode || '',
+        s.degree || '',
+        normalizeDeskYesNoStatus(s.HallEntryStatus) ?? s.HallEntryStatus ?? '',
+        normalizeDeskYesNoStatus(s.KitIssueStatus) ?? s.KitIssueStatus ?? '',
+        normalizeDeskYesNoStatus(s.BreakfastStatus) ?? s.BreakfastStatus ?? '',
+        normalizeDeskYesNoStatus(s.LunchStatus) ?? s.LunchStatus ?? '',
+      ])
 
-      const courseMatch =
-        courseFilter === 'All' ||
-        student.degree.toLowerCase().includes(courseFilter.toLowerCase())
-
-      let statusMatch = true
-      if (statusFilter === 'In-Person') {
-        statusMatch = student.auditoriumEntry === 'Yes'
-      } else if (statusFilter === 'GownPaid') {
-        statusMatch = student.academicGown === 'Yes'
-      }
-
-      return searchMatch && levelMatch && courseMatch && statusMatch
-    })
-  }, [students, query, levelFilter, courseFilter, statusFilter])
-
-  const handleExportCSV = useCallback(() => {
-    const headers = [
-      'S.No',
-      'Registration',
-      'Student Name',
-      'Official Email',
-      'Mobile Number',
-      'Study Mode',
-      'Degree',
-      'Auditorium Entry',
-      'Academic Gown',
-      'Breakfast',
-      'Lunch',
-    ]
-
-    const rows = filteredStudents.map((s, idx) => [
-      idx + 1,
-      s.registrationNumber,
-      s.studentName,
-      s.officialEmail,
-      s.mobileNumber,
-      s.studyMode,
-      s.degree,
-      s.auditoriumEntry,
-      s.academicGown,
-      s.breakfast,
-      s.lunch,
-    ])
-
-    exportToCSV(`srm_registration_desk_${Date.now()}`, headers, rows)
-  }, [filteredStudents])
+      exportToCSV(`srm_registration_desk_${Date.now()}`, headers, rows)
+    } catch (err) {
+      message.error(
+        err instanceof Error
+          ? err.message
+          : 'Failed to export Registration Desk records.',
+      )
+    }
+  }, [v1])
 
   useEffect(() => {
-    const onExport = () => handleExportCSV()
+    const onExport = () => {
+      void handleExportCSV()
+    }
     window.addEventListener('admin-convocation-export', onExport)
     return () => window.removeEventListener('admin-convocation-export', onExport)
   }, [handleExportCSV])
 
-  // KPI metrics
-  const totalStudentsCount = students.length
-  const auditoriumEntryCount = useMemo(
-    () => students.filter((s) => s.auditoriumEntry === 'Yes').length,
-    [students],
-  )
-  const academicGownCount = useMemo(
-    () => students.filter((s) => s.academicGown === 'Yes').length,
-    [students],
-  )
-  const mealFulfilledCount = useMemo(
-    () =>
-      students.filter((s) => s.breakfast === 'Yes' || s.lunch === 'Yes').length,
-    [students],
-  )
-
-  const registrationFilterFields = useMemo<ModuleFilterField[]>(() => {
-    const degrees = Array.from(new Set(students.map((s) => s.degree))).sort()
-    return [
-      { label: 'Degree', key: 'degree', type: 'select', options: degrees },
-      {
-        label: 'Study Mode',
-        key: 'studyMode',
-        type: 'select',
-        options: [
-          { label: 'OE', value: 'OE' },
-          { label: 'DE', value: 'DE' },
-        ],
-      },
-      {
-        label: 'Auditorium Entry',
-        key: 'auditoriumEntry',
-        type: 'select',
-        options: YES_NO_FILTER_OPTIONS,
-      },
-      {
-        label: 'Academic Gown',
-        key: 'academicGown',
-        type: 'select',
-        options: YES_NO_FILTER_OPTIONS,
-      },
-      {
-        label: 'Breakfast',
-        key: 'breakfast',
-        type: 'select',
-        options: YES_NO_FILTER_OPTIONS,
-      },
-      {
-        label: 'Lunch',
-        key: 'lunch',
-        type: 'select',
-        options: YES_NO_FILTER_OPTIONS,
-      },
-    ]
-  }, [students])
-
-  const registrationColumns = useMemo<ColumnDef<RegistrationDeskStudent>[]>(
+  const registrationColumns = useMemo<ColumnDef<RegistrationDeskStudentRow>[]>(
     () => [
       {
         id: 'sno',
@@ -241,57 +167,64 @@ export function RegistrationDeskPage({
         ),
       },
       {
-        id: 'registrationNumber',
-        accessorKey: 'registrationNumber',
+        id: 'registration_no',
+        accessorKey: 'registration_no',
         header: 'Registration',
         render: (_val, row) => (
           <span className="font-medium text-slate-800 whitespace-nowrap">
-            {row.registrationNumber}
+            {row.registration_no || '—'}
           </span>
         ),
       },
       {
-        id: 'studentName',
-        accessorKey: 'studentName',
+        id: 'student_name',
+        accessorKey: 'student_name',
         header: 'Student Name',
         enableHiding: false,
         render: (_val, row) => (
           <strong className="text-slate-900 whitespace-nowrap">
-            {row.studentName}
+            {row.student_name || '—'}
           </strong>
         ),
       },
       {
-        id: 'officialEmail',
-        accessorKey: 'officialEmail',
+        id: 'officialmail_id',
+        accessorKey: 'officialmail_id',
         header: 'Official Email',
+        render: (_val, row) => row.officialmail_id || '—',
       },
       {
-        id: 'mobileNumber',
-        accessorKey: 'mobileNumber',
+        id: 'stud_mobile_no',
+        accessorKey: 'stud_mobile_no',
         header: 'Mobile Number',
         render: (_val, row) => (
           <span className="whitespace-nowrap tabular-nums">
-            {row.mobileNumber}
+            {row.stud_mobile_no || '—'}
           </span>
         ),
       },
       {
-        id: 'studyMode',
-        accessorKey: 'studyMode',
+        id: 'study_mode',
+        accessorKey: 'study_mode',
         header: 'Study Mode',
         align: 'center',
-        render: (_val, row) => (
-          <span
-            className={`inline-flex items-center rounded-[4px] border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${
-              row.studyMode === 'OE'
-                ? 'border-[#bfdbfe] bg-[#eff6ff] text-[#1d4ed8]'
-                : 'border-slate-200 bg-slate-50 text-slate-700'
-            }`}
-          >
-            {row.studyMode}
-          </span>
-        ),
+        render: (_val, row) => {
+          const mode = row.study_mode.trim()
+          if (!mode) return <span className="text-slate-400">—</span>
+          const isOnline =
+            mode.toUpperCase() === 'OE' || mode.toLowerCase() === 'online'
+          return (
+            <span
+              className={`inline-flex items-center rounded-[4px] border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${
+                isOnline
+                  ? 'border-[#bfdbfe] bg-[#eff6ff] text-[#1d4ed8]'
+                  : 'border-slate-200 bg-slate-50 text-slate-700'
+              }`}
+            >
+              {mode}
+            </span>
+          )
+        },
       },
       {
         id: 'degree',
@@ -299,37 +232,37 @@ export function RegistrationDeskPage({
         header: 'Degree',
         render: (_val, row) => (
           <span className="font-medium text-slate-800 whitespace-nowrap">
-            {row.degree}
+            {row.degree || '—'}
           </span>
         ),
       },
       {
-        id: 'auditoriumEntry',
-        accessorKey: 'auditoriumEntry',
+        id: 'HallEntryStatus',
+        accessorKey: 'HallEntryStatus',
         header: 'Auditorium Entry',
         align: 'center',
-        render: (_val, row) => renderYesNoBadge(row.auditoriumEntry),
+        render: (_val, row) => renderYesNoBadge(row.HallEntryStatus),
       },
       {
-        id: 'academicGown',
-        accessorKey: 'academicGown',
+        id: 'KitIssueStatus',
+        accessorKey: 'KitIssueStatus',
         header: 'Academic Gown',
         align: 'center',
-        render: (_val, row) => renderYesNoBadge(row.academicGown),
+        render: (_val, row) => renderYesNoBadge(row.KitIssueStatus),
       },
       {
-        id: 'breakfast',
-        accessorKey: 'breakfast',
+        id: 'BreakfastStatus',
+        accessorKey: 'BreakfastStatus',
         header: 'Breakfast',
         align: 'center',
-        render: (_val, row) => renderYesNoBadge(row.breakfast),
+        render: (_val, row) => renderYesNoBadge(row.BreakfastStatus),
       },
       {
-        id: 'lunch',
-        accessorKey: 'lunch',
+        id: 'LunchStatus',
+        accessorKey: 'LunchStatus',
         header: 'Lunch',
         align: 'center',
-        render: (_val, row) => renderYesNoBadge(row.lunch),
+        render: (_val, row) => renderYesNoBadge(row.LunchStatus),
       },
       {
         id: 'action',
@@ -339,7 +272,7 @@ export function RegistrationDeskPage({
         meta: { type: 'actions', sticky: 'right' },
         width: 76,
         render: (_val, row) => (
-          <ActionMenu<RegistrationDeskStudent>
+          <ActionMenu<RegistrationDeskStudentRow>
             item={row}
             triggerIcon={
               <Menu className="h-4 w-4 text-slate-600" strokeWidth={2} />
@@ -362,31 +295,31 @@ export function RegistrationDeskPage({
     if (!selectedStudent) return []
     return [
       {
-        key: 'auditoriumEntry',
+        key: 'HallEntryStatus',
         label: 'Auditorium Entry',
-        status: selectedStudent.auditoriumEntry,
-        time: selectedStudent.auditoriumEntryTime,
+        status: selectedStudent.HallEntryStatus,
+        time: selectedStudent.hall_entry_time,
         icon: DoorOpen,
       },
       {
-        key: 'academicGown',
+        key: 'KitIssueStatus',
         label: 'Academic Gown',
-        status: selectedStudent.academicGown,
-        time: selectedStudent.academicGownTime,
+        status: selectedStudent.KitIssueStatus,
+        time: selectedStudent.kit_issue_time,
         icon: GraduationCap,
       },
       {
-        key: 'breakfast',
+        key: 'BreakfastStatus',
         label: 'Breakfast',
-        status: selectedStudent.breakfast,
-        time: selectedStudent.breakfastTime,
+        status: selectedStudent.BreakfastStatus,
+        time: selectedStudent.breakfast_time,
         icon: Coffee,
       },
       {
-        key: 'lunch',
+        key: 'LunchStatus',
         label: 'Lunch',
-        status: selectedStudent.lunch,
-        time: selectedStudent.lunchTime,
+        status: selectedStudent.LunchStatus,
+        time: selectedStudent.lunch_time,
         icon: Utensils,
       },
     ]
@@ -404,7 +337,11 @@ export function RegistrationDeskPage({
           </p>
         </div>
         <div className="welcome-actions">
-          <button className="secondary" onClick={handleExportCSV} type="button">
+          <button
+            className="secondary"
+            onClick={() => void handleExportCSV()}
+            type="button"
+          >
             <Download size={15} />
             Export CSV
           </button>
@@ -430,16 +367,48 @@ export function RegistrationDeskPage({
         </div>
       </section>
 
-      {/* KPI Cards Row */}
+      {v1.error && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
+          <span>{v1.error}</span>
+          <button
+            type="button"
+            onClick={() => void v1.refetch()}
+            className="rounded-md border border-rose-300 bg-white px-2.5 py-1 font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {/* KPI Cards Row (mapped directly from root API fields) */}
       <section className="reg-metrics-grid">
-        <article className="student-metric-card single-row blue-card">
-          <span className="metric-icon available">
-            <Users size={18} />
+        <article className="student-metric-card single-row peach-card">
+          <span className="metric-icon warning-box">
+            <Coffee size={18} />
           </span>
           <p>
-            <small>Total Candidates</small>
-            <strong>{totalStudentsCount}</strong>
-            <em>Registration Desk Roster</em>
+            <small>Breakfast Entries</small>
+            <strong>
+              {v1.isLoading && !v1.hasLoadedOnce
+                ? '—'
+                : (v1.kpi.total_breakfast_entries ?? 0).toLocaleString()}
+            </strong>
+            <em>Breakfast Availed</em>
+          </p>
+        </article>
+
+        <article className="student-metric-card single-row blue-card">
+          <span className="metric-icon available">
+            <Utensils size={18} />
+          </span>
+          <p>
+            <small>Lunch Entries</small>
+            <strong>
+              {v1.isLoading && !v1.hasLoadedOnce
+                ? '—'
+                : (v1.kpi.total_lunch_entries ?? 0).toLocaleString()}
+            </strong>
+            <em>Lunch Availed</em>
           </p>
         </article>
 
@@ -448,8 +417,12 @@ export function RegistrationDeskPage({
             <DoorOpen size={18} />
           </span>
           <p>
-            <small>Auditorium Entry</small>
-            <strong>{auditoriumEntryCount}</strong>
+            <small>Hall Entries</small>
+            <strong>
+              {v1.isLoading && !v1.hasLoadedOnce
+                ? '—'
+                : (v1.kpi.total_hall_entries ?? 0).toLocaleString()}
+            </strong>
             <em>Checked In at Venue</em>
           </p>
         </article>
@@ -459,20 +432,13 @@ export function RegistrationDeskPage({
             <GraduationCap size={18} />
           </span>
           <p>
-            <small>Academic Gown</small>
-            <strong>{academicGownCount}</strong>
+            <small>Kit Issues</small>
+            <strong>
+              {v1.isLoading && !v1.hasLoadedOnce
+                ? '—'
+                : (v1.kpi.total_kit_issues ?? 0).toLocaleString()}
+            </strong>
             <em>Gowns Issued</em>
-          </p>
-        </article>
-
-        <article className="student-metric-card single-row peach-card">
-          <span className="metric-icon warning-box">
-            <Coffee size={18} />
-          </span>
-          <p>
-            <small>Meal Fulfilment</small>
-            <strong>{mealFulfilledCount}</strong>
-            <em>Breakfast / Lunch Availed</em>
           </p>
         </article>
       </section>
@@ -492,21 +458,37 @@ export function RegistrationDeskPage({
         </div>
       )}
 
-      <StandardModuleTable<RegistrationDeskStudent>
+      <StandardModuleTable<RegistrationDeskStudentRow>
         eyebrow="Convocation Operations"
         title="Registration Desk"
         icon={UserCheck}
         columns={registrationColumns}
-        data={filteredStudents}
-        rowKey="id"
-        isLoading={isLoading}
+        data={v1.students}
+        rowKey="student_id"
+        isLoading={v1.isLoading}
         searchPlaceholder="Search registration, student name, email, mobile..."
+        serverSearch={{
+          value: v1.searchText,
+          onChange: v1.handleSearchChange,
+        }}
+        serverPagination={{
+          totalRecords: v1.totalRecords,
+          page: v1.pageNo,
+          pageSize: v1.pageSize,
+          onPageChange: v1.handlePageChange,
+          onPageSizeChange: v1.handlePageSizeChange,
+        }}
+        serverSort={{
+          sortState: v1.sortState,
+          onChange: v1.handleSortChange,
+        }}
         searchKeys={DESK_SEARCH_KEYS}
-        filterFields={registrationFilterFields}
+        filterFields={v1.filterFields}
+        onFiltersChange={v1.handleFiltersChange}
         itemLabel="students"
         emptyMessage="No registration desk records found."
         pageSizeOptions={[5, 10, 25, 50, 100]}
-        onExport={handleExportCSV}
+        onExport={() => void handleExportCSV()}
       />
 
       {/* Quick QR / Barcode Scanner Modal */}
@@ -554,7 +536,7 @@ export function RegistrationDeskPage({
         onClose={() => setSelectedStudent(null)}
         title={
           selectedStudent
-            ? `${selectedStudent.studentName} (${selectedStudent.registrationNumber})`
+            ? `${selectedStudent.student_name} (${selectedStudent.registration_no})`
             : 'Student Details'
         }
         headerTitle={
@@ -564,7 +546,7 @@ export function RegistrationDeskPage({
                 Registration Desk Profile
               </p>
               <h3 className="m-0 mt-0.5 truncate text-base font-bold text-[#0f172a]">
-                {selectedStudent.studentName}
+                {selectedStudent.student_name || '—'}
               </h3>
             </div>
           ) : undefined
@@ -583,31 +565,31 @@ export function RegistrationDeskPage({
                 <div>
                   <dt className="text-[11px] text-slate-500">Registration Number</dt>
                   <dd className="m-0 mt-0.5 font-semibold text-slate-900">
-                    {selectedStudent.registrationNumber || '—'}
+                    {selectedStudent.registration_no || '—'}
                   </dd>
                 </div>
                 <div>
                   <dt className="text-[11px] text-slate-500">Student Name</dt>
                   <dd className="m-0 mt-0.5 font-semibold text-slate-900">
-                    {selectedStudent.studentName || '—'}
+                    {selectedStudent.student_name || '—'}
                   </dd>
                 </div>
                 <div>
                   <dt className="text-[11px] text-slate-500">Official Email</dt>
                   <dd className="m-0 mt-0.5 break-all font-medium text-slate-800">
-                    {selectedStudent.officialEmail || '—'}
+                    {selectedStudent.officialmail_id || '—'}
                   </dd>
                 </div>
                 <div>
                   <dt className="text-[11px] text-slate-500">Mobile Number</dt>
                   <dd className="m-0 mt-0.5 font-medium text-slate-800 tabular-nums">
-                    {selectedStudent.mobileNumber || '—'}
+                    {selectedStudent.stud_mobile_no || '—'}
                   </dd>
                 </div>
                 <div>
                   <dt className="text-[11px] text-slate-500">Study Mode</dt>
                   <dd className="m-0 mt-0.5 font-semibold text-slate-800">
-                    {selectedStudent.studyMode || '—'}
+                    {selectedStudent.study_mode || '—'}
                   </dd>
                 </div>
                 <div>
@@ -627,6 +609,9 @@ export function RegistrationDeskPage({
               <div className="space-y-2.5">
                 {selectedEventItems.map((eventItem) => {
                   const EventIcon = eventItem.icon
+                  const normalizedStatus = normalizeDeskYesNoStatus(
+                    eventItem.status,
+                  )
                   return (
                     <div
                       key={eventItem.key}
@@ -643,7 +628,7 @@ export function RegistrationDeskPage({
                           <p className="m-0 mt-0.5 flex items-center gap-1 text-[11px] text-slate-500">
                             <Clock className="h-3 w-3 shrink-0 text-slate-400" />
                             <span>
-                              {eventItem.status === 'Yes' && eventItem.time
+                              {normalizedStatus === 'Yes' && eventItem.time
                                 ? eventItem.time
                                 : '—'}
                             </span>
