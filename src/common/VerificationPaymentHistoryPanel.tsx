@@ -1,6 +1,8 @@
 import { useMemo } from "react";
+import { Empty } from "antd";
 import {
   AlertCircle,
+  Ban,
   Calendar,
   CheckCircle2,
   Clock,
@@ -11,10 +13,13 @@ import {
   ScanFace,
   XCircle,
 } from "lucide-react";
-import type {
-  NormalizedFaceAttempt,
-  NormalizedPaymentAttempt,
-  StudentHistoryKind,
+import {
+  EMPTY_PAYMENT_HISTORY_SUMMARY,
+  type NormalizedFaceAttempt,
+  type NormalizedPaymentAttempt,
+  type NormalizedPaymentStatus,
+  type PaymentHistorySummary,
+  type StudentHistoryKind,
 } from "./studentHistoryUtils";
 
 export interface VerificationPaymentHistoryPanelProps {
@@ -23,12 +28,13 @@ export interface VerificationPaymentHistoryPanelProps {
   registrationNo?: string;
   faceAttempts: NormalizedFaceAttempt[];
   paymentAttempts: NormalizedPaymentAttempt[];
+  paymentSummary?: PaymentHistorySummary;
   isLoading?: boolean;
   error?: string | null;
   onRetry?: () => void;
 }
 
-const renderStatusPill = (status: "Success" | "Failed" | "Pending") => {
+const renderStatusPill = (status: NormalizedPaymentStatus) => {
   if (status === "Success") {
     return (
       <span className="inline-flex items-center gap-1 rounded border border-[#bbf7d0] bg-[#f0fdf4] px-2 py-0.5 text-[10px] font-semibold text-[#15803d]">
@@ -42,6 +48,14 @@ const renderStatusPill = (status: "Success" | "Failed" | "Pending") => {
       <span className="inline-flex items-center gap-1 rounded border border-[#fde68a] bg-[#fffbeb] px-2 py-0.5 text-[10px] font-semibold text-[#b45309]">
         <Clock className="h-3 w-3" />
         Pending
+      </span>
+    );
+  }
+  if (status === "Cancelled") {
+    return (
+      <span className="inline-flex items-center gap-1 rounded border border-slate-300 bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+        <Ban className="h-3 w-3" />
+        Cancelled
       </span>
     );
   }
@@ -59,6 +73,7 @@ export function VerificationPaymentHistoryPanel({
   registrationNo,
   faceAttempts,
   paymentAttempts,
+  paymentSummary = EMPTY_PAYMENT_HISTORY_SUMMARY,
   isLoading = false,
   error = null,
   onRetry,
@@ -168,38 +183,82 @@ export function VerificationPaymentHistoryPanel({
       {/* Summary Statistics + Timeline */}
       {!isLoading && !error && (
         <>
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            <div className="rounded-lg border border-slate-200/80 bg-white px-2.5 py-2">
-              <span className="block text-[10px] font-medium text-slate-500">
-                {isFace ? "Total Attempts" : "Total Payment Attempts"}
-              </span>
-              <strong className="mt-0.5 block text-[13px] font-bold text-[#0f172a] tabular-nums">
-                {summary.total}
-              </strong>
+          {isFace ? (
+            <div className="mt-3 grid grid-cols-3 gap-2">
+              <div className="rounded-lg border border-slate-200/80 bg-white px-2.5 py-2">
+                <span className="block text-[10px] font-medium text-slate-500">
+                  Total Attempts
+                </span>
+                <strong className="mt-0.5 block text-[13px] font-bold text-[#0f172a] tabular-nums">
+                  {summary.total}
+                </strong>
+              </div>
+              <div className="rounded-lg border border-[#bbf7d0] bg-[#f0fdf4]/70 px-2.5 py-2">
+                <span className="block text-[10px] font-medium text-[#15803d]">
+                  Successful Attempts
+                </span>
+                <strong className="mt-0.5 block text-[13px] font-bold text-[#15803d] tabular-nums">
+                  {summary.success}
+                </strong>
+              </div>
+              <div className="rounded-lg border border-[#fecaca] bg-[#fef2f2]/70 px-2.5 py-2">
+                <span className="block text-[10px] font-medium text-[#dc2626]">
+                  Failed Attempts
+                </span>
+                <strong className="mt-0.5 block text-[13px] font-bold text-[#dc2626] tabular-nums">
+                  {summary.failed}
+                </strong>
+              </div>
             </div>
-            <div className="rounded-lg border border-[#bbf7d0] bg-[#f0fdf4]/70 px-2.5 py-2">
-              <span className="block text-[10px] font-medium text-[#15803d]">
-                {isFace ? "Successful Attempts" : "Successful Payments"}
-              </span>
-              <strong className="mt-0.5 block text-[13px] font-bold text-[#15803d] tabular-nums">
-                {summary.success}
-              </strong>
+          ) : (
+            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="rounded-lg border border-slate-200/80 bg-white px-2.5 py-2">
+                <span className="block text-[10px] font-medium text-slate-500">
+                  Total Payment Attempts
+                </span>
+                <strong className="mt-0.5 block text-[13px] font-bold text-[#0f172a] tabular-nums">
+                  {paymentSummary.total_payment_attempts}
+                </strong>
+              </div>
+              <div className="rounded-lg border border-[#bbf7d0] bg-[#f0fdf4]/70 px-2.5 py-2">
+                <span className="block text-[10px] font-medium text-[#15803d]">
+                  Successful Payments
+                </span>
+                <strong className="mt-0.5 block text-[13px] font-bold text-[#15803d] tabular-nums">
+                  {paymentSummary.successful_payments}
+                </strong>
+              </div>
+              <div className="rounded-lg border border-[#fecaca] bg-[#fef2f2]/70 px-2.5 py-2">
+                <span className="block text-[10px] font-medium text-[#dc2626]">
+                  Failed Payments
+                </span>
+                <strong className="mt-0.5 block text-[13px] font-bold text-[#dc2626] tabular-nums">
+                  {paymentSummary.failed_payments}
+                </strong>
+              </div>
+              <div className="rounded-lg border border-slate-200/90 bg-slate-100/70 px-2.5 py-2">
+                <span className="block text-[10px] font-medium text-slate-600">
+                  Cancelled Payments
+                </span>
+                <strong className="mt-0.5 block text-[13px] font-bold text-slate-700 tabular-nums">
+                  {paymentSummary.cancelled_payments}
+                </strong>
+              </div>
             </div>
-            <div className="rounded-lg border border-[#fecaca] bg-[#fef2f2]/70 px-2.5 py-2">
-              <span className="block text-[10px] font-medium text-[#dc2626]">
-                {isFace ? "Failed Attempts" : "Failed Payments"}
-              </span>
-              <strong className="mt-0.5 block text-[13px] font-bold text-[#dc2626] tabular-nums">
-                {summary.failed}
-              </strong>
-            </div>
-          </div>
+          )}
 
           {itemsCount === 0 ? (
-            <div className="mt-3 rounded-xl border border-dashed border-slate-300 bg-white px-4 py-6 text-center text-[11px] font-medium text-slate-500">
-              {isFace
-                ? "No face verification attempts recorded."
-                : "No payment attempts recorded."}
+            <div className="mt-3 rounded-xl border border-dashed border-slate-300 bg-white px-4 py-5 text-center">
+              {isFace ? (
+                <span className="text-[11px] font-medium text-slate-500">
+                  No face verification attempts recorded.
+                </span>
+              ) : (
+                <Empty
+                  image={Empty.PRESENTED_IMAGE_SIMPLE}
+                  description="No payment history available"
+                />
+              )}
             </div>
           ) : (
             <ol className="relative m-0 mt-3.5 list-none space-y-2.5 pl-4 before:absolute before:top-2 before:bottom-2 before:left-[6px] before:w-[2px] before:bg-slate-200">
@@ -248,7 +307,9 @@ export function VerificationPaymentHistoryPanel({
                         ? "bg-[#16a34a]"
                         : attempt.status === "Pending"
                           ? "bg-[#d97706]"
-                          : "bg-[#dc2626]";
+                          : attempt.status === "Cancelled"
+                            ? "bg-slate-400"
+                            : "bg-[#dc2626]";
                     return (
                       <li key={attempt.id} className="relative">
                         <span
