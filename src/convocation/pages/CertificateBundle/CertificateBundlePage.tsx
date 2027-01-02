@@ -227,10 +227,10 @@ export function CertificateBundlePage({
       prev.map((bundle) =>
         bundle.bundleId === assignBundle.bundleId
           ? {
-              ...bundle,
-              facultyId: selectedFaculty.facultyId,
-              facultyAssigned: selectedFaculty.facultyName,
-            }
+            ...bundle,
+            facultyId: selectedFaculty.facultyId,
+            facultyAssigned: selectedFaculty.facultyName,
+          }
           : bundle,
       ),
     )
@@ -390,11 +390,10 @@ export function CertificateBundlePage({
         align: 'center',
         render: (_val, record) => (
           <span
-            className={`inline-flex items-center rounded-[4px] border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${
-              record.studyMode === 'OE'
-                ? 'border-[#bfdbfe] bg-[#eff6ff] text-[#1d4ed8]'
-                : 'border-slate-200 bg-slate-50 text-slate-700'
-            }`}
+            className={`inline-flex items-center rounded-[4px] border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${record.studyMode === 'OE'
+              ? 'border-[#bfdbfe] bg-[#eff6ff] text-[#1d4ed8]'
+              : 'border-slate-200 bg-slate-50 text-slate-700'
+              }`}
           >
             {record.studyMode}
           </span>
@@ -714,11 +713,10 @@ export function CertificateBundlePage({
                       key={student.id}
                       type="button"
                       onClick={() => setSelectedQueueStudentId(student.id)}
-                      className={`flex w-full cursor-pointer items-center gap-3 rounded-[10px] border px-3 py-2.5 text-left transition ${
-                        isSelected
-                          ? 'border-[#2563eb] bg-[#eff6ff] shadow-[0_2px_8px_rgba(37,99,235,0.12)]'
-                          : 'border-[#e2e8f0] bg-white hover:border-[#94a3b8] hover:bg-[#f8fafc]'
-                      }`}
+                      className={`flex w-full cursor-pointer items-center gap-3 rounded-[10px] border px-3 py-2.5 text-left transition ${isSelected
+                        ? 'border-[#2563eb] bg-[#eff6ff] shadow-[0_2px_8px_rgba(37,99,235,0.12)]'
+                        : 'border-[#e2e8f0] bg-white hover:border-[#94a3b8] hover:bg-[#f8fafc]'
+                        }`}
                     >
                       <StudentLookupAvatar student={student} />
 
@@ -824,18 +822,18 @@ export function CertificateBundlePage({
                 Bundle Details
               </h4>
               <dl className="m-0 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="sm:col-span-2">
+                <div className="">
                   <dt className="text-[11px] text-slate-500">Bundle Name</dt>
                   <dd className="m-0 mt-0.5 font-semibold text-slate-900">
                     {assignBundle.bundleName}
                   </dd>
                 </div>
-                <div>
+                {/* <div>
                   <dt className="text-[11px] text-slate-500">Bundle ID</dt>
                   <dd className="m-0 mt-0.5 font-mono font-semibold text-[#00458f]">
                     {assignBundle.bundleId}
                   </dd>
-                </div>
+                </div> */}
                 <div>
                   <dt className="text-[11px] text-slate-500">Bundle Count</dt>
                   <dd className="m-0 mt-0.5 font-semibold text-slate-900 tabular-nums">
